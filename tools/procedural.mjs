@@ -129,7 +129,10 @@ prop('t_axe', g => { g.box(0, -.35, 0, .09, 1.15, .09, WOOD); g.box(0, .5, .2, .
 prop('t_pick', g => { g.box(0, -.35, 0, .09, 1.15, .09, WOOD); g.box(0, .66, 0, .1, .12, .95, '#98a4ab', { tx: .7 }); });
 prop('t_hoe', g => { g.box(0, -.4, 0, .08, 1.4, .08, WOOD2); g.box(0, .9, .14, .22, .08, .36, '#98a4ab'); });
 prop('t_rod', g => { g.box(0, -.2, 0, .06, 1.9, .06, '#c08a5e', { rx: .6 }); });
-prop('horns', g => { for (const s of [-1, 1]) { g.cyl(s * .3, 1.62, .1, .1, .07, .24, 5, '#3a2434', { rz: -s * .8 }); g.cyl(s * .47, 1.79, .1, .07, 0, .26, 5, '#e8dcc8', { rz: s * .1 }); } g.box(-.17, 1.3, .53, .13, .07, .04, '#ff3b5c', { f: GLOW }); g.box(.17, 1.3, .53, .13, .07, .04, '#ff3b5c', { f: GLOW }); });
+/* рога героев: крупнее, видны и поверх шлема; k — отступ от головы */
+const bigHorns = (k, eyes) => g => { for (const s of [-1, 1]) { g.cyl(s * (.3 + k), 1.7, .06, .15, .12, .26, 6, '#3a2434', { rz: -s * 1.1 }); g.cyl(s * (.51 + k), 1.8, .06, .12, .085, .24, 6, '#cdbb9f', { rz: -s * .45 }); g.cyl(s * (.61 + k), 2.0, .06, .085, 0, .34, 6, '#fff1d6', { rz: s * .3 }); if (eyes) g.box(s * .16, 1.61, .5, .13, .075, .06, '#ff3b5c', { f: GLOW, rz: s * .25 }); } };
+prop('hornsK', bigHorns(.1, 1)); prop('hornsM', bigHorns(.02, 1));
+prop('horns', g => { for (const s of [-1, 1]) { g.cyl(s * .3, 1.62, .1, .1, .07, .24, 5, '#3a2434', { rz: -s * .8 }); g.cyl(s * .47, 1.79, .1, .07, 0, .26, 5, '#e8dcc8', { rz: s * .1 }); } g.box(-.17, 1.61, .5, .13, .07, .04, '#ff3b5c', { f: GLOW }); g.box(.17, 1.61, .5, .13, .07, .04, '#ff3b5c', { f: GLOW }); });
 
 /* ---------- процедурные скелеты: кости с поворотом вокруг опоры ---------- */
 const rigs = {}; const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos;
@@ -138,7 +141,7 @@ function rig(name, bones, build, clips) {
   build(g, n => { g.bone = idx[n]; });
   const out = {};
   Object.keys(clips).forEach(k => { const c = clips[k], fr = []; for (let f = 0; f < c.n; f++) { const pose = c.fn(c.loop === false ? f / (c.n - 1) : f / c.n), w = []; bones.forEach((b, i) => { const q = pose[b[0]] || {}; const m = M.pivot(b[2], q.r, q.t, q.s); w[i] = b[1] === null ? m : M.mul(w[idx[b[1]]], m); }); fr.push(w); } out[k] = { frames: fr, dur: c.dur, loop: c.loop !== false }; });
-  rigs[name] = { geo: g, clips: out, nb: bones.length };
+  rigs[name] = { geo: g, clips: out, nb: bones.length, bones };
 }
 function quad(name, o) {
   const { L, H, W, leg, body, neck, headY, headZ } = o, y0 = leg;
@@ -256,4 +259,28 @@ flyer('griff', { w: [.1, .4, .06], mid: .4, h: [0, .46, .24], t: [0, .36, -.26],
   b('g'); for (const s of [-1, 1]) { g.box(s * .08, .15, -.22, .07, .2, .09, '#c58d46', { tx: 1.25 }); g.box(s * .08, .13, -.19, .075, .04, .12, '#e8c48a'); }
   for (const [i, o, s] of [['l', 'L', 1], ['r', 'R', -1]]) { b(i); two(g, [[s * .09, .43, .16], [s * .41, .48, .2], [s * .41, .46, .02], [s * .09, .42, 0]], '#fff6e2', '#e6d3ac'); g.box(s * .25, .445, .175, .34, .04, .04, '#e0b070', { rz: s * .15 }); feather(g, s, .1, .4, .44, .03, -.17, 4, '#e8c48a', '#d6a860'); b(o); two(g, [[s * .4, .48, .2], [s * .8, .45, .06], [s * .72, .44, -.02], [s * .4, .46, .02]], '#fff6e2', '#e6d3ac'); feather(g, s, .4, .82, .445, .01, -.22, 5, '#b9803c', '#d6a860'); }
 });
-export { S as statics, rigs };
+/* демонические облики летунов: те же кости и движения, другой окрас, рога и горящие глаза */
+const rigSkins = {};
+function rigSkin(name, base, col, build) {
+  const g = new Geo(), bones = rigs[base].bones; g.v = rigs[base].geo.v.map(v => { const q = { ...v }, c = col(q); if (c) q.c = c; return q; }); g.i = rigs[base].geo.i.slice();
+  build(g, n => { g.bone = bones.findIndex(b => b[0] === n); }); rigSkins[name] = { geo: g, rig: base };
+}
+const lumc = c => .3 * c[0] + .59 * c[1] + .11 * c[2], ramp3 = (a, b) => v => { const k = lumc(v.c) / 255; return a.map((x, i) => Math.round(x + (b[i] - x) * k)); };
+const hornsAt = (g, x, y, z, k) => { for (const s of [-1, 1]) { g.cyl(s * x, y, z, .022 * k, .016 * k, .07 * k, 5, '#d9cbb4', { rz: -s * .9 }); g.cyl(s * (x + .055 * k), y + .043 * k, z, .016 * k, 0, .09 * k, 5, '#fff1d6', { rz: s * .15, rx: -.2 }); } };
+rigSkin('dhawk', 'hawk', ramp3([34, 14, 48], [150, 70, 190]), (g, b) => {
+  b('h'); hornsAt(g, .025, .27, .15, .95); for (const s of [-1, 1]) g.box(s * .043, .248, .185, .016, .024, .024, '#ff3b5c', { f: GLOW });
+  b('b'); for (let i = 0; i < 3; i++) g.cyl(0, .235 - i * .008, .06 - i * .07, .014, 0, .06, 4, '#ff5a78', { rx: -.5, f: GLOW });
+  for (const [o, s] of [['L', 1], ['R', -1]]) { b(o); g.cyl(s * .21, .215, .1, .014, 0, .075, 4, '#fff1d6', { rx: .9 }); g.box(s * .3, .216, .07, .2, .012, .016, '#c44dff', { ry: s * .34, f: GLOW }); }
+});
+rigSkin('dgriff', 'griff', v => { const c = v.c; return c[2] > c[0] + 40 ? [150, 24, 48] : ramp3([30, 14, 44], [140, 78, 176])(v); }, (g, b) => {
+  b('h'); hornsAt(g, .05, .655, .28, 1.7); for (const s of [-1, 1]) g.box(s * .063, .622, .372, .02, .034, .036, '#ff3b5c', { f: GLOW });
+  b('b'); for (let i = 0; i < 4; i++) g.cyl(0, .5 - i * .005, .2 - i * .04 - (i > 1 ? .2 : 0), .022, 0, .11, 4, '#ff5a78', { rx: -.5, f: GLOW });
+  b('t'); g.cyl(0, .29, -.58, .04, 0, .13, 4, '#ff5a78', { rx: -1.8, f: GLOW });
+  for (const [o, s] of [['L', 1], ['R', -1]]) { b(o); g.cyl(s * .41, .48, .2, .028, 0, .13, 4, '#fff1d6', { rx: .9 }); g.box(s * .6, .472, .135, .4, .022, .026, '#c44dff', { ry: s * .34, f: GLOW }); }
+});
+rigSkin('dwyv', 'wyv', v => v.f === TINT || v.f === GLOW ? null : ramp3([60, 20, 50], [255, 120, 150])(v), (g, b) => {
+  b('h'); hornsAt(g, .06, .69, .42, 2); for (const s of [-1, 1]) g.box(s * .07, .655, .52, .026, .038, .05, '#ff3b5c', { f: GLOW });
+  b('b'); for (let i = 0; i < 5; i++) g.cyl(0, .47 + (i > 2 ? .03 : 0), -.2 + i * .1, .038, 0, .14, 4, '#ff5a78', { rx: -.4, f: GLOW }); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) g.box(s * .146, .35 + i * .015, -.1 + i * .1, .012, .09, .018, '#c44dff', { rx: .4, f: GLOW });
+  for (const [o, s] of [['L', 1], ['R', -1]]) { b(o); g.cyl(s * .53, .53, .17, .035, 0, .17, 4, '#fff1d6', { rx: .5 }); }
+});
+export { S as statics, rigs, rigSkins };

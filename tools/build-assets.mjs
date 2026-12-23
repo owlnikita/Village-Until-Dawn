@@ -6,7 +6,7 @@ import png_ from 'pngjs';
 import { MeshoptSimplifier as SIM } from 'meshoptimizer';
 import fs from 'fs';
 import { F, M, hex } from './geo.mjs';
-import { statics, rigs, props } from './procedural.mjs';
+import { statics, rigs, rigSkins, props } from './procedural.mjs';
 const { PNG } = png_;
 const K = (process.argv[2] || process.env.KAYKIT || '../../kaykit-game-assets').replace(/\/$/, '') + '/';
 const HEX = K + 'kaykit-medieval-hexagon-pack-1.0/addons/kaykit_medieval_hexagon_pack/Assets/gltf/';
@@ -128,7 +128,14 @@ await character('villC', ADV + 'Mage.glb', mage, { tint: cloth.purple, lod: [120
 await character('paladin', ADV + 'Knight.glb', and(n => n.startsWith('Knight_'), '1H_Sword', 'Badge_Shield'), { tint: v => v.c[0] > v.c[1] * 1.9 && /Cape/.test(v.nm), tintProps: 1 });
 await character('mage', ADV + 'Mage.glb', and(n => n.startsWith('Mage_'), '2H_Staff'), {});
 await character('healer', ADV + 'Mage.glb', and(mage, 'Spellbook_open', '1H_Wand'), { tint: v => !/Head/.test(v.nm) && !v.prop && cloth.purple(v) });
+// герои после обряда: рога, лиловая кожа, чёрные доспехи, оружие светится
+const skinc = v => v.nm && !v.prop && v.c[0] > 170 && v.c[1] > 110 && v.c[0] > v.c[2] * 1.3 && v.c[0] - v.c[1] < 90, dusk = (v, a, b) => { const k = lum(v.c) / 255; return a.map((x, i) => Math.round(x + (b[i] - x) * k)); };
+const HORN = { p: 'hornsM', b: 'head' }, hot = (v, c) => { v.f = F.GLOW; return c; };
+await character('dpaladin', ADV + 'Knight.glb', and(n => n.startsWith('Knight_'), '1H_Sword', 'Badge_Shield'), { extra: [{ p: 'hornsK', b: 'head' }], tint: v => v.c[0] > v.c[1] * 1.9 && /Cape/.test(v.nm), tintProps: 1, re: v => { if (!v.nm || v.f) return null; if (/Sword/.test(v.nm) && lum(v.c) > 120) return hot(v, [255, 70, 96]); if (skinc(v)) return [150, 92, 160]; if (v.c[0] > v.c[2] * 1.7 && v.c[0] > 150) return [196, 40, 66]; return dusk(v, [22, 14, 32], [122, 92, 158]); } });
+await character('dmage', ADV + 'Mage.glb', and(mage, '2H_Staff'), { extra: [HORN], re: v => { if (!v.nm || v.f) return null; if (skinc(v)) return [150, 92, 160]; if (v.prop) return v.p[1] > .8 && lum(v.c) > 90 ? hot(v, [200, 90, 255]) : dusk(v, [30, 16, 34], [150, 110, 130]); return v.c[0] > v.c[2] * 1.6 && v.c[0] > 150 ? [178, 74, 44] : dusk(v, [40, 8, 22], [190, 52, 78]); } });
+await character('dhealer', ADV + 'Mage.glb', and(mage, 'Spellbook_open', '1H_Wand'), { extra: [HORN], re: v => { if (!v.nm || v.f) return null; if (skinc(v)) return [150, 92, 160]; if (/Wand/.test(v.nm) && lum(v.c) > 110) return hot(v, [110, 255, 150]); return v.c[0] > v.c[2] * 1.6 && v.c[0] > 150 ? [84, 140, 92] : dusk(v, [14, 26, 26], [92, 176, 128]); } });
 await character('archer', ADV + 'Rogue_Hooded.glb', and(n => n.startsWith('Rogue_'), '2H_Crossbow'), { tint: cloth.green, tintHead: 1, tintProps: 1 });
+await character('darcher', ADV + 'Rogue_Hooded.glb', and(n => n.startsWith('Rogue_'), '2H_Crossbow'), { tint: cloth.green, tintHead: 1, tintProps: 1, extra: [{ p: 'hornsK', b: 'head' }], re: v => v.f === 0 && skinc(v) && /Head/.test(v.nm) ? [150, 92, 160] : null });
 await character('soldier', ADV + 'Knight.glb', and(n => n.startsWith('Knight_') && !/Cape/.test(n), '1H_Sword', 'Round_Shield'), {});
 await character('raider', ADV + 'Barbarian.glb', and(n => n.startsWith('Barbarian_') && !/Shield/.test(n), '1H_Axe', 'Barbarian_Round_Shield'), {});
 await character('ogre', ADV + 'Barbarian.glb', and(n => n.startsWith('Barbarian_') && !/Shield/.test(n), '2H_Axe'), {});
@@ -160,6 +167,7 @@ humClip('chop', kn, '1H_Melee_Attack_Chop', 16, false); humClip('slice', kn, '1H
 humClip('cast', kn, 'Spellcast_Shoot', 14, false); humClip('raise', kn, 'Spellcast_Raise', 12, false); humClip('aim', kn, '2H_Ranged_Aiming', 6, true); humClip('shoot', kn, '2H_Ranged_Shoot', 14, false);
 humClip('death', kn, 'Death_A', 14, false); humClip('cheer', kn, 'Cheer', 14, true); humClip('sit', kn, 'Sit_Floor_Idle', 6, true); humClip('work', kn, 'Interact', 14, true); humClip('spawn', skd, 'Spawn_Ground_Skeletons', 12, false); humClip('lie', kn, 'Lie_Idle', 3, true); humClip('pose', kn, '2H_Melee_Idle', 4, true);
 for (const r in rigs) { const R = rigs[r]; for (const c in R.clips) { const q = R.clips[c]; clips[r + '.' + c] = [rows.length, q.frames.length, q.dur, q.loop ? 1 : 0]; q.frames.forEach(f => rows.push(f)); } finish('rig_' + r, triOf(R.geo), [1e9, Math.max(60, Math.round(R.geo.i.length / 3 * .4))], { rig: r }); }
+for (const n in rigSkins) { const g = rigSkins[n].geo; finish('rig_' + n, triOf(g), [1e9, Math.max(60, Math.round(g.i.length / 3 * .4))], { rig: rigSkins[n].rig }); }
 
 // ---------- запись ----------
 const f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer);

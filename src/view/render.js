@@ -60,12 +60,12 @@ function drawBuildings(){
     else if(b.type==='house'){if(lit)light(x,z+.35,2.1,w,.85*nk);else light(x,z+.35,1.4,w,.25*nk);}
     else if(b.type==='tower'){light(x,z+.1,2.3,w,.85*nk);const v=arch.get(b.id);if(v){const s=v._av||(v._av={ry:0,clip:null,t:0,bt:0,lcd:0,sp:0,x:x,z:z});s.x=x;s.z=z;
         if(struck(b,s))act(s,'hum.shoot',.5);let m2=null,bd=towerRange(b)*U*1.1;G.mobs.forEach(m=>{if(m.dead)return;const d=Math.hypot(m.x*U-x,m.y*U-z);if(d<bd){bd=d;m2=m;}});if(m2)turn(s,Math.atan2(m2.x*U-x,m2.y*U-z),FDT*10);else turn(s,Math.sin(NOW*.3+b.id)*1.4,FDT*2);
-        po();s.sp=0;humAnim(s,m2?'hum.aim':'hum.idle');PO.sw=-2;if(dm)PO.ov=.3;put(MODELS.archer,x,b._y+TOWER_H[b.lvl]*rise,z,s.ry,CHS*1.02,dm?[.55,.3,.8]:[.30,.62,.36],PO);}}
+        po();s.sp=0;humAnim(s,m2?'hum.aim':'hum.idle');PO.sw=-2;put(MODELS[dm?'darcher':'archer'],x,b._y+TOWER_H[b.lvl]*rise,z,s.ry,CHS*1.02,dm?DCLOTH[1]:[.30,.62,.36],PO);}}
     else if(b.type==='ballista'){
       light(x,z+.1,1.9,w,.7*nk);if(b._aim===undefined)b._aim=b.id%6;const v=arch.get(b.id),A={ry:b._aim};
       if(b.ax!==undefined&&b.cd>0)turn(A,Math.atan2(b.ax,b.ay),FDT*9);else if(v)turn(A,Math.sin(NOW*.22+b.id)*1.8+b.id,FDT*1.2);b._aim=A.ry;
-      if(v){const s=v._av||(v._av={ry:0,clip:null,t:0,bt:0,lcd:0,sp:0,x:x,z:z});s.x=x;s.z=z;s.sp=0;s.ry=b._aim;if(struck(b,s))act(s,'hum.work',.6);po();humAnim(s,'hum.idle');PO.sw=-2;if(dm)PO.ov=.3;
-        const ax=x-Math.sin(b._aim)*.42,az=z-Math.cos(b._aim)*.42;put(MODELS.villB,ax,b._y+.1,az,b._aim,CHS*.96,dm?[.55,.3,.8]:[.30,.55,.70],PO);}}
+      if(v){const s=v._av||(v._av={ry:0,clip:null,t:0,bt:0,lcd:0,sp:0,x:x,z:z});s.x=x;s.z=z;s.sp=0;s.ry=b._aim;if(struck(b,s))act(s,'hum.work',.6);po();humAnim(s,'hum.idle');PO.sw=-2;
+        const ax=x-Math.sin(b._aim)*.42,az=z-Math.cos(b._aim)*.42;put(MODELS[dm?'demonv':'villB'],ax,b._y+.1,az,b._aim,CHS*.96,dm?DCLOTH[0]:[.30,.55,.70],PO);}}
     else if(b.type==='frost')light(x,z,2.4,[.45,.8,1],.35+.6*nk+(b.cd>TYPES.frost.rate-.3?.6:0));
     else if(b.type==='hearth'){if(snow>.05&&b.lit!==false){flame(x,b._y+.08,z,1.35);flame(x+.1,b._y+.06,z+.06,.9);light(x,z,4.2,w,.55+.55*nk);}}
     else if(b.type==='den')light(x,z+.4,2.4,VIO,.5+.6*nk);
@@ -386,5 +386,5 @@ function refreshIcons(){
   BICON.bell=iconOf('bell',{demon:d});
   if(all){const f=CLIPS['hum.idle'][0];
     document.querySelectorAll('img[data-mon]').forEach(im=>{const fa_=FAV[im.dataset.mon],v=fa_?{r:fa_[0],s:fa_[1]}:MOBV[im.dataset.mon];im.src=iconRender([[v.r?'rig_'+v.r:v.m,0,0,0,.35,v.r?1:.4,v.t||STEEL,{fa:v.r?CLIPS[v.r+'.idle'][0]:f,fb:v.r?CLIPS[v.r+'.idle'][0]:f}]],{el:.25,az:.1,fit:v.r&&CLIPS[v.r+'.idle']&&/bat|garg|wyv/.test(v.r)?.62:.96,bb:v.r?null:[-.38,0,-.2,.38,.95,.3]});});
-    document.querySelectorAll('img[data-hero]').forEach(im=>{const hv=HEROV[im.dataset.hero];if(hv){const q=CLIPS[hv.r+'.idle'][0]+3;im.src=iconRender([['rig_'+hv.r,0,0,0,.6,1,hv.t||STEEL,{fa:q,fb:q}]],{el:.3,az:.1,fit:.62});return;}im.src=iconRender([[im.dataset.hero,0,0,0,.35,.4,im.dataset.hero==='paladin'?[.82,.2,.2]:[.92,.95,.92],{fa:f,fb:f}]],{el:.2,az:.1,bb:[-.42,0,-.2,.42,.98,.3]});});}
+    document.querySelectorAll('img[data-hero]').forEach(im=>{const hv=HEROV[im.dataset.hero],sk=heroSkin(im.dataset.hero,d);if(hv){const q=CLIPS[hv.r+'.idle'][0]+3;im.src=iconRender([[sk[0],0,0,0,.6,1,sk[1],{fa:q,fb:q}]],{el:.3,az:.1,fit:.62});return;}im.src=iconRender([[sk[0],0,0,0,.35,.4,sk[1],{fa:f,fb:f}]],{el:.2,az:.1,bb:[-.42,0,-.2,.42,.98,.3]});});}
 }

@@ -132,20 +132,24 @@ function drawFoe(m,mode){
   if(mode==='l')ring(s.x,s.z,.24,[.7,.45,1],.55,.05);
 }
 /* ---------- герои ---------- */
+/* облик героя: [модель, краска]. После обряда у каждого своя демоническая модель */
+function heroSkin(k,dm){
+  const hv=HEROV[k];if(hv)return ['rig_'+(dm?'d':'')+hv.r,dm?[.46,.17,.66]:hv.t||STEEL];
+  return [(dm?'d':'')+k,k==='paladin'?(dm?[.62,.10,.26]:[.82,.20,.20]):k==='healer'?[.92,.95,.92]:STEEL];
+}
 function drawHero3(h){
   const s=vst(h);if(!onView(s.x,s.z,1))return;if(h.exp&&!ADM.reveal&&inFog(h.x,h.y))return;po();
   const dm=demonTint()&&!h.tfw,hv=HEROV[h.kind],hd=HERO[h.kind],y=groundPx(s.x*S,s.z*S)+(hv?flyY(s,hd.air):0);
   if(struck(h,s))act(s,hv?hv.r+'.attack':h.kind==='paladin'?(s.alt=!s.alt)?'hum.slice':'hum.chop':'hum.cast',.6);
   if(s.act&&FDT){let b=null,bd=16;const L=h.kind==='healer'?G.heroes:G.mobs;L.forEach(m=>{if(m===h||m.dead)return;const d=Math.hypot(m.x*U-s.x,m.y*U-s.z);if(d<bd){bd=d;b=m;}});if(b)face(s,b.x*U,b.y*U);}
   if(hv){
-    rigAnim(s,hv.r);PO.fl=h.flash>0?.8:0;PO.sw=-2;let t=hv.t||STEEL;if(dm){t=[t[0]*.7,t[1]*.45,Math.min(1,t[2]*.9+.2)];PO.ov=.3;}else if(G.blessed)PO.gl=1.12;
-    put(MODELS['rig_'+hv.r],s.x,y,s.z,s.ry,hv.s,t,PO);if(h.kind==='drake')light(s.x,s.z,1.3,dm?VIO:WARM,.6);
+    rigAnim(s,hv.r);PO.fl=h.flash>0?.8:0;PO.sw=-2;const sk=heroSkin(h.kind,dm);if(!dm&&G.blessed)PO.gl=1.12;
+    put(MODELS[sk[0]],s.x,y,s.z,s.ry,hv.s,sk[1],PO);if(h.kind==='drake')light(s.x,s.z,1.3,dm?VIO:WARM,.6);
     ring(s.x,s.z,.24,[.45,.80,1],.6,.045);if(h.hp<h.maxHp)bar3(s.x,y+.85,s.z,22,h.hp/h.maxHp,[.48,.85,.40]);return;
   }
   if(h.tfw)play(s,'hum.raise',.3);else humAnim(s,'hum.idle');
-  PO.fl=h.flash>0?.8:0;PO.sw=-2;let t=h.kind==='paladin'?[.82,.20,.20]:h.kind==='healer'?[.92,.95,.92]:STEEL;
-  if(dm){t=h.kind==='healer'?[.5,.8,.6]:[.62,.36,.86];PO.ov=.34;}else if(G.blessed){PO.gl=1.12;}
-  put(MODELS[h.kind],s.x,y,s.z,s.ry,CHS*(h.kind==='paladin'?1.14:1.06),t,PO);
+  PO.fl=h.flash>0?.8:0;PO.sw=-2;const sk=heroSkin(h.kind,dm);if(!dm&&G.blessed)PO.gl=1.12;
+  put(MODELS[sk[0]],s.x,y,s.z,s.ry,CHS*(h.kind==='paladin'?1.14:1.06),sk[1],PO);
   if(h.kind==='mage')light(s.x,s.z,1.5,dm?VIO:WARM,.75);else if(h.kind==='healer')light(s.x,s.z,1.1,GREEN,.4);
   ring(s.x,s.z,.27,h.kind==='paladin'?[1,.80,.35]:h.kind==='healer'?[.5,1,.65]:[1,.5,.2],.6,.045);
   if(h.hp<h.maxHp)bar3(s.x,y+.9,s.z,22,h.hp/h.maxHp,[.48,.85,.40]);
@@ -167,7 +171,7 @@ function drawAnimal3(a){
 function drawCorpse(c){
   const v=c.v,o=c.o,t=c.t;po();let name,s,tt=STEEL,rig='hum';
   if(c.k==='m'||c.k==='l'){const hu=c.k==='m'&&(ADM.skin==='human'||(G.demon&&!o.d)),d=(hu?HUMV:MOBV)[o.type]||MOBV.rot;name=d.r?'rig_'+d.r:d.m;rig=d.r||'hum';s=d.s;tt=d.t||STEEL;}
-  else if(c.k==='h'){const q=HEROV[o.kind];if(q){name='rig_'+q.r;rig=q.r;s=q.s;tt=q.t||STEEL;}else{name=o.kind;s=CHS*1.1;}}else if(c.k==='v'){name=demonTint()?'demonv':o.id%2?'villA':'villB';s=CHS;tt=(demonTint()?DCLOTH:CLOTH)[o.id%(demonTint()?5:8)];}
+  else if(c.k==='h'){const q=HEROV[o.kind],k=heroSkin(o.kind,demonTint());name=k[0];tt=k[1];if(q){rig=q.r;s=q.s;}else s=CHS*1.1;}else if(c.k==='v'){name=demonTint()?'demonv':o.id%2?'villA':'villB';s=CHS;tt=(demonTint()?DCLOTH:CLOTH)[o.id%(demonTint()?5:8)];}
   else{const d=FAV[o.sp];if(!d)return;name='rig_'+d[0];rig=d[0];s=d[1];if(o.sp==='mimic')tt=TREE_TINT[o.id%4];}
   const cl=rig+'.death',C=CLIPS[cl];if(rig==='slime'&&t>.25)return;if(!C){if(t>.2)return;s*=1-t*4;}else play(v,cl,1);
   PO.sw=-2;put(MODELS[name],c.x,groundPx(c.x*S,c.z*S)-Math.max(0,t-1.4)*.5+(v.fy?Math.max(0,v.fy-t*t*4.5):0),c.z,v.ry,s,tt,PO);
