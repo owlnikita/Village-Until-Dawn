@@ -103,12 +103,17 @@ function shadeOf(c,k){return [c[0]*k,c[1]*k,c[2]*k];}
 const MOBV={
   rot:{m:'zombie',s:.33,w:'hum.zwalk',atk:'hum.slice',t:[1,1,1]},skel:{m:'skel',s:.29,w:'hum.zwalk',atk:'hum.chop',t:[1,1,1]},
   shade:{m:'shade',s:.32,w:'hum.walk',atk:'hum.cast',t:[.40,.24,.78]},brute:{m:'brute',s:.52,w:'hum.zwalk',atk:'hum.heavy',t:[1,1,1],big:1},
+  shield:{m:'shieldm',s:.34,w:'hum.walk',atk:'hum.chop',t:[1,1,1]},necro:{m:'necro',s:.36,w:'hum.walk',atk:'hum.cast',t:[.24,.62,.34]},
+  bat:{r:'bat',s:1.25},garg:{r:'garg',s:1.1},wyv:{r:'wyv',s:1.45,t:[.50,.62,.40],big:1},
   gnaw:{r:'gnaw',s:1.05},golem:{r:'golem',s:.98},slime:{r:'slime',s:.95},para:{r:'para',s:1}};
-const HUMV={rot:{m:'raider',s:.31},skel:{m:'thief',s:.29,t:[.55,.45,.35]},gnaw:{m:'thief',s:.31,t:[.62,.20,.20]},shade:{m:'archer',s:.31,t:[.72,.50,.28],atk:'hum.shoot'},brute:{m:'ogre',s:.52,atk:'hum.heavy',big:1},golem:{m:'soldier',s:.36},slime:{r:'slime',s:.95},para:{r:'para',s:1}};
+const HUMV={bat:{r:'hawk',s:1.4},garg:{r:'griff',s:1.05},wyv:{r:'griff',s:1.6,big:1},shield:{m:'paladin',s:.34,t:[.25,.42,.80]},necro:{m:'healer',s:.34,t:[.62,.36,.80],atk:'hum.cast'},rot:{m:'raider',s:.31},skel:{m:'thief',s:.29,t:[.55,.45,.35]},gnaw:{m:'thief',s:.31,t:[.62,.20,.20]},shade:{m:'archer',s:.31,t:[.72,.50,.28],atk:'hum.shoot'},brute:{m:'ogre',s:.52,atk:'hum.heavy',big:1},golem:{m:'soldier',s:.36},slime:{r:'slime',s:.95},para:{r:'para',s:1}};
+const HEROV={hawk:{r:'hawk',s:1.35},griff:{r:'griff',s:1.05},drake:{r:'wyv',s:.72,t:[1,.46,.24]}};   /* летающие защитники */
+/* высота летуна: плавно взлетает и покачивается */
+function flyY(s,h){s.fy=s.fy===undefined?h*.6:s.fy+(h-s.fy)*Math.min(1,FDT*2.5);return s.fy+.05*Math.sin(NOW*2.1+(s.ph||(s.ph=Math.random()*6)));}
 function drawFoe(m,mode){
   const s=vst(m);if(!onView(s.x,s.z,1.5))return;
   const human=mode!=='l'&&(ADM.skin==='human'||(G.demon&&!m.d)),d=(human?HUMV:MOBV)[m.type]||MOBV.rot;po();
-  let y=groundPx(s.x*S,s.z*S)+(m.jy||0)*U*(m.att?1.1:1);
+  let y=groundPx(s.x*S,s.z*S)+(m.jy||0)*U*(m.att?1.1:1);const g0=y;if(m.def.air)y+=flyY(s,m.def.air);
   if(struck(m,s)&&!m.def.para&&!m.def.boom){act(s,d.r?d.r+'.attack':(d.atk||'hum.chop'),Math.min(.75,(m.def.rate||1)*.8));
     const t=m.target,o=t?(t.k==='b'?getB(t.id):t.k==='h'?getH(t.id):t.k==='l'?getL(t.id):getV(t.id)):null;if(o)s.ft=o.x!==undefined&&t.k!=='b'?[o.x*U,o.y*U]:[ex(o)*U,bcy(o)*U];}
   if(s.act&&s.ft)face(s,s.ft[0],s.ft[1]);
@@ -116,19 +121,27 @@ function drawFoe(m,mode){
   if(d.r)rigAnim(s,d.r,m.att?'attack':'idle');else humAnim(s,human&&d.m==='archer'?'hum.aim':'hum.idle',human?null:d.w);
   PO.fl=m.flash>0?1:0;PO.sw=-2;let t=d.t||STEEL;
   if(mode==='l'){t=[.72,.52,1];PO.ov=.28;}else if(m.d){t=[.95,.35,.45];PO.ov=.22;}
+  if(m.slow>0){PO.ov=Math.max(PO.ov,.35);t=[t[0]*.55,t[1]*.85,Math.min(1.2,t[2]*1.1+.15)];}
   if(m.burn>0){PO.gl=1.6;if(Math.random()<FDT*14)part(s.x+rnd(-.1,.1),y+rnd(.1,.6),s.z,0,.7,0,.4,.1,[1,.55,.15],.9,-.4,true);light(s.x,s.z,.9,WARM,.7);}
   if(!G.demon&&mode!=='l'&&!m.guard&&(G.t>=BURN||G.t<NSTART)&&Math.random()<FDT*16)part(s.x+rnd(-.12,.12),y+rnd(.1,.6),s.z,0,.8,0,.45,.1,[1,.6,.2],.9,-.4,true);
   put(MODELS[d.r?'rig_'+d.r:d.m],s.x,y,s.z,s.ry,d.s,t,PO);
-  if(m.type==='shade'&&!human)light(s.x,s.z,.9,VIO,.5);
-  if(m.hp<m.maxHp)bar3(s.x,y+(d.big?1.5:.82),s.z,d.big?34:18,m.hp/m.maxHp,mode==='l'?[.75,.55,1]:[.92,.32,.27]);
+  if(m.def.air&&mode!=='l'){ring(s.x,s.z,d.big?.5:.2,[1,.34,.28],.5,.045);void g0;}
+  if(m.slow>0){PO.sw=-2;if(Math.random()<FDT*7)part(s.x+rnd(-.15,.15),y+rnd(.1,.5),s.z+rnd(-.15,.15),0,-.25,0,.6,.055,[.65,.9,1],.9,0,true);}
+  if(m.type==='shade'&&!human)light(s.x,s.z,.9,VIO,.5);else if(m.type==='necro')light(s.x,s.z,1.2,GREEN,.6);else if(m.type==='wyv')light(s.x,s.z,2.2,WARM,.6);
+  if(m.hp<m.maxHp)bar3(s.x,y+(d.big?(d.r?1.7:1.5):d.r==='garg'||d.r==='griff'?.95:d.r==='bat'||d.r==='hawk'?.55:.82),s.z,d.big?34:18,m.hp/m.maxHp,mode==='l'?[.75,.55,1]:[.92,.32,.27]);
   if(mode==='l')ring(s.x,s.z,.24,[.7,.45,1],.55,.05);
 }
 /* ---------- герои ---------- */
 function drawHero3(h){
   const s=vst(h);if(!onView(s.x,s.z,1))return;if(h.exp&&!ADM.reveal&&inFog(h.x,h.y))return;po();
-  const dm=demonTint()&&!h.tfw,y=groundPx(s.x*S,s.z*S);
-  if(struck(h,s))act(s,h.kind==='paladin'?(s.alt=!s.alt)?'hum.slice':'hum.chop':'hum.cast',.6);
+  const dm=demonTint()&&!h.tfw,hv=HEROV[h.kind],hd=HERO[h.kind],y=groundPx(s.x*S,s.z*S)+(hv?flyY(s,hd.air):0);
+  if(struck(h,s))act(s,hv?hv.r+'.attack':h.kind==='paladin'?(s.alt=!s.alt)?'hum.slice':'hum.chop':'hum.cast',.6);
   if(s.act&&FDT){let b=null,bd=16;const L=h.kind==='healer'?G.heroes:G.mobs;L.forEach(m=>{if(m===h||m.dead)return;const d=Math.hypot(m.x*U-s.x,m.y*U-s.z);if(d<bd){bd=d;b=m;}});if(b)face(s,b.x*U,b.y*U);}
+  if(hv){
+    rigAnim(s,hv.r);PO.fl=h.flash>0?.8:0;PO.sw=-2;let t=hv.t||STEEL;if(dm){t=[t[0]*.7,t[1]*.45,Math.min(1,t[2]*.9+.2)];PO.ov=.3;}else if(G.blessed)PO.gl=1.12;
+    put(MODELS['rig_'+hv.r],s.x,y,s.z,s.ry,hv.s,t,PO);if(h.kind==='drake')light(s.x,s.z,1.3,dm?VIO:WARM,.6);
+    ring(s.x,s.z,.24,[.45,.80,1],.6,.045);if(h.hp<h.maxHp)bar3(s.x,y+.85,s.z,22,h.hp/h.maxHp,[.48,.85,.40]);return;
+  }
   if(h.tfw)play(s,'hum.raise',.3);else humAnim(s,'hum.idle');
   PO.fl=h.flash>0?.8:0;PO.sw=-2;let t=h.kind==='paladin'?[.82,.20,.20]:h.kind==='healer'?[.92,.95,.92]:STEEL;
   if(dm){t=h.kind==='healer'?[.5,.8,.6]:[.62,.36,.86];PO.ov=.34;}else if(G.blessed){PO.gl=1.12;}
@@ -153,10 +166,10 @@ function drawAnimal3(a){
 function drawCorpse(c){
   const v=c.v,o=c.o,t=c.t;po();let name,s,tt=STEEL,rig='hum';
   if(c.k==='m'||c.k==='l'){const hu=c.k==='m'&&(ADM.skin==='human'||(G.demon&&!o.d)),d=(hu?HUMV:MOBV)[o.type]||MOBV.rot;name=d.r?'rig_'+d.r:d.m;rig=d.r||'hum';s=d.s;tt=d.t||STEEL;}
-  else if(c.k==='h'){name=o.kind;s=CHS*1.1;}else if(c.k==='v'){name=demonTint()?'demonv':o.id%2?'villA':'villB';s=CHS;tt=(demonTint()?DCLOTH:CLOTH)[o.id%(demonTint()?5:8)];}
+  else if(c.k==='h'){const q=HEROV[o.kind];if(q){name='rig_'+q.r;rig=q.r;s=q.s;tt=q.t||STEEL;}else{name=o.kind;s=CHS*1.1;}}else if(c.k==='v'){name=demonTint()?'demonv':o.id%2?'villA':'villB';s=CHS;tt=(demonTint()?DCLOTH:CLOTH)[o.id%(demonTint()?5:8)];}
   else{const d=FAV[o.sp];if(!d)return;name='rig_'+d[0];rig=d[0];s=d[1];if(o.sp==='mimic')tt=TREE_TINT[o.id%4];}
   const cl=rig+'.death',C=CLIPS[cl];if(rig==='slime'&&t>.25)return;if(!C){if(t>.2)return;s*=1-t*4;}else play(v,cl,1);
-  PO.sw=-2;put(MODELS[name],c.x,groundPx(c.x*S,c.z*S)-Math.max(0,t-1.4)*.5,c.z,v.ry,s,tt,PO);
+  PO.sw=-2;put(MODELS[name],c.x,groundPx(c.x*S,c.z*S)-Math.max(0,t-1.4)*.5+(v.fy?Math.max(0,v.fy-t*t*4.5):0),c.z,v.ry,s,tt,PO);
 }
 /* ---------- геометрия без моделей: кольца, полоски, ленты ---------- */
 function tri(A,x,y,z,c,a){A.push(x,y,z,c[0],c[1],c[2],a);}

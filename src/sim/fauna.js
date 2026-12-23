@@ -75,7 +75,7 @@ function mimicRestore(a){   /* мимик ушёл на зиму: на его м
 }
 function mimicOnKill(a,cause){
   if(a.home){const k=a.home[1]*COLS+a.home[0];if(G.env.cut.indexOf(k)<0)G.env.cut.push(k);}   /* на месте остаётся пустая клетка (как срубленное дерево) */
-  if(cause==='escape'){if(a.rev)toast('Дерево-мимик скрылось в тумане','',2400);return;}
+  if(cause==='escape')return;
   const w=FAUNA.mimic.reward;G.res.wood+=w;
   popText(a.x,a.y-40,'+'+w+' дерева','#d9b27a');
   dust(a.x,a.y-16,'#8a6238',12);dust(a.x,a.y-22,'#e0902c',10);
@@ -424,7 +424,7 @@ function updateFauna(dt){
   for(let i=0;i<F.groups.length;i++){const g=F.groups[i];C.groupOf[g.id]=g;C.gs.push(g);}
   let hn=0;
   for(let i=0;i<G.villagers.length;i++){const v=G.villagers[i];if(v.state==='hide'||v.state==='tower')continue;const o=FHUM[hn]||(FHUM[hn]={x:0,y:0,v:null,h:null});o.x=v.x;o.y=v.y;o.v=v;o.h=null;C.hum.push(o);hn++;}
-  for(let i=0;i<G.heroes.length;i++){const e=G.heroes[i];if(e.dead)continue;const o=FHUM[hn]||(FHUM[hn]={x:0,y:0,v:null,h:null});o.x=e.x;o.y=e.y;o.h=e;o.v=null;C.hum.push(o);hn++;}
+  for(let i=0;i<G.heroes.length;i++){const e=G.heroes[i];if(e.dead||flyH(e))continue;const o=FHUM[hn]||(FHUM[hn]={x:0,y:0,v:null,h:null});o.x=e.x;o.y=e.y;o.h=e;o.v=null;C.hum.push(o);hn++;}
   C.mobs=G.mobs;
   for(let gi=0;gi<C.gs.length;gi++){
     const g=C.gs[gi];

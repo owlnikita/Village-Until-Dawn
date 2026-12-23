@@ -12,6 +12,7 @@ const K = (process.argv[2] || process.env.KAYKIT || '../../kaykit-game-assets').
 const HEX = K + 'kaykit-medieval-hexagon-pack-1.0/addons/kaykit_medieval_hexagon_pack/Assets/gltf/';
 const ADV = K + 'kaykit-character-pack-adventures-1.0/addons/kaykit_character_pack_adventures/Characters/gltf/';
 const SKL = K + 'kaykit-character-pack-skeletons-1.0/addons/kaykit_character_pack_skeletons/Characters/gltf/';
+const SKA = SKL.replace('Characters', 'Assets');
 await SIM.ready; SIM.useExperimentalFeatures = true;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const docs = {}, load = async f => docs[f] || (docs[f] = await io.read(f));
@@ -108,7 +109,7 @@ async function character(name, file, keep, o = {}) {
     else { const j = JN.indexOf(n.getParentNode().getName()); vs.push(...nodeVerts(n, M.mul(M.inv(IBM[j]), local(n))).map(v => ({ ...v, b: j, nm, prop: 1 }))); }
   }
   for (const e of o.extra || []) { const g = props[e.p] || null, j = JN.indexOf(e.b); if (g) { const m = e.b === 'head' ? M.id() : M.inv(IBM[j]); vs.push(...triOf(g).map(v => ({ ...v, p: M.pt(m, v.p), n: M.dir(m, v.n), b: j, prop: 1 }))); } }
-  if (o.donor) for (const e of o.donor) { const dd = await load(e.file); for (const n of dd.getRoot().listNodes()) if (n.getMesh() && !n.getSkin() && n.getName() === e.node) { const j = JN.indexOf(e.b || n.getParentNode().getName()); vs.push(...nodeVerts(n, M.mul(M.inv(IBM[j]), local(n))).map(v => ({ ...v, b: j, nm: e.node, prop: 1 }))); } }
+  if (o.donor) for (const e of o.donor) { const dd = await load(e.file); for (const n of dd.getRoot().listNodes()) if (n.getMesh() && !n.getSkin() && n.getName() === e.node) { const j = JN.indexOf(e.b || n.getParentNode().getName()); vs.push(...nodeVerts(n, M.mul(M.inv(IBM[j]), M.mul(local(n), M.trs([0, 0, 0], [0, 0, 0, 1], [e.s || 1, e.s || 1, e.s || 1])))).map(v => ({ ...v, b: j, nm: e.node, prop: 1 }))); } }
   if (o.tint) gray(vs, v => (!v.prop || o.tintProps) && !/Head|Eyes/.test(o.tintHead ? '' : (v.nm || '')) && o.tint(v));
   if (o.re) vs.forEach(v => { const c = o.re(v); if (c) v.c = c; });
   finish(name, vs, o.lod || [1700, 620], { rig: 'hum', w: [.22, .22, .22, .5, .5, .5, .6, .5], err: .08 });
@@ -136,6 +137,8 @@ await character('zombie', ADV + 'Barbarian.glb', noShield(barb), { re: v => { co
 await character('skel', SKL + 'Skeleton_Minion.glb', () => true, { donor: [{ file: ADV + 'Rogue.glb', node: 'Knife' }] });
 await character('shade', SKL + 'Skeleton_Mage.glb', () => true, { tint: cloth.crimson, tintProps: 1, tintHead: 1 });
 await character('brute', SKL + 'Skeleton_Warrior.glb', () => true, { donor: [{ file: ADV + 'Barbarian.glb', node: '2H_Axe' }] });
+await character('shieldm', SKL + 'Skeleton_Warrior.glb', () => true, { donor: [{ file: SKA + 'Skeleton_Blade.gltf', node: 'Skeleton_Blade', b: 'handslot.r' }, { file: SKA + 'Skeleton_Shield_Large_A.gltf', node: 'Skeleton_Shield_Large_A', b: 'handslot.l', s: 1.45 }] });
+await character('necro', SKL + 'Skeleton_Mage.glb', () => true, { tint: cloth.crimson, tintProps: 1, tintHead: 1, donor: [{ file: SKA + 'Skeleton_Staff.gltf', node: 'Skeleton_Staff', b: 'handslot.r' }] });
 await character('statue', ADV + 'Knight.glb', and(n => n.startsWith('Knight_'), '2H_Sword'), { re: v => { const l = 95 + lum(v.c) * .45; return [l * .95, l, l * 1.02].map(Math.round); } });
 
 // ---------- анимации ----------

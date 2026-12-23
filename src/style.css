@@ -40,7 +40,7 @@ body.menu #hud{display:none}
 /* низ: лента построек или карточка выбранного */
 .dock{display:flex;flex-direction:column;gap:6px;align-items:center;min-height:0}
 .bar{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;max-width:100%;width:max-content;margin:0 -8px;padding:0 8px;max-width:calc(100% + 16px);scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x}
-.bar::-webkit-scrollbar,.insp::-webkit-scrollbar,#denActs::-webkit-scrollbar,.hw-track::-webkit-scrollbar{display:none}
+.bar::-webkit-scrollbar,.insp::-webkit-scrollbar,#denActs::-webkit-scrollbar,#heroActs::-webkit-scrollbar,.hw-track::-webkit-scrollbar{display:none}
 .bb{position:relative;flex:0 0 78px;height:98px;padding:2px 3px 7px;border-radius:16px;background:var(--panel)!important;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}
 .bb.on{background:var(--panel2)!important;box-shadow:inset 0 0 0 2px var(--accent)}
 .bi{width:60px;height:54px;object-fit:contain;flex:1;min-height:0}
@@ -64,9 +64,9 @@ body.menu #hud{display:none}
 .ab.on{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}.ab:disabled{opacity:.45}.ab .bc{min-height:0;gap:2px 4px;flex-wrap:wrap;font-size:11px}
 .ab.st{flex:0 0 52px;font-size:20px}.ab.x,#cX{flex:0 0 40px;min-height:40px;width:40px;padding:0;font-size:15px}
 #cVL:disabled,#cHL:disabled,#cML:disabled{opacity:1;background:none!important}
-#denActs{overflow-x:auto;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain}
-#denActs .ab{flex:0 0 88px;min-height:106px;justify-content:flex-start}.mi{width:52px;height:52px;object-fit:contain}.mn{font-size:11.500px}.mt{font-size:11px;color:var(--mute)}
-#denActs .bc{flex-wrap:wrap;font-size:11px}
+#denActs,#heroActs{overflow-x:auto;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain}
+#denActs .ab,#heroActs .ab{flex:0 0 88px;min-height:106px;justify-content:flex-start}.mi{width:52px;height:52px;object-fit:contain}.mn{font-size:11.500px}.mt{font-size:11px;color:var(--mute)}
+#denActs .bc,#heroActs .bc{flex-wrap:wrap;font-size:11px}
 
 /* сообщения */
 .toast{position:absolute;left:50%;top:calc(var(--st) + 112px);transform:translateX(-50%);width:max-content;max-width:min(420px,calc(100% - 128px));padding:9px 14px;border-radius:14px;background:var(--ink);font-size:13.500px;font-weight:700;text-align:center;pointer-events:none;z-index:3;text-wrap:balance}

@@ -1,11 +1,15 @@
 /* ---------- эффекты ---------- */
 const PART_CAP=800;   /* потолок частиц: в больших боях список не растёт без границ */
-let toastTimer=0;
+let toastTimer=0,toastQ=[],toastAt=0;
+/* важное сообщение (от 4 с) не затирает другое важное, а ждёт своей очереди */
 function toast(msg,kind,ms){
-  const el=$('toast');el.textContent=msg;el.className='toast '+(kind||'');el.hidden=false;
-  clearTimeout(toastTimer);toastTimer=setTimeout(hideToast,ms||3200);
+  ms=ms||3200;const el=$('toast'),now=performance.now();
+  if(!el.hidden&&ms>=4000&&toast.ms>=4000&&now-toastAt<2600&&el.textContent!==msg){if(toastQ.length<2)toastQ.push([msg,kind,ms]);return;}
+  el.textContent=msg;el.className='toast '+(kind||'');el.hidden=false;toastAt=now;toast.ms=ms;
+  clearTimeout(toastTimer);toastTimer=setTimeout(nextToast,ms);
 }
-function hideToast(){clearTimeout(toastTimer);$('toast').hidden=true;}
+function nextToast(){const q=toastQ.shift();$('toast').hidden=true;if(q)toast(q[0],q[1],q[2]);}
+function hideToast(){clearTimeout(toastTimer);toastQ.length=0;$('toast').hidden=true;}
 /* ---------- логика ---------- */
 /* ---------- навигация ----------
    Высоты: с низины на возвышенность (и обратно) можно шагнуть только через клетку-пандус.

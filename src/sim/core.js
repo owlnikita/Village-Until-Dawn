@@ -23,17 +23,21 @@ const TYPES={
   stone:{name:'Каменоломня',desc:'Рабочие добывают камень',cost:{wood:20},hp:55,slots:2,prod:{stone:0.22}},
   farm:{name:'Ферма',desc:'Рабочие выращивают еду',cost:{wood:15},hp:40,slots:2,prod:{food:0.3}},
   market:{name:'Рынок',desc:'Рабочие приносят монеты',cost:{wood:25,stone:10},hp:50,slots:2,prod:{coin:0.14}},
-  tower:{name:'Башня',desc:'Лучник стреляет по монстрам',cost:{wood:15,stone:25},hp:90,slots:1,range:115,dmg:9,rate:1},
+  tower:{name:'Башня',desc:'Лучник стреляет по монстрам',cost:{wood:15,stone:25},hp:90,slots:1,range:115,dmg:9,rate:1,shooter:true},
+  ballista:{name:'Баллиста',desc:'Бьёт дальше башни, сначала по летунам и самым крепким врагам. Щиты и камень не спасают. Нужен стрелок',cost:{wood:50,stone:30,coin:20},hp:85,slots:1,range:160,dmg:26,rate:2.4,shooter:true,book:'bolt'},
+  frost:{name:'Ледяной шпиль',desc:'Волны холода замедляют и ранят всех врагов вокруг, даже в воздухе. Людей не требует',cost:{stone:50,coin:35},hp:90,slots:0,range:95,dmg:3,rate:1.7,book:'rune'},
+  trap:{name:'Шипы',desc:'Ранят и тормозят наземных врагов, которые по ним идут. Постепенно ломаются. Летунам не мешают',cost:{wood:8,stone:5},hp:60,slots:0,dmg:8,rate:0.8},
   barracks:{name:'Казарма',desc:'Создаёт героев (до 2). Они патрулируют вокруг казармы: людские ночью, демонические днём',cost:{wood:30,stone:25},hp:85,slots:0},
+  roost:{name:'Гнездовье',desc:'Дом летающих защитников, до 3. Ночью они кружат вокруг и бьют врагов на земле и в небе',cost:{wood:45,stone:20,coin:15},hp:85,slots:0,book:'hawk'},
   academy:{name:'Академия',desc:'Покупка улучшений для всей деревни. Занимает 2×2 клетки',cost:{wood:60,stone:60,coin:30},hp:140,slots:0,size:2},
   wall:{name:'Частокол',desc:'Отвлекает монстров, дёшево',cost:{stone:6},hp:45,slots:0},
   statue:{name:'Статуя монстра',desc:'Трофей за грозу монстров. Ничего не делает, просто украшает деревню',cost:{stone:50,coin:25},hp:80,slots:0},
-  lookout:{name:'Вышка',desc:'Дозорная вышка: видит в тумане в 1,5 раза дальше башни. Взрывные слаймы и стрелки метят в неё первой',cost:{wood:30,stone:20},hp:70,slots:0},
+  lookout:{name:'Вышка',desc:'Видит в тумане в 1,5 раза дальше башни, а стрелки рядом с ней бьют на 15% дальше. Взрывные слаймы и стрелки метят в неё первой',cost:{wood:30,stone:20},hp:70,slots:0},
   fisher:{name:'Рыбацкий дом',desc:'Рыбаки ловят еду: в 1,3 раза больше фермы, в дождь в 1,4. Зимой тепло не нужно. Ставят рядом с рекой',cost:{wood:35,stone:15},hp:45,slots:2,prod:{food:0.39},needWater:true,reqUp:'fishing'},
   hearth:{name:'Очаг',desc:'Зимой греет здания вокруг: вне тепла добыча слабее, а лёд липнет чаще. Жжёт дерево',cost:{wood:25,stone:10},hp:60,slots:0},
   den:{name:'Логово',desc:'Только для демонов. Растит обычных монстров со временем, до 10 на логово. Их можно посылать на лагеря людей',cost:{wood:40,stone:40,coin:40},hp:110,slots:0}
 };
-const ORDER=['house','wood','stone','farm','market','tower','barracks','academy','wall','statue','lookout','hearth','fisher','den'];
+const ORDER=['house','wood','stone','farm','market','tower','trap','wall','barracks','academy','ballista','frost','roost','statue','lookout','hearth','fisher','den'];
 const RES_RU={wood:'дерева',stone:'камня',food:'еды',coin:'монет',lily:'паучьих лилий'};
 const RES_NOM={wood:'дерево',stone:'камень',food:'еда',coin:'монеты',lily:'лилия'};
 const MOBS={
@@ -44,9 +48,24 @@ const MOBS={
   golem:{n:'Снежный голем',hp:90,sp:16,dmg:11,rate:1.5,r:12,coin:12},
   slime:{n:'Взрывной слайм',hp:26,sp:30,dmg:26,rate:1,r:9,coin:6,boom:true,rad:52},
   para:{n:'Паразит',hp:14,sp:40,dmg:0,rate:1,r:7,coin:5,para:true},
-  skel:{n:'Скелет',hp:1,sp:27,dmg:4,rate:1,r:7,coin:1,oneshot:true}
+  skel:{n:'Скелет',hp:1,sp:27,dmg:4,rate:1,r:7,coin:1,oneshot:true},
+  /* air: высота полёта. Летуны не замечают стен, рек и шипов; ближний бой с земли до них не достаёт.
+     res: во сколько раз слабее действует вид урона (arrow стрелы, magic магия, spike шипы) */
+  bat:{n:'Нетопырь',hp:11,sp:50,dmg:3,rate:0.9,r:7,coin:2,prefV:true,air:0.95},
+  shield:{n:'Щитоносец',hp:42,sp:19,dmg:6,rate:1.3,r:9,coin:6,res:{arrow:0.5,magic:0.75}},
+  garg:{n:'Горгулья',hp:52,sp:27,dmg:12,rate:1.5,r:10,coin:11,air:1.05,hunt:'defense',res:{arrow:0.6,frost:0.5}},
+  necro:{n:'Некромант',hp:34,sp:18,dmg:6,rate:2.4,r:8,coin:12,range:90,raise:9},
+  wyv:{n:'Виверна',hp:160,sp:24,dmg:13,rate:1.9,r:15,coin:45,range:70,splash:42,air:1.45,boss:true,fire:true}
 };
-const NEWS={slime:'Взрывной слайм: лопается с уроном по площади. Бейте его подальше от построек.',para:'Паразит прыгает на постройку и останавливает её на 10 с. Убейте его, чтобы освободить.',skel:'Скелеты идут группами по 2–6 и падают с одного выстрела.'};
+const NEWS={slime:'Взрывной слайм: лопается с уроном по площади. Бейте его подальше от построек.',para:'Паразит прыгает на постройку и останавливает её на 10 с. Убейте его, чтобы освободить.',skel:'Скелеты идут группами по 2–6 и падают с одного выстрела.',
+  bat:'Нетопыри! Они перелетают через стены и реки. Паладин до них не достанет: сбивайте башнями, колдуном или касанием.',
+  shield:'Щитоносец закрывается от стрел. Против него хороши паладин, шипы и баллиста.',
+  garg:'Горгулья: летающий камень. Летит прямо к башням, стрелы её почти не берут. Помогут баллиста и магия.',
+  necro:'Некромант поднимает скелетов. Убейте его, и они рассыплются.',
+  wyv:'В небе виверна! Она жжёт постройки издалека. Стреляйте по ней всем, что есть.'};
+const NEWS_D={bat:'Охотничьи соколы людей: перелетают через стены. Сбивайте их башнями и колдуном.',shield:'Латник закрывается от стрел. Против него хороши паладин, шипы и баллиста.',garg:'Боевой грифон людей летит прямо к башням. Помогут баллиста и магия.',necro:'Капеллан созывает ополченцев. Убейте его, и они разбегутся.',wyv:'Королевский грифон! Он бьёт издалека. Стреляйте по нему всем, что есть.'};   /* то же для пути тьмы, где нападают люди */
+const FLOCK={skel:0.5,shield:2.5,garg:3,necro:3.5};   /* цена монстра в бюджете волны, обычный стоит 1 */
+function mobCost(t){return FLOCK[t]||1;}
 const BELL={c:20,r:26};
 /* ---------- сложность ----------
    q: множитель числа монстров; hpGrow/dmgGrow: насколько быстро монстры крепнут по дням; hpMul/dmgMul: общий множитель;
@@ -121,7 +140,15 @@ function applyNight(){let e=G?curMod('nightExt'):0;
  const bl=(G&&G.blessed&&!G.demon)?BLESS_DAY:0;   /* путь света: день длиннее, ночь прежней длины */
   T=T0+e+bl;NSPAWN_END=NSP0+e+bl;BURN=BURN0+e+bl;EVEN_END=EV0+e+bl;
   if(G&&G.demon){DUSK=DUSK_D;NSTART=NSTART_D;}else{DUSK=DUSK0+bl;NSTART=NSTART0+bl;}}
-function towerRange(b){return TYPES.tower.range*(1+0.1*(b.lvl-1))*curMod('towerRange')*(isHill(b.c,b.r)?HILL_RANGE:1);}
+function isTw(b){return !!TYPES[b.type].shooter;}   /* постройка со стрелком: башня или баллиста */
+const LOOK_R=140,LOOK_K=1.15;   /* вышка рядом наводит стрелков: дальность +15% */
+function watched(c,r){for(let i=0;i<G.buildings.length;i++){const b=G.buildings[i];if(b.type==='lookout'&&dist(c,r,b.c,b.r)*S<=LOOK_R)return true;}return false;}
+function rangeAt(type,c,r,lvl){return TYPES[type].range*(1+0.1*(lvl-1))*(type==='frost'?1:curMod('towerRange')*(isHill(c,r)?HILL_RANGE:1)*(watched(c,r)?LOOK_K:1));}
+function towerRange(b){return rangeAt(b.type,b.c,b.r,b.lvl);}
+/* высота полёта существа (0 — ходит по земле) и может ли a достать до b */
+function flyH(o){const d=o.def||HERO[o.kind];return (d&&d.air)||0;}
+function canHit(d,o){return !flyH(o)||!!(d.range||d.ranged||d.air);}
+function mobSp(m){return m.def.sp*curMod('mobSpeed')*(m.slow>0?0.55:1);}
 /* ветер и метель: g — сила порыва 0..1 (плавно), w — итоговый ветер 0.12..1; порывы идут циклами, «Мороз» держит метель сильнее */
 const WIND={g:0,tg:0,cd:rnd(8,18),w:0.12};
 function updateWind(dt){

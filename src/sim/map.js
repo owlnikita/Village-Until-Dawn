@@ -272,7 +272,7 @@ function genMap(seed,rv){
   for(let r=1;r<=ROWS;r++)for(let c=1;c<=COLS;c++)taigaSAT[r][c]=taigaSAT[r-1][c]+taigaSAT[r][c-1]-taigaSAT[r-1][c-1]+(taiga[r-1][c-1]?1:0);
   mapVer++;decorVer++;
 }
-function visR(b){return (1+0.2*upLv('sight'))*((b.type==='bell'?210:(b.type==='lookout'?262:(b.type==='tower'?175:(b.type==='wall'?70:130))))+(isHill(b.c,b.r)?45:0)+(b.type==='tower'?(b.lvl-1)*15:0));}
+function visR(b){return (1+0.2*upLv('sight'))*((b.type==='bell'?210:(b.type==='lookout'?262:(b.type==='tower'?175:(b.type==='wall'||b.type==='trap'?70:b.type==='ballista'?165:130))))+(isHill(b.c,b.r)?45:0)+(b.type==='tower'?(b.lvl-1)*15:0));}
 /* туман: сетка видимости 4 px, пересобирается только при смене построек/уровней/зрения; запрос inFog теперь O(1), а не перебор всех построек */
 const FOGC=4,FGW=Math.ceil(W/FOGC),FGH=Math.ceil(H/FOGC),fogGrid=new Uint8Array(FGW*FGH);
 let fogGSig='';

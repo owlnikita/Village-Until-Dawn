@@ -9,7 +9,9 @@ const LEGION={
   shade:{cost:{coin:22,stone:6},time:30},
   para:{cost:{coin:26},time:32},
   slime:{cost:{coin:24,stone:8},time:34},
-  golem:{cost:{coin:45,stone:16},time:55}
+  golem:{cost:{coin:45,stone:16},time:55},
+  bat:{cost:{coin:16},time:18},
+  garg:{cost:{coin:42,stone:18},time:48}
 };
 function getL(id){const a=G.legion,c=IDX_L[id];if(c!==undefined){const o=a[c];if(o&&o.id===id&&!o.dead)return o;}for(let i=0;i<a.length;i++)if(a[i].id===id&&!a[i].dead){IDX_L[id]=i;return a[i];}return null;}
 function legionCount(b){let n=0;for(let i=0;i<G.legion.length;i++)if(G.legion[i].den===b.id&&!G.legion[i].dead)n++;return n;}
@@ -44,7 +46,7 @@ function updateDens(dt){
 }
 function hitLegion(u,d){
   if(ADM.god||u.dead)return;
-  d*=dmgIn();sfxAt('hit',u.x,u.y,.8);u.hp-=d;u.flash=0.12;popText(u.x,u.y-30,'-'+Math.round(d),'#ff8a7a');
+  d*=dmgIn();sfxAt('hit',u.x,u.y,.8);u.hp-=d;u.flash=0.12;popText(u.x,u.y-30,'-'+Math.round(d),'#ff8a7a',flyH(u));
   if(u.hp<=0)killLegion(u);
 }
 function killLegion(u,burn,silent){
@@ -55,7 +57,7 @@ function killLegion(u,burn,silent){
 function legionBoom(u,c){
   const def=u.def,R=def.rad,d=def.dmg*u.dm*dmgOut();
   G.booms.push({x:u.x,y:u.y-6,r:R,life:0.35});dust(u.x,u.y-8,'#b58cff',18);
-  G.mobs.slice().forEach(m=>{if(!m.dead&&dist(m.x,m.y,u.x,u.y)<=R)hitMob(m,d);});
+  G.mobs.slice().forEach(m=>{if(!m.dead&&!flyH(m)&&dist(m.x,m.y,u.x,u.y)<=R)hitMob(m,d);});
   if(c&&dist(c.x,c.y,u.x,u.y)<=R+30)hitCamp(c,d*1.5);
   killLegion(u,null,true);
 }
@@ -92,14 +94,14 @@ function updateLegion(dt){
     if(u.state==='hide'){if(!sun){u.state='home';u.x=hx+rnd(-14,14);u.y=hy+rnd(0,12);}return;}
     if(sun){u.state='hide';return;}
     let best=null,bd=1e9;
-    G.mobs.forEach(m=>{if(m.dead||m.guard||dist(hx,hy,m.x,m.y)>LEASH)return;const d=dist(u.x,u.y,m.x,m.y);if(d<bd){bd=d;best=m;}});
+    G.mobs.forEach(m=>{if(m.dead||m.guard||!canHit(def,m)||dist(hx,hy,m.x,m.y)>LEASH)return;const d=dist(u.x,u.y,m.x,m.y);if(d<bd){bd=d;best=m;}});
     if(best){
       const reach=def.range?def.range:u.r+7;
       if(def.boom){if(bd>14)moveTo(u,best.x,best.y,def.sp,dt);else legionBoom(u,null);}
       else if(bd>reach)moveTo(u,best.x,best.y,def.sp,dt);
       else if(u.cd<=0){
         u.cd=def.rate;
-        if(def.range)fxShot({x1:u.x,y1:u.y,h1:16,x2:best.x,y2:best.y,h2:10,life:0.18,col:'#d8a0ff'});
+        if(def.range)fxShot({x1:u.x,y1:u.y,h1:16,x2:best.x,y2:best.y,h2:10,life:0.18,col:'#d8a0ff',a1:def.air,a2:flyH(best)});
         hitMob(best,Math.max(def.dmg,def.para?5:0)*u.dm*dmgOut());
       }
     }else{

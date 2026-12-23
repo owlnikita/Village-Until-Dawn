@@ -43,30 +43,26 @@ function refreshUiCore(force){
     info='Рабочие '+w+'/'+d.slots+' · '+RES_NOM[k]+' +'+(d.prod[k]*m*w*curMod(k+'Prod',sb)*coldMul(sb)).toFixed(2)+'/с'+(coldMul(sb)<0.99?' · холодно, нужен очаг рядом':'')+(sb.type==='fisher'?' · зимой тепло не нужно':'');
     if(sb.type==='farm'&&farmFactor()<0.99)info=farmFactor()<0.05?'Зимой ферма не работает: еду даёт только рыбалка. Работники ушли на другие места.':'Зима: ферма работает на '+Math.round(farmFactor()*100)+'%.';
   }else if(sb.type==='house')info='Места для жителей: '+shelterCap(sb);
-  else if(sb.type==='tower'){
+  else if(isTw(sb)){
     const a=G.villagers.some(v=>v.job===sb.id&&v.state==='tower');
-    info='Лучник: '+(a?'есть':'нет')+' · урон '+Math.round(d.dmg*(1+0.5*(sb.lvl-1)))+' · дальность '+Math.round(towerRange(sb))+(isHill(sb.c,sb.r)?' (высота)':'');
-  }else if(sb.type==='wall')info='Принимает удары вместо построек';
+    info='Стрелок: '+(a?'есть':'нет')+' · урон '+Math.round(lvlDmg(sb))+(sb.type==='ballista'?' (по летунам ×1,5)':'')+' · дальность '+Math.round(towerRange(sb))+(isHill(sb.c,sb.r)?' (высота)':'')+(watched(sb.c,sb.r)?' (вышка рядом)':'');
+  }else if(sb.type==='frost')info='Урон '+(+lvlDmg(sb).toFixed(1)+'').replace('.',',')+' всем вокруг каждые '+(d.rate+'').replace('.',',')+' с · дальность '+Math.round(towerRange(sb))+' · враги идут вдвое медленнее';
+  else if(sb.type==='trap')info='Урон '+Math.round(lvlDmg(sb))+' каждому, кто идёт по шипам. С каждым укусом тупятся: чините днём.';else if(sb.type==='wall')info='Принимает удары вместо построек';
   else if(sb.type==='hearth')info=G.snow<=0.05?'Греет зимой в радиусе 4 клеток. Летом не горит и не тратит дерево.':(sb.lit===false?'Погас: нет дерева. ':'Горит, греет в радиусе 4 клеток. ')+'Расход: '+Math.round(hearthBurn()*60)+' дерева в минуту.';
-  else if(sb.type==='lookout')info='Обзор в тумане ×1,5 от башни · приоритетная цель для слаймов и стрелков';
+  else if(sb.type==='lookout')info='Обзор в тумане ×1,5 от башни · стрелки рядом бьют на 15% дальше · приоритетная цель для слаймов и стрелков';
   else if(sb.type==='statue')info='Трофей за грозу монстров. Ничего не делает';
   else if(sb.type==='academy'){const q=sb.queue||[];info=q.length?(q[0].k==='elixir'?'Варит: ':'Изучает: ')+UPG[q[0].k].name+(q.length>1?', в очереди ещё '+(q.length-1):''):'Свободна. Улучшения действуют на всю деревню.';}
   else if(sb.type==='den'){const dn=legionCount(sb),dq=sb.dq||[];info='Монстров '+dn+'/'+LEGION_CAP+(hideTime()&&legionHidden(sb)?' (внутри: '+legionHidden(sb)+', днём сидят в логове)':'')+(dq.length?' · в очереди '+dq.length+', растёт: '+MOBS[dq[0].t].n+' ('+Math.max(0,Math.ceil(LEGION[dq[0].t].time-dq[0].p))+' с)':'')+(dn+dq.length>=LEGION_CAP?' · логово полно':'. Выберите монстра ниже.');}
-  else if(sb.type==='barracks'){
+  else if(sb.type==='barracks'||sb.type==='roost'){
     const hs=G.heroes.filter(h=>h.home===sb.id);
-    info='Герои '+hs.length+'/'+HERO_MAX+(hs.length?': '+hs.map(h=>HERO[h.kind].name+' '+Math.ceil(h.hp)+'/'+h.maxHp).join(', '):'. Создайте героя ниже.');
-  }else info='Укрытие на 4 жителей. Если колокол разрушен, игра окончена.';
+    info=(sb.type==='roost'?'Летуны ':'Герои ')+hs.length+'/'+heroCap(sb)+(hs.length?': '+hs.map(h=>HERO[h.kind].name+' '+Math.ceil(h.hp)+'/'+h.maxHp).join(', '):'. Создайте '+(sb.type==='roost'?'летуна':'героя')+' ниже.')+(heroKinds(sb.type).some(k=>!hasBook(HERO[k].book))?' Новых откроют книги каравана.':'');
+  }else info='Укрытие на 4 жителей: ночью они отбиваются камнями. Если колокол разрушен, игра окончена.';
   if(sb.stun>0)info=sb.iced?'Покрыта льдом: коснитесь, чтобы разбить, или ещё '+Math.ceil(sb.stun)+' с':'Остановлена паразитом: ещё '+Math.ceil(sb.stun)+' с';
   $('sInfo').textContent=info;
-  $('heroActs').hidden=sb.type!=='barracks';
+  updateHeroActs(sb);
   updateDenActs(sb);
   updateJobActs(sb);
   $('upgActs').hidden=sb.type!=='academy';
-  if(sb.type==='barracks'){
-    const n=heroCount(sb);
-    $('hHeal').hidden=!(G.books&&G.books.med);
-    [['paladin','hPal'],['mage','hMage'],['healer','hHeal']].forEach(a=>{const d=HERO[a[0]];$(a[1]).disabled=n>=HERO_MAX||!canAfford(d.cost);setHtml($(a[1]+'C'),n>=HERO_MAX?'2/2':costHtml(d.cost));});
-  }
   const up=$('aUp'),rep=$('aRep'),del=$('aDel');
   if(noUp(sb)||sb.lvl>=3){
     up.disabled=true;$('aUpT').textContent=(noUp(sb))?'Без улучшений':'Макс. уровень';setHtml($('aUpC'),'');
@@ -141,20 +137,29 @@ function moveWorker(sb,type){
   const v=jobSource(sb,type);
   if(!v){AUD.play('deny');toast('Нет рабочих: '+jobLabel(type).toLowerCase(),'warn',1800);return;}
   v.job=sb.id;v.prevJob=sb.id;v.state='walk';
-  AUD.play('select');toast('Рабочий идёт: '+TYPES[sb.type].name,'good',1500);
+  AUD.play('select');
   refreshUi(true);
 }
 $('jobActs').addEventListener('click',e=>{const b=e.target.closest('[data-jt]');if(b&&!b.disabled)moveWorker(G.sel?getB(G.sel):null,b.dataset.jt);});
-$('hPal').addEventListener('click',()=>makeHero('paladin'));
-$('hMage').addEventListener('click',()=>makeHero('mage'));
-$('hHeal').addEventListener('click',()=>makeHero('healer'));
+/* ---------- кнопки героев: сами строятся из HERO; закрытые книгой не показываем ---------- */
+function heroKinds(type){return Object.keys(HERO).filter(k=>(HERO[k].home||'barracks')===type);}
+Object.keys(HERO).forEach(k=>{
+  const b=document.createElement('button');b.className='ab';b.type='button';b.dataset.h=k;
+  b.innerHTML='<img class="mi" alt="" data-hero="'+k+'"><span class="mn">'+HERO[k].name+'</span><span class="bc"></span>';
+  b.addEventListener('click',()=>makeHero(k));$('heroActs').appendChild(b);
+});
+function updateHeroActs(sb){
+  const on=sb.type==='barracks'||sb.type==='roost',box=$('heroActs');box.hidden=!on;if(!on)return;
+  const full=heroCount(sb)>=heroCap(sb);
+  box.querySelectorAll('[data-h]').forEach(b=>{const d=HERO[b.dataset.h];b.hidden=(d.home||'barracks')!==sb.type||!hasBook(d.book);b.disabled=full||!canAfford(d.cost);setHtml(b.lastElementChild,full?'мест нет':costHtml(d.cost));});
+}
 function upgradeB(b){
   if(!b||b.lvl>=3||noUp(b))return;
   const c=upCost(b);
   if(!canAfford(c)){AUD.play('deny');toast('Не хватает: '+missingList(c),'warn',1800);return;}
   pay(c);b.lvl++;b.maxHp=calcMaxHp(b);b.hp=b.maxHp;
   dust(ex(b),bcy(b),'#f2c94c',10);
-  AUD.play('upgrade');toast(TYPES[b.type].name+': уровень '+b.lvl,'good',1800);
+  AUD.play('upgrade');popText(ex(b),b.r*S,'ур. '+b.lvl,'#f2c94c');
   refreshUi(true);
 }
 $('aUp').addEventListener('click',()=>upgradeB(G.sel?getB(G.sel):null));
@@ -173,7 +178,7 @@ $('aDel').addEventListener('click',()=>{
 $('bPause').addEventListener('click',()=>{
   if(!running||G.over)return;
   G.paused=!G.paused;AUD.play(G.paused?'pause':'resume');$('bPause').textContent=G.paused?'▶':'II';
-  if(G.paused)toast('Пауза. Строить можно, время стоит.','',2200);else hideToast();
+  if(!G.paused)hideToast();
 });
 $('bSpeed').addEventListener('click',()=>{
   if(!running||G.over)return;

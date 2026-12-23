@@ -49,6 +49,6 @@ function tryBuild(c,r){
   if(!canAfford(d.cost)){AUD.play('deny');toast('Не хватает: '+missingList(d.cost),'warn',1800);return;}
   pay(d.cost);addB(k,c,r);
   dust((c+sz/2)*S,(r+sz)*S-6,'#c9b78a',8);
-  AUD.play('build');toast('Построено: '+d.name,'good',1400);
+  AUD.play('build');
   assignJobs();refreshUi(true);
 }

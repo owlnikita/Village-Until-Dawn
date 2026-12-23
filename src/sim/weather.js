@@ -26,7 +26,7 @@ const EVENTS={
       if(ev.strike<=0){ev.strike=rnd(4,9);lightning();}
       return true;
     },
-    end:()=>{toast('Гроза утихла.','',2200);}
+    end:()=>{}
   },
   /* мороз: в любой зиме. Время от времени случайное здание покрывается льдом и перестаёт работать (как при паразите):
      лёд разбивается касанием или отваливается сам через 10 с. */
@@ -59,7 +59,7 @@ const EVENTS={
       if(ev.hit<=0){ev.hit=2.2;whirlDamage(ev);}
       return true;
     },
-    end:()=>{toast('Вихрь рассеялся.','',2200);}
+    end:()=>{}
   },
   frost:{
     name:'Мороз',
@@ -76,7 +76,7 @@ const EVENTS={
 };
 const ICE_TIME=10;
 function iceRandom(){
-  const c=G.buildings.filter(b=>!(b.stun>0)&&b.warm===false&&(TYPES[b.type].prod||b.type==='tower'||b.type==='academy'));   /* у очага лёд не липнет */
+  const c=G.buildings.filter(b=>!(b.stun>0)&&b.warm===false&&(TYPES[b.type].prod||isTw(b)||b.type==='academy'));   /* у очага лёд не липнет */
   if(!c.length)return;
   const b=c[Math.floor(Math.random()*c.length)];
   b.stun=ICE_TIME;b.iced=true;
@@ -98,7 +98,7 @@ function lightning(){
   if(isNaN(x)||isNaN(y)){x=rnd(S,W-S);y=rnd(S,H-S);}
   const pickV=a=>{const v=a.filter(o=>inV(o.x!==undefined?o.x:ex(o),o.y!==undefined?o.y:ey(o)));const l=(v.length&&Math.random()<0.8)?v:a;return l[Math.floor(Math.random()*l.length)];};   /* в тайге идёт снег, гроз там нет */
   /* цели: монстры, башни (громоотводы), любые постройки; в тайге гроз нет */
-  const r=Math.random(),own=G.buildings.filter(b=>!inTaiga(b.c,b.r)),towers=own.filter(b=>b.type==='tower'),mobs=G.mobs.filter(m=>!m.dead&&!taigaPx(m.x,m.y));
+  const r=Math.random(),own=G.buildings.filter(b=>!inTaiga(b.c,b.r)),towers=own.filter(isTw),mobs=G.mobs.filter(m=>!m.dead&&!taigaPx(m.x,m.y));
   if(r<0.3&&mobs.length){const m=pickV(mobs);x=m.x;y=m.y;}
   else if(r<0.5&&towers.length){const b=pickV(towers);x=ex(b);y=ey(b);}
   else if(r<0.7&&own.length){const b=pickV(own);x=ex(b);y=ey(b);}

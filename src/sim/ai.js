@@ -5,13 +5,16 @@
    Новая тактика: запись в AI_PLANS и вес в aiPlan(). Новая цель для монстров: запись в AI_GOAL.
    Выключатель: админ-панель, «Командир монстров (ИИ)»; при выключении работает прежний случайный спавн. */
 const AI_SIDES=['востока','юго-востока','юга','юго-запада','запада','северо-запада','севера','северо-востока'];
-const AI_GOAL={econ:['farm','market','wood','stone'],defense:['tower','barracks'],brain:['academy','barracks'],bell:['bell']};
+const AI_GOAL={econ:['farm','market','wood','stone'],defense:['tower','ballista','frost','barracks','roost'],brain:['academy','barracks'],bell:['bell']};
 /* спец: [доля бюджета, тип, сектор ('m' слабый, 'f' фланг), момент ночи 0..1, цель] */
 const AI_PLANS={
   swarm:{name:'Лавина',spec:[[.35,'rot','m',0],[.30,'gnaw','m',.25],[.20,'shade','m',.5],[.15,'rot','f',.7]]},
   flank:{name:'Обход с фланга',spec:[[.25,'rot','m',0],[.30,'gnaw','f',.3],[.20,'skel','f',.45],[.25,'shade','f',.6]]},
   siege:{name:'Осада башен',spec:[[.30,'shade','m',.1,'defense'],[.25,'slime','m',.3,'defense'],[.25,'rot','m',.4],[.20,'para','f',.5]]},
   raid:{name:'Набег на хозяйство',spec:[[.45,'gnaw','m',.1,'econ'],[.30,'rot','m',.3],[.25,'skel','f',.5,'econ']]},
+  air:{name:'Налёт с неба',spec:[[.30,'bat','m',0],[.30,'garg','m',.3,'defense'],[.20,'bat','f',.5,'econ'],[.20,'rot','f',.6]]},
+  phalanx:{name:'Стена щитов',spec:[[.40,'shield','m',.05],[.30,'shade','m',.12,'defense'],[.15,'gnaw','f',.4],[.15,'rot','m',.6]]},
+  grave:{name:'Поднятые мертвецы',spec:[[.25,'necro','m',.1],[.30,'skel','m',.2],[.20,'skel','f',.45],[.25,'rot','m',.55]]},
   sabo:{name:'Диверсия',spec:[[.30,'para','m',0],[.30,'slime','f',.2,'brain'],[.40,'rot','m',.4]]}
 };
 function aiActive(){return !!(ADM.ai&&G.ai&&G.ai.plan&&G.ai.plan.day===G.day);}
@@ -19,43 +22,48 @@ function aiSector(x,y){const bx=BELL.c*S+S/2,by=BELL.r*S+S/2;let a=Math.atan2(y-
 /* разведка: по 8 секторам считаем ценность построек и силу обороны */
 function aiScan(){
   const sec=[];for(let k=0;k<8;k++)sec.push({k:k,def:0,val:0});
-  const V={tower:3,barracks:3,academy:4,market:3,farm:2,wood:2,stone:2,house:2,wall:0.3,statue:0.2};
-  const sc={towers:0,archers:0,econ:0,academy:false,sec:sec};
+  const V={tower:3,barracks:3,academy:4,market:3,farm:2,wood:2,stone:2,house:2,wall:0.3,trap:0.1,statue:0.2,ballista:3,frost:3,roost:3};
+  const sc={aa:0,towers:0,archers:0,econ:0,academy:false,sec:sec};
   G.buildings.forEach(b=>{
     if(b.type==='bell')return;
     const k=aiSector(ex(b),bcy(b));
     sec[k].val+=(V[b.type]===undefined?1:V[b.type]);
-    if(b.type==='tower'){
+    if(isTw(b)){
       sc.towers++;
-      if(G.villagers.some(v=>v.job===b.id&&v.state==='tower')){sc.archers++;const d=3+b.lvl;sec[k].def+=d;sec[(k+1)%8].def+=d*0.5;sec[(k+7)%8].def+=d*0.5;}
-    }else if(b.type==='wall')sec[k].def+=0.4;
+      if(G.villagers.some(v=>v.job===b.id&&v.state==='tower')){sc.archers++;const d=3+b.lvl;sc.aa+=b.type==='ballista'?2:0.6;sec[k].def+=d;sec[(k+1)%8].def+=d*0.5;sec[(k+7)%8].def+=d*0.5;}
+    }else if(b.type==='frost'){sec[k].def+=2.5+b.lvl;sc.aa+=0.6;}
+    else if(b.type==='trap')sec[k].def+=0.5;
+    else if(b.type==='wall')sec[k].def+=0.4;
     else if(b.type==='farm'||b.type==='market')sc.econ++;
     else if(b.type==='academy')sc.academy=true;
   });
-  G.heroes.forEach(h=>{const hb=getB(h.home);if(hb)sec[aiSector(ex(hb),bcy(hb))].def+=3;});
+  G.heroes.forEach(h=>{const hb=getB(h.home);if(hb)sec[aiSector(ex(hb),bcy(hb))].def+=3;if(HERO[h.kind].air||HERO[h.kind].ranged)sc.aa++;});
   return sc;
 }
 /* какие монстры уже доступны по дню; недоступные заменяются ближайшим доступным */
 function aiAvail(t){
-  const d=G.day,ok={rot:1,gnaw:d>=2,shade:d>=3,skel:d>=3,slime:d>=4,para:d>=5,golem:1};
-  const fb={shade:'gnaw',gnaw:'rot',skel:'rot',slime:'shade',para:'slime'};
+  const d=G.day,ok={rot:1,gnaw:d>=2,shade:d>=3,skel:d>=3,slime:d>=4,para:d>=5,golem:1,bat:d>=3,shield:d>=6,garg:d>=7,necro:d>=8};
+  const fb={shade:'gnaw',gnaw:'rot',skel:'rot',slime:'shade',para:'slime',bat:'gnaw',garg:'bat',shield:'rot',necro:'shade'};
   let k=0;while(!ok[t]&&k++<6)t=fb[t]||'rot';
   return t;
 }
 function aiBuild(spec,budget,main,flank){
-  const cost=g=>g.type==='skel'?Math.ceil(g.n/2):g.n;
+  const cost=g=>Math.ceil(g.n*mobCost(g.type));
   const gs=spec.map(s=>{
-    const t=aiAvail(s[1]);let n=Math.max(1,Math.round(s[0]*budget));
+    const t=aiAvail(s[1]);let n=Math.max(1,Math.round(s[0]*budget/mobCost(t)));
     if(t==='skel')n=clamp(Math.round(s[0]*budget*2),2,6);
     return {type:t,n:n,sec:s[2]==='f'?flank:main,at:s[3],goal:s[4]||''};
   });
   let tot=gs.reduce((a,g)=>a+cost(g),0);
   while(tot>budget&&gs.length>1){   /* бюджет мал: сначала урезаем волны, потом выбрасываем последнюю */
     let cut=false;
-    for(let i=gs.length-1;i>=0&&tot>budget;i--){const g=gs[i];if(g.type!=='skel'&&g.n>1){g.n--;tot--;cut=true;}}
+    for(let i=gs.length-1;i>=0&&tot>budget;i--){const g=gs[i];if(g.type!=='skel'&&g.n>1){g.n--;tot-=mobCost(g.type);cut=true;}}
     if(!cut){tot-=cost(gs.pop());}
   }
-  for(let i=0;tot<budget&&i<500;i++){const g=gs[i%gs.length];if(g.type!=='skel'){g.n++;tot++;}}
+  const lim={necro:3,garg:6,shield:12};   /* тяжёлых не больше стольких за волну, излишек идёт гнильцами */
+  gs.forEach(g=>{const m=lim[g.type];if(m&&g.n>m){tot-=(g.n-m)*mobCost(g.type);g.n=m;}});
+  if(!gs.some(g=>mobCost(g.type)===1)&&tot<budget)gs.push({type:'rot',n:0,sec:main,at:.5,goal:''});
+  for(let i=0;tot<budget&&i<900;i++){const g=gs[i%gs.length];if(mobCost(g.type)===1){g.n++;tot++;}}
   const cap=diffD().slime;   /* лимит взрывных слаймов в волне: излишек идёт гнильцами с небольшой задержкой */
   for(let i=gs.length-1;i>=0;i--){const g=gs[i];if(g.type==='slime'&&g.n>cap){const extra=g.n-cap;g.n=cap;gs.push({type:'rot',n:extra,sec:g.sec,at:Math.min(0.9,g.at+0.05),goal:''});}}
   gs.sort((a,b)=>a.at-b.at);
@@ -70,6 +78,9 @@ function aiPlan(budget){
   if(d>=2&&sc.econ>=2)w.raid=1+sc.econ*0.4;
   if(d>=3&&sc.archers>0)w.siege=1+sc.archers*1.2;
   if(d>=5&&(sc.towers>0||sc.academy))w.sabo=2;
+  if(d>=4)w.air=(d<7?0.8:1.6)+(sc.aa<d*0.4?0.8:0);
+  if(d>=6&&sc.archers>0)w.phalanx=(d<9?0.5:1)*(1+Math.min(6,sc.archers)*0.5);
+  if(d>=8)w.grave=2;
   if(w[last])w[last]*=0.3;   /* не повторяемся две ночи подряд */
   let tot=0,id='swarm';Object.keys(w).forEach(k=>{tot+=w[k];});
   let r=Math.random()*tot;
@@ -104,7 +115,7 @@ function aiSeason(t){
 function aiRelease(g){
   const pt=aiPoint(g.sec);
   for(let i=0;i<g.n;i++){const m=spawnMob(aiSeason(g.type),pt);if(g.goal)m.goal=g.goal;}
-  G.spawned+=(g.type==='skel')?Math.ceil(g.n/2):g.n;
+  G.spawned+=Math.ceil(g.n*mobCost(g.type));
 }
 function aiSpawn(){
   const pl=G.ai.plan,gs=pl.groups,w0=pl.w0===undefined?NSTART:pl.w0,w1=pl.w1===undefined?NSPAWN_END:pl.w1,f=clamp((G.t-w0)/(w1-w0),0,1);
@@ -116,17 +127,17 @@ function aiSpawn(){
   }
 }
 /* цель монстра по приказу: ближайшее здание нужного вида, иначе обычное поведение */
-function aiGoalB(m){
-  const ty=AI_GOAL[m.goal];if(!ty)return null;
+function aiGoalB(m,goal){
+  const ty=AI_GOAL[goal];if(!ty)return null;
   let best=null,bd=1e9;
   G.buildings.forEach(b=>{if(ty.indexOf(b.type)<0)return;const d=rectDist(b,m.x,m.y);if(d<bd){bd=d;best=b;}});
   return best;
 }
-/* Первая неделя (дни 1–7): командир «присматривается». Удары мягче на любой сложности (множитель растёт с 0,65 до 0,9),
+/* Первая неделя (дни 1–7): командир «присматривается». Удары мягче на любой сложности (множитель растёт с 0,6 до 0,85),
    а давление подстраивается каждую ночь по потерям: справляетесь хуже, значит менее агрессивен.
    Дальше адаптация раз в 7 дней: по средним потерям за неделю давление меняется и держится до следующего пересмотра. */
 const AI_WEEK=7,AI_W1_MIN=0.5;
-function aiEase(){const d=G.day;return d>AI_WEEK?1:0.65+0.25*(d-1)/(AI_WEEK-1);}
+function aiEase(){const d=G.day;return d>AI_WEEK?1:0.6+0.25*(d-1)/(AI_WEEK-1);}
 function aiDawn(){
   const A=G.ai;if(!A||!A.plan)return;
   const D=diffD(),day=A.plan.day,loss=A.lostB+A.lostV*0.5;
@@ -140,7 +151,6 @@ function aiDawn(){
     const avg=A.wk.reduce((s,x)=>s+x,0)/A.wk.length;
     let k=avg<0.5?1.15:avg<1.5?1.05:avg>=3?0.8:0.92;
     A.pressure=clamp(A.pressure*k,D.pMin,D.pMax);A.wk=[];
-    toast('Командир тьмы оценил вашу оборону за неделю и '+(k>1?'усилит натиск.':k<1?'ослабит натиск.':'сохранит тактику.'),'bad',4200);
   }
   A.lostB=0;A.lostV=0;
 }

@@ -102,8 +102,8 @@ function guardAI(m,dt){
   if(c.calm&&m.hp<m.maxHp)m.hp=Math.min(m.maxHp,m.hp+5*dt);
   let tg=null,td=1e9,kind='';
   G.villagers.forEach(v=>{if(v.state==='raid'&&v.exp===c.id){const d=dist(m.x,m.y,v.x,v.y);if(d<td){td=d;tg=v;kind='v';}}});
-  G.heroes.forEach(h=>{if(h.exp===c.id&&!h.dead){const d=dist(m.x,m.y,h.x,h.y);if(d<td){td=d;tg=h;kind='h';}}});
-  G.legion.forEach(u=>{if(u.state==='raid'&&u.exp===c.id&&!u.dead){const d=dist(m.x,m.y,u.x,u.y);if(d<td){td=d;tg=u;kind='l';}}});
+  G.heroes.forEach(h=>{if(h.exp===c.id&&!h.dead&&canHit(def,h)){const d=dist(m.x,m.y,h.x,h.y);if(d<td){td=d;tg=h;kind='h';}}});
+  G.legion.forEach(u=>{if(u.state==='raid'&&u.exp===c.id&&!u.dead&&canHit(def,u)){const d=dist(m.x,m.y,u.x,u.y);if(d<td){td=d;tg=u;kind='l';}}});
   if(tg&&td<aggro&&dist(tg.x,tg.y,c.x,c.y)<250){
     const reach=def.range?def.range:m.r+7;
     if(td>reach)moveTo(m,tg.x,tg.y,def.sp,dt);
@@ -162,7 +162,7 @@ function raidStep(u,c,dt,sp,dmg,rate,reach,def){
   else if(u.cd<=0){
     u.cd=rate;
     if(def&&def.ranged){
-      fxShot({x1:u.x+7,y1:u.y,h1:24,x2:tx,y2:ty,h2:10,life:0.16,col:'#ff7a2a'});dust(tx,ty-10,'#ff9a3a',8);
+      fxShot({x1:u.x+7,y1:u.y,h1:24,x2:tx,y2:ty,h2:10,life:0.16,col:'#ff7a2a',a1:flyH(u)});dust(tx,ty-10,'#ff9a3a',8);
       G.mobs.forEach(m=>{if(m.guard&&m.camp===c.id&&!m.dead&&dist(m.x,m.y,tx,ty)<=def.splash)hitMob(m,m===tgtM?dmg:dmg*0.6);});
       if(!tgtM)hitCamp(c,dmg);
     }else{
@@ -219,13 +219,12 @@ function launchRaid(c){
   for(let i=0;i<nh;i++){fh[i].exp=c.id;}
   for(let i=0;i<nm;i++){const u=fm[i];u.exp=c.id;u.state='raid';}
   campPick={v:0,h:0,m:0};AUD.play('hero');
-  toast('Отряд выступил на «'+c.name+'»: жителей '+nv+', героев '+nh+', монстров '+nm,'good',3200);
   refreshUi(true);
 }
 function recallRaid(c){
   const r=raidersOf(c);
   r.v.forEach(v=>{v.state='ret';v.exp=0;});r.h.forEach(h=>{h.exp=0;});r.m.forEach(u=>{u.state='ret';u.exp=0;});
-  if(r.v.length+r.h.length+r.m.length){AUD.play('select');toast('Отряд отозван','warn',1800);}
+  if(r.v.length+r.h.length+r.m.length){AUD.play('select');}
   refreshUi(true);
 }
 function tapCamp(p){

@@ -5,6 +5,7 @@ function moveStraight(o,tx,ty,sp,dt){
   o.x+=dx/d*sp*dt;o.y+=dy/d*sp*dt;o.ph+=dt*9;return false;
 }
 function moveTo(o,tx,ty,sp,dt){
+  if(flyH(o)){o.navWall=0;return moveStraight(o,tx,ty,sp,dt);}   /* по воздуху — напрямик */
   navRebuild();
   const mob=!!o.def;o.navWall=0;
   let st=NAVS.get(o);if(!st){st={gk:-1,path:null,i:0,t:0,v:-1};NAVS.set(o,st);}
@@ -79,7 +80,7 @@ function assignJobs(){
   });
   const r=G.res;
   const score=b=>{
-    if(b.type==='tower')return -1000;
+    if(isTw(b))return b.type==='tower'?-1000:-999;
     if(b.type==='farm')return r.food<50?-500:r.food;
     if(b.type==='wood')return r.wood;
     if(b.type==='stone')return r.stone*1.4;
@@ -91,11 +92,11 @@ function assignJobs(){
     while(free>0){
       let pick=null,bd=1e9;
       idle.forEach(v=>{const d=dist(v.x,v.y,ex(b),ey(b));if(d<bd){bd=d;pick=v;}});
-      if(!pick&&(b.type==='tower'||(b.type==='farm'&&r.food<25))){
+      if(!pick&&(isTw(b)||(b.type==='farm'&&r.food<25))){
         let cand=null,cs=-1e9;
         G.villagers.forEach(v=>{
           if(!v.job||(v.state!=='work'&&v.state!=='walk'))return;
-          const jb=getB(v.job);if(!jb||jb.type==='tower'||jb.type==='farm')return;
+          const jb=getB(v.job);if(!jb||isTw(jb)||jb.type==='farm')return;
           const sc=score(jb);if(sc>cs){cs=sc;cand=v;}
         });
         pick=cand;
@@ -118,7 +119,7 @@ function removeB(b,destroyed){
   if(G.legion)G.legion=G.legion.filter(u=>u.den!==b.id);
   if(!destroyed&&b.dq)b.dq.forEach(q=>{Object.keys(q.cost).forEach(r=>{G.res[r]+=q.cost[r];});});
   if(destroyed){
-    G.villagers.slice().forEach(v=>{if(v.job===b.id&&v.state==='tower')killVillager(v,'Лучник погиб вместе с башней');});
+    G.villagers.slice().forEach(v=>{if(v.job===b.id&&v.state==='tower')killVillager(v,'Стрелок погиб вместе с укреплением');});
   }
   const i=G.buildings.indexOf(b);if(i>=0)G.buildings.splice(i,1);
   navDirty();
@@ -127,7 +128,7 @@ function removeB(b,destroyed){
 }
 function destroyB(b){
   const wasBell=b.type==='bell';
-  if(G.ai&&!wasBell&&b.type!=='wall')G.ai.lostB++;
+  if(G.ai&&!wasBell&&b.type!=='wall'&&b.type!=='trap')G.ai.lostB++;
   sfxAt('collapse',ex(b),bcy(b));removeB(b,true);
   if(wasBell){gameOver();return;}
   toast('Разрушено: '+TYPES[b.type].name,'bad',2200);
@@ -152,12 +153,12 @@ function spawnMob(type,at){
   for(let i=0;i<80;i++){ /* ищем точку в тумане, при неудаче отодвигаем кольцо */
     const a=Math.random()*Math.PI*2,R=R0+(i>>3)*30+rnd(0,40);
     x=clamp(bx+Math.cos(a)*R,-10,W+10);y=clamp(by+Math.sin(a)*R,-10,H+12);
-    if(inFog(x,y)&&waterT[trow(y)][tcol(x)]!==1)break;
+    if(inFog(x,y)&&(def.air||waterT[trow(y)][tcol(x)]!==1))break;
   }
   if(at){x=clamp(at.x+rnd(-16,16),-10,W+10);y=clamp(at.y+rnd(-16,16),-10,H+12);}
   const hp=def.oneshot?1:Math.round(def.hp*(1+0.12*(G.day-1)*diffD().hpGrow)*diffD().hpMul*curMod('mobHp'));
   const mob={type:type,def:def,x:x,y:y,hp:hp,maxHp:hp,r:def.r,dm:(1+0.06*(G.day-1)*diffD().dmgGrow)*diffD().dmgMul*curMod('mobDmg'),cd:rnd(0,def.rate),flash:0,tcd:Math.random()*0.5,target:null,ph:Math.random()*6,dead:false};G.mobs.push(mob);
-    if(NEWS[type]&&!G.seen[type]){G.seen[type]=true;toast(NEWS[type],'warn',4200);}
+    if(NEWS[type]&&!G.seen[type]){G.seen[type]=true;toast((G.demon&&NEWS_D[type])||NEWS[type],'warn',5200);}
   return mob;
 }
 function pickType(){
@@ -167,7 +168,8 @@ function pickType(){
 }
 function spawnWave(type){
   const m=spawnMob(type);
-  if(type!=='skel')return 1;
+  if(type==='bat'){for(let i=0;i<2;i++)spawnMob('bat',{x:m.x,y:m.y});return 3;}   /* стая */
+  if(type!=='skel')return mobCost(type);
   const n=2+Math.floor(Math.random()*((G.demon&&G.t>=NSTART)?2:5)); /* группа 2-6, ночью у демонов 2-3 */
   for(let i=1;i<n;i++)spawnMob('skel',{x:m.x,y:m.y});
   return Math.ceil(n/2);
@@ -177,6 +179,10 @@ function pickBase(){
   if(d>=3&&Math.random()<Math.min(0.16,0.06+0.02*(d-3)))return 'skel';
   if(d>=4&&Math.random()<Math.min(0.14,0.05+0.02*(d-4)))return 'slime';
   if(d>=5&&Math.random()<Math.min(0.14,0.05+0.02*(d-5)))return 'para';
+  if(d>=3&&Math.random()<Math.min(0.10,0.03+0.015*(d-3)))return 'bat';
+  if(d>=6&&Math.random()<Math.min(0.12,0.04+0.02*(d-6)))return 'shield';
+  if(d>=7&&Math.random()<Math.min(0.10,0.03+0.015*(d-7)))return 'garg';
+  if(d>=8&&Math.random()<0.05)return 'necro';
   if(d<2)return 'rot';
   if(d<3)return r<0.65?'rot':'gnaw';
   if(d<6)return r<0.5?'rot':(r<0.78?'gnaw':'shade');
@@ -188,22 +194,25 @@ function explode(m){
   dust(m.x,m.y-8,'#8be04e',18);sfxAt('boom',m.x,m.y);
   G.buildings.slice().forEach(b=>{if(rectDist(b,m.x,m.y)<=R)hitBuilding(b,d);});
   G.villagers.slice().forEach(v=>{if(v.state!=='hide'&&v.state!=='tower'&&dist(v.x,v.y-6,m.x,m.y)<=R)hitVillager(v,d*0.6);});
-  G.heroes.forEach(h=>{if(dist(h.x,h.y-6,m.x,m.y)<=R)hitHero(h,d*0.6);});
-  G.legion.slice().forEach(u=>{if(u.state!=='hide'&&dist(u.x,u.y-6,m.x,m.y)<=R)hitLegion(u,d*0.6);});
+  G.heroes.forEach(h=>{if(!flyH(h)&&dist(h.x,h.y-6,m.x,m.y)<=R)hitHero(h,d*0.6);});
+  G.legion.slice().forEach(u=>{if(!flyH(u)&&u.state!=='hide'&&dist(u.x,u.y-6,m.x,m.y)<=R)hitLegion(u,d*0.6);});
 }
 function killMob(m,reward,boom){
   if(m.dead)return;
   m.dead=true;fxDeath('m',m);sfxAt('mobdie',m.x,m.y);
   if(m.guard){const gc=getCamp(m.camp);if(gc){const gi=gc.g.indexOf(m.ge);if(gi>=0)gc.g.splice(gi,1);}}
   if(m.att){const o=getB(m.att);if(o&&!G.mobs.some(x=>x!==m&&!x.dead&&x.att===m.att))o.stun=0;}
-  dust(m.x,m.y-10,m.type==='shade'?'#3d3160':'#7a6b58',10);
-  if(reward){if(G.demon){G.devDay++;G.devTotal++;popText(m.x,m.y-38,'поглощён','#c9a0ff');}G.res.coin+=m.def.coin;G.kills++;achEvent('kill');popText(m.x,m.y-24,'+'+m.def.coin,'#f2c94c');}
+  dust(m.x,m.y-10,m.type==='shade'?'#3d3160':'#7a6b58',10,flyH(m));
+  if(m.nid&&m.def.raise)G.mobs.forEach(s=>{if(!s.dead&&s.by===m.nid)killMob(s,false);});   /* без некроманта его скелеты рассыпаются */
+  if(reward){if(G.demon){G.devDay++;G.devTotal++;popText(m.x,m.y-38,'поглощён','#c9a0ff');}G.kills++;achEvent('kill');if(!m.by){G.res.coin+=m.def.coin;popText(m.x,m.y-24,'+'+m.def.coin,'#f2c94c',flyH(m));}}
   if(m.def.boom&&(reward||boom))explode(m);
 }
-function hitMob(m,d){
+/* src: вид урона (arrow, magic, spike, frost); щиты и каменная шкура часть его гасят */
+function hitMob(m,d,src){
   if(m.dead)return;
+  const rs=src&&m.def.res&&m.def.res[src]||1;d*=rs;
   m.hp-=d;m.flash=0.1;if(m.hp>0)sfxAt('hit',m.x,m.y);
-  popText(m.x+rnd(-4,4),m.y-26,String(Math.round(d)),'#ffffff');
+  popText(m.x+rnd(-4,4),m.y-26,String(Math.max(1,Math.round(d))),rs<0.7?'#93a7b8':'#ffffff',flyH(m));
   if(m.hp<=0)killMob(m,true);
 }
 function validTarget(t){
@@ -219,7 +228,7 @@ function acquire(m){
   if(def.para){
     let pb=null,pd=1e9;
     G.buildings.forEach(b=>{
-      if(b.type==='bell'||b.type==='wall'||b.type==='house'||b.stun>0)return;
+      if(b.type==='bell'||b.type==='wall'||b.type==='house'||b.type==='trap'||b.stun>0)return;
       const d=rectDist(b,m.x,m.y);if(d<pd){pd=d;pb=b;}
     });
     m.target=pb?{k:'b',id:pb.id}:null;return;
@@ -230,19 +239,19 @@ function acquire(m){
     const d=dist(m.x,m.y,v.x,v.y-8);if(d<bdV){bdV=d;bestV=v;}
   });
   let bestH=null,bdH=1e9;
-  G.heroes.forEach(h=>{const d=dist(m.x,m.y,h.x,h.y-8);if(d<bdH){bdH=d;bestH=h;}});
+  G.heroes.forEach(h=>{if(!canHit(def,h))return;const d=dist(m.x,m.y,h.x,h.y-8);if(d<bdH){bdH=d;bestH=h;}});
   let bestL=null,bdL=1e9;
-  G.legion.forEach(u=>{if(u.dead||u.state==='hide')return;const d=dist(m.x,m.y,u.x,u.y-8);if(d<bdL){bdL=d;bestL=u;}});
+  G.legion.forEach(u=>{if(u.dead||u.state==='hide'||!canHit(def,u))return;const d=dist(m.x,m.y,u.x,u.y-8);if(d<bdL){bdL=d;bestL=u;}});
   let wt=null;
-  const vr=def.prefV?200:(def.boss?0:65),gb=(m.goal&&!def.boss)?aiGoalB(m):null;
-  if(bestH&&bdH<(def.boss?120:85))m.target={k:'h',id:bestH.id};
-  else if(bestL&&bdL<(def.boss?120:85))m.target={k:'l',id:bestL.id};
+  const vr=def.prefV?200:(def.boss?0:65),gb=((m.goal||def.hunt)&&!def.boss)?aiGoalB(m,m.goal||def.hunt):null,near=def.hunt?55:85;
+  if(bestH&&bdH<(def.boss?120:near))m.target={k:'h',id:bestH.id};
+  else if(bestL&&bdL<(def.boss?120:near))m.target={k:'l',id:bestL.id};
   else if(bestV&&bdV<(gb?30:vr))m.target={k:'v',id:bestV.id};
   else if(gb)m.target={k:'b',id:gb.id};   /* приказ командира важнее */
   else if((def.range||def.boom)&&!def.boss&&(wt=lookoutFor(m)))m.target={k:'b',id:wt.id};   /* стрелки и слаймы идут к вышке */
   else{   /* ближайшее здание ищем, только если нет более важной цели (раньше считали всегда) */
     let bestB=null,bdB=1e9;
-    for(let i=0;i<G.buildings.length;i++){const b=G.buildings[i],d=rectDist(b,m.x,m.y);if(d<bdB){bdB=d;bestB=b;}}
+    for(let i=0;i<G.buildings.length;i++){const b=G.buildings[i];if(b.type==='trap'||(def.air&&b.type==='wall'))continue;const d=rectDist(b,m.x,m.y);if(d<bdB){bdB=d;bestB=b;}}
     m.target=bestB?{k:'b',id:bestB.id}:null;
   }
 }
@@ -267,11 +276,22 @@ function actPara(m,dt){
   }
   const tg=m.target;if(!tg||tg.k!=='b')return;
   const b=getB(tg.id);if(!b)return;
-  if(rectDist(b,m.x,m.y)>46){moveTo(m,clamp(m.x,b.c*S,(b.c+bs(b))*S),clamp(m.y,b.r*S,(b.r+bs(b))*S),m.def.sp*curMod('mobSpeed'),dt);mobWall(m);}
+  if(rectDist(b,m.x,m.y)>46){moveTo(m,clamp(m.x,b.c*S,(b.c+bs(b))*S),clamp(m.y,b.r*S,(b.r+bs(b))*S),mobSp(m),dt);mobWall(m);}
   else m.jump={id:b.id,t:0,fx:m.x,fy:m.y};
+}
+/* некромант держится позади и раз в несколько секунд поднимает двух скелетов, не больше четырёх сразу */
+function raiseDead(m,dt){
+  m.rz=(m.rz===undefined?4:m.rz)-dt;if(m.rz>0)return;
+  if(!m.nid)m.nid=G.uid++;
+  let n=0;G.mobs.forEach(s=>{if(!s.dead&&s.by===m.nid)n++;});
+  if(n>=4||inFog(m.x,m.y)||(!G.demon&&(G.t>=BURN-4||G.t<NSTART))){m.rz=2;return;}
+  m.rz=m.def.raise;m.cd=Math.max(m.cd,1);
+  for(let i=0;i<2;i++){const s=spawnMob('skel',m);s.by=m.nid;s.goal=m.goal;}
+  dust(m.x,m.y,'#7cf0a0',16);popText(m.x,m.y-30,'Восстаньте!','#7cf0a0');sfxAt('orb',m.x,m.y);
 }
 function actMob(m,dt){
   if(m.def.para){actPara(m,dt);return;}
+  if(m.def.raise)raiseDead(m,dt);
   const tg=m.target,def=m.def;if(!tg)return;
   let tx,ty,reach,obj;
   if(tg.k==='b'){
@@ -287,11 +307,12 @@ function actMob(m,dt){
     tx=obj.x;ty=obj.y;reach=def.range?def.range:m.r+6;
   }
   const d=dist(m.x,m.y,tx,ty);
-  if(d>reach){moveTo(m,tx,ty,def.sp*curMod('mobSpeed'),dt);mobWall(m);}
+  if(d>reach){moveTo(m,tx,ty,mobSp(m),dt);mobWall(m);}
   else if(def.boom){killMob(m,false,true);}
   else if(m.cd<=0){
     m.cd=def.rate;
-    if(def.range){fxShot({x1:m.x,y1:m.y,h1:16,x2:tg.k==='b'?ex(obj):obj.x,y2:tg.k==='b'?bcy(obj):obj.y,h2:14,life:0.18,col:'#ef5ff5'});}
+    if(def.range){fxShot({x1:m.x,y1:m.y,h1:16,x2:tg.k==='b'?ex(obj):obj.x,y2:tg.k==='b'?bcy(obj):obj.y,h2:14,life:0.18,col:def.fire?(G.demon?'#ffd76a':'#ff7a2a'):def.raise?'#7cf0a0':'#ef5ff5',a1:def.air,a2:flyH(obj)});}
+    if(def.splash){const k=def.dmg*m.dm*0.5;G.buildings.slice().forEach(b=>{if(b!==obj&&b.type!=='trap'&&rectDist(b,tx,ty)<=def.splash)hitBuilding(b,k);});dust(tx,ty,'#ff8a2a',14);}
     if(tg.k==='b')hitBuilding(obj,def.dmg*m.dm);else if(tg.k==='h')hitHero(obj,def.dmg*m.dm);else if(tg.k==='l')hitLegion(obj,def.dmg*m.dm);else hitVillager(obj,def.dmg*m.dm);
   }
 }
@@ -303,7 +324,7 @@ function updateVillagers(dt){
     if(v.job&&!b){v.job=null;if(v.state==='walk'||v.state==='work'||v.state==='tower')v.state='idle';}
     if(evening){
       if(v.state==='idle'||v.state==='walk'||v.state==='work'){
-        if(!(b&&b.type==='tower')){v.job=null;toShelter(v);}
+        if(!(b&&isTw(b))){v.job=null;toShelter(v);}
       }
     }else if(v.state==='hide'||v.state==='flee'||v.state==='exposed'){
       v.state='idle';v.shelter=0;v.wait=rnd(0,1);
@@ -313,7 +334,7 @@ function updateVillagers(dt){
       if(v.wait<=0){v.tx=BELL.c*S+S/2+rnd(-55,55);v.ty=BELL.r*S+S+rnd(-10,50);v.wait=rnd(2,5);}
       moveTo(v,v.tx,v.ty,20*vs,dt);
     }else if(v.state==='walk'){
-      if(b&&moveTo(v,ex(b),ey(b),34*vs,dt)){v.state=(b.type==='tower')?'tower':'work';}
+      if(b&&moveTo(v,ex(b),ey(b),34*vs,dt)){v.state=isTw(b)?'tower':'work';}
     }else if(v.state==='work'){
       if(b){
         const def=TYPES[b.type];
@@ -336,7 +357,7 @@ function updateMobs(dt){
   const mobs=G.mobs,n0=mobs.length;
   for(let i=0;i<n0;i++){
     const m=mobs[i];
-    m.cd-=dt;m.flash-=dt;m.tcd-=dt;
+    m.cd-=dt;m.flash-=dt;m.tcd-=dt;if(m.slow>0)m.slow-=dt;
     if(m.guard){guardAI(m,dt);if(m.hp<=0)killMob(m,false);continue;}   /* стража лагеря живёт по своим правилам */
     if(!G.demon&&(G.t>=BURN||G.t<NSTART)){m.hp-=(12+(m.def.boss?40:0))*dt;if(Math.random()<0.2)m.flash=0.05;}
     if(m.hp<=0){killMob(m,false);continue;}
@@ -350,11 +371,12 @@ function updateMobs(dt){
   for(let i=0;i<mobs.length;i++)if(!mobs[i].dead)A.push(mobs[i]);
   A.sort(mobCmpX);
   for(let i=0;i<A.length;i++){
-    const a=A[i];
+    const a=A[i],fa=a.def.air,R=fa?16:9;
     for(let j=i+1;j<A.length;j++){
-      const b=A[j];if(b.x-a.x>=9)break;
+      const b=A[j];if(b.x-a.x>=R)break;if(!b.def.air!==!fa)continue;
       const d=dist(a.x,a.y,b.x,b.y);
-      if(d<9&&d>0.01){const p=(9-d)*0.25;const nx=(a.x-b.x)/d,ny=(a.y-b.y)/d;
+      if(d<R&&d>0.01){const p=(R-d)*0.25;const nx=(a.x-b.x)/d,ny=(a.y-b.y)/d;
+        if(fa){a.x+=nx*p;a.y+=ny*p;b.x-=nx*p;b.y-=ny*p;continue;}
         if(moveOK(a.x,a.y,a.x+nx*p,a.y+ny*p,true)){a.x+=nx*p;a.y+=ny*p;}
         if(moveOK(b.x,b.y,b.x-nx*p,b.y-ny*p,true)){b.x-=nx*p;b.y-=ny*p;}}
     }
@@ -362,28 +384,54 @@ function updateMobs(dt){
   {let j=0;for(let i=0;i<mobs.length;i++)if(!mobs[i].dead)mobs[j++]=mobs[i];mobs.length=j;}
 }
 function updateTowers(dt){
-  G.buildings.forEach(b=>{
-    if(b.type!=='tower')return;
-    b.cd-=dt;b.flash-=dt;
-    if(b.stun>0||b.cd>0)return;
-    const archer=G.villagers.some(v=>v.job===b.id&&v.state==='tower');
-    if(!archer)return;
-    const def=TYPES.tower,range=towerRange(b);
-    const cx=ex(b),cy=bcy(b);
-    let best=null,bd=1e9;
-    G.mobs.forEach(m=>{if(m.dead)return;const d=dist(cx,cy,m.x,m.y-8);if(d<=range&&d<bd){bd=d;best=m;}});
-    let bestA=null;   /* нападающие звери: башня стреляет только по тем, кто сейчас кусает */
-    if(!best&&G.fauna)G.fauna.animals.forEach(a=>{if(a.away||!(a.hostile>0))return;const d=dist(cx,cy,a.x,a.y-8);if(d<=range&&d<bd){bd=d;bestA=a;}});
-    if(best){
-      b.cd=def.rate/(1+0.25*upLv('rapid'));
-      const fire=upLv('fire')>0;
-      fxShot({x1:cx,y1:cy,h1:58,x2:best.x,y2:best.y,h2:10,life:0.12,col:fire?'#ff8a2a':'#ffe9a0'});
-      hitMob(best,def.dmg*(1+0.5*(b.lvl-1))*(fire?1.25:1)*dmgOut());
-      if(fire){best.burn=3;dust(best.x,best.y-10,'#ff8a2a',4);}
-    }else if(bestA){
-      b.cd=def.rate/(1+0.25*upLv('rapid'));
-      fxShot({x1:cx,y1:cy,h1:58,x2:bestA.x,y2:bestA.y,h2:8,life:0.12,col:'#ffe9a0'});
-      hitAnimal(bestA,def.dmg*(1+0.5*(b.lvl-1)));
-    }
-  });
+  for(let i=0;i<G.buildings.length;i++){
+    const b=G.buildings[i],t=b.type;
+    if(t==='tower'||t==='ballista'){
+      b.cd-=dt;if(t==='tower')b.flash-=dt;
+      if(!(b.stun>0||b.cd>0)&&G.villagers.some(v=>v.job===b.id&&v.state==='tower'))shootFrom(b);
+    }else if(t==='frost'){b.cd-=dt;if(!(b.stun>0||b.cd>0))frostPulse(b);}
+    else if(t==='trap'){b.cd-=dt;if(b.cd<=0&&trapBite(b))i--;}
+    else if(t==='bell'){b.cd-=dt;if(!(b.cd>0))bellGuard(b);}
+  }
+}
+/* жители, укрытые у колокола, сами отбиваются камнями: первая ночь без башни не конец игры */
+const BELL_SELF=75;
+function bellGuard(b){
+  const n=occHide(b);b.cd=0.5;if(!n)return;
+  let best=null,bd=BELL_SELF;
+  G.mobs.forEach(m=>{if(m.dead||m.guard)return;const d=dist(ex(b),bcy(b),m.x,m.y);if(d<bd){bd=d;best=m;}});
+  if(!best)return;
+  b.cd=1.2;fxShot({x1:ex(b),y1:bcy(b),h1:16,x2:best.x,y2:best.y,h2:10,life:0.12,col:'#ffe9a0',a2:flyH(best)});hitMob(best,1.5*n+1);
+}
+function lvlDmg(b){return TYPES[b.type].dmg*(1+0.5*(b.lvl-1));}
+function shootFrom(b){
+  const def=TYPES[b.type],bal=b.type==='ballista',range=towerRange(b),cx=ex(b),cy=bcy(b);
+  let best=null,bd=1e9;
+  /* башня бьёт ближайшего, баллиста сначала летунов, потом самых крепких */
+  G.mobs.forEach(m=>{if(m.dead)return;const d=dist(cx,cy,m.x,m.y-8);if(d>range)return;const s=bal?d*0.2-m.hp-(m.def.air?1000:0):d;if(s<bd){bd=s;best=m;}});
+  let bestA=null;   /* нападающие звери: стреляем только по тем, кто сейчас кусает */
+  if(!best&&G.fauna)G.fauna.animals.forEach(a=>{if(a.away||!(a.hostile>0))return;const d=dist(cx,cy,a.x,a.y-8);if(d<=range&&d<bd){bd=d;bestA=a;}});
+  const o=best||bestA;if(!o)return;
+  b.cd=def.rate/(1+0.25*upLv('rapid'));b.ax=o.x-cx;b.ay=o.y-cy;
+  const fire=best&&upLv('fire')>0,air=best?flyH(best):0;
+  fxShot({x1:cx,y1:cy,h1:58,x2:o.x,y2:o.y,h2:10,life:0.12,col:fire?'#ff8a2a':'#ffe9a0',a2:air,big:bal});
+  if(bestA){hitAnimal(bestA,lvlDmg(b));return;}
+  hitMob(best,lvlDmg(b)*(fire?1.25:1)*(bal&&air?1.5:1)*dmgOut(),bal?'bolt':'arrow');
+  if(fire){best.burn=3;dust(best.x,best.y-10,'#ff8a2a',4,air);}
+}
+/* ледяной шпиль: волна холода по всем врагам вокруг */
+function frostPulse(b){
+  const R=towerRange(b),cx=ex(b),cy=bcy(b);let n=0;
+  G.mobs.slice().forEach(m=>{if(m.dead||dist(cx,cy,m.x,m.y)>R)return;n++;m.slow=2;hitMob(m,lvlDmg(b)*dmgOut(),'frost');});
+  if(!n){b.cd=0.25;return;}
+  b.cd=TYPES.frost.rate;fxPulse(cx,cy,R,'#8fdcff');sfxAt('orb',cx,cy,0.7);
+}
+/* шипы: кусают всех, кто идёт по клетке; каждый укус их немного тупит. true — шипы сломались */
+function trapBite(b){
+  const x0=b.c*S-3,y0=b.r*S-3;let n=0;
+  G.mobs.slice().forEach(m=>{if(m.dead||m.def.air||m.att||m.guard||m.x<x0||m.y<y0||m.x>x0+S+6||m.y>y0+S+6)return;n++;m.slow=Math.max(m.slow||0,0.9);hitMob(m,lvlDmg(b)*dmgOut(),'spike');});
+  if(!n){b.cd=0.12;return false;}
+  b.cd=TYPES.trap.rate;b.hp-=1.5+n*1.5;
+  if(b.hp<=0){popText(ex(b),b.r*S,'Сломаны','#ff8a7a');removeB(b,true);return true;}
+  return false;
 }

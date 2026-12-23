@@ -26,7 +26,7 @@
     '<div class="agrid g3"><button class="ab" data-act="spawn" data-n="1" type="button">Создать ×1</button><button class="ab" data-act="spawn" data-n="5" type="button">Создать ×5</button><button class="ab" data-act="kill" type="button">Убить всех</button></div>'+'<div class="agrid"><button class="ab" data-act="plan" type="button">План командира</button></div>'+
     '<div class="asec">Паучья лилия</div><div class="agrid g3"><button class="ab" data-act="lilyNear" type="button">Рядом</button><button class="ab" data-act="lilyFar" type="button">В тумане</button><button class="ab" data-act="lilyGive" type="button">+1 лилия</button></div>'+
     '<div class="agrid g3"><button class="ab" data-act="lilyBless" type="button">Сжечь (тест)</button></div>'+
-    '<div class="agrid g3"><button class="ab" data-act="caravan" type="button">Вызвать караван</button><button class="ab" data-act="bookMed" type="button">Книга: медицина</button></div>'+
+    '<div class="agrid g3"><button class="ab" data-act="caravan" type="button">Вызвать караван</button><button class="ab" data-act="books" type="button">Все книги</button></div>'+
     '<div class="asec">Демоны</div><div class="agrid g3"><button class="ab" data-act="brewDone" type="button">Снадобье готово</button><button class="ab" data-act="transform" type="button">Трансформация</button><button class="ab" data-act="undemon" type="button">Вернуть людей</button></div>'+
     '<div class="agrid g3"><button class="ab" data-act="campsNew" type="button">Лагеря заново</button><button class="ab" data-act="campNear" type="button">Лагерь рядом</button><button class="ab" data-act="campsKill" type="button">Снести лагеря</button></div>'+
     '<div class="agrid g3"><button class="ab" data-act="denFill" type="button">Заполнить логово</button><button class="ab" data-act="bossDead" type="button">Главный демон пал/жив</button></div>'+
@@ -93,7 +93,7 @@
     lilyFar(){say(spawnLily()?'Лилия появилась в тумане (включите «Без тумана», чтобы увидеть)':'Не нашлось свободной клетки');},
     lilyBless(){G.lilyFound=true;G.up.lilyburn=1;G.blessed=true;applyNight();say('Лилия сожжена: день длиннее, защитники сильнее');},
     lilyGive(){G.res.lily=(G.res.lily||0)+1;G.lilyFound=true;say('+1 паучья лилия');},
-    bookMed(){if(!G.books)G.books={};G.books.med=true;refreshUi(true);say('Книга «Медицина для чайников» прочитана');},
+    books(){if(!G.books)G.books={};Object.keys(BOOKS).forEach(k=>{G.books[k]=true;});syncLocks();refreshUi(true);say('Все книги прочитаны');},
     caravan(){if(G.caravan){say('Караван уже на карте');return;}say(spawnCaravan(true)?'Караван выехал':'Не нашлось места или дороги для каравана');},
     kill(){const n=G.mobs.length;G.mobs.forEach(m=>killMob(m,false));say('Убито врагов: '+n);},
     vill(){for(let i=0;i<5;i++)spawnVillager(BELL.c*S+S/2+rnd(-40,40),BELL.r*S+S+rnd(10,50));say('+5 жителей');},

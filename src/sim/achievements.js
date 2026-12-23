@@ -37,8 +37,8 @@ let achSave={};
 try{achSave=JSON.parse(localStorage.getItem(ACH_KEY)||'{}')||{};}catch(e){}
 function achHas(id){return !!achSave[id];}
 function achCount(){return Object.keys(ACH).filter(achHas).length;}
-function lockedType(k){if(k==='farm'&&G&&G.demon)return true;if(k==='den')return !(G&&G.demon);const t=TYPES[k];if(t&&t.reqUp)return upLv(t.reqUp)<1&&!ADM.free;const r=t&&t.req;return !!r&&!achHas(r)&&!ADM.free;}
-function lockHint(k){const t=TYPES[k];if(k==='den')return 'Логово доступно после трансформации в демонов';if(k==='farm')return 'Демоны не едят хлеб: фермы больше не нужны';return t.reqUp?'Изучите «'+UPG[t.reqUp].name+'» в Академии':'Откроется: «'+ACH[t.req].name+'»';}
+function lockedType(k){if(k==='farm'&&G&&G.demon)return true;if(k==='den')return !(G&&G.demon);const t=TYPES[k];if(t&&t.reqUp)return upLv(t.reqUp)<1&&!ADM.free;if(t&&t.book)return !hasBook(t.book)&&!ADM.free;const r=t&&t.req;return !!r&&!achHas(r)&&!ADM.free;}
+function lockHint(k){const t=TYPES[k];if(k==='den')return 'Логово доступно после трансформации в демонов';if(k==='farm')return 'Демоны не едят хлеб: фермы больше не нужны';if(t.book)return 'Нужна книга «'+BOOKS[t.book].name+'»: её продаёт караван';return t.reqUp?'Изучите «'+UPG[t.reqUp].name+'» в Академии':'Откроется: «'+ACH[t.req].name+'»';}
 function syncLocks(){
   ORDER.forEach(k=>{const b=btns[k];if(!b)return;const lk=lockedType(k);b.classList.toggle('lock',lk);b.title=lk?lockHint(k):'';});
 }

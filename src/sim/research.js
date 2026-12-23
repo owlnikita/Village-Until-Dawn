@@ -12,7 +12,7 @@ const UPG={
   fishing:{name:'Рыбацкое дело',max:1,base:{wood:100,stone:80,coin:120},k:1,
     desc:l=>l?'Изучено: рыбацкие дома можно строить у реки':'Откроет рыбацкий дом у реки: еда в 1,3 раза больше фермы, в дождь в 1,4, зимой тепло не нужно'},
   rapid:{name:'Ратата-та-та-та',max:4,base:{wood:50,stone:40,coin:35},k:1.6,
-    desc:l=>'Скорострельность башен +'+25*l+'%'+(l<4?', дальше +'+25*(l+1)+'%':'')},
+    desc:l=>'Скорострельность башен и баллист +'+25*l+'%'+(l<4?', дальше +'+25*(l+1)+'%':'')},
   lilyburn:{name:'Сжечь лилию',max:1,base:{lily:1},k:1,
     desc:l=>l?'Готово: лилия сгорела. Дни дольше, защитники сильнее':'Путь света. Священный огонь сжигает цветок: день навсегда на 20 с длиннее, башни и герои бьют на 15% сильнее. После этого снадобье вечной жизни сварить нельзя'},
   elixir:{name:'Снадобье вечной жизни',max:1,base:{lily:1},k:1,
@@ -21,7 +21,7 @@ const UPG={
     desc:l=>l?'Куплено: касайтесь деревьев и камней, чтобы рубить их ради дерева и камня и освобождать место':'Жители получат инструменты: деревья и камни можно рубить касанием, это даёт дерево и камень и освобождает клетку'}
 };
 function upLv(k){return (G&&G.up&&G.up[k])|0;}
-function noUp(b){return b.type==='bell'||b.type==='barracks'||b.type==='academy'||b.type==='statue'||b.type==='lookout'||b.type==='hearth'||b.type==='den';}
+function noUp(b){return b.type==='bell'||b.type==='barracks'||b.type==='academy'||b.type==='statue'||b.type==='lookout'||b.type==='hearth'||b.type==='den'||b.type==='roost';}
 function rsCost(k){const u=UPG[k],m=Math.pow(u.k,effLv(k)),c={};Object.keys(u.base).forEach(r=>{c[r]=Math.round(u.base[r]*m);});return c;}
 /* время исследования уровня (игровые секунды): растёт с уровнем */
 const WALL_LVL=0;
@@ -57,7 +57,6 @@ function queueUpg(k,bb){
   AUD.play(k==='elixir'?'upgrade':'select');
   if(k==='elixir')toast('Снадобье вечной жизни варится целые сутки. '+(it.boost>G.day?'Следующая':'Ближайшая')+' ночь будет втрое сильнее!','bad',5200);
   else if(k==='lilyburn')toast('Лилия возложена на священный огонь…','good',2400);
-  else toast('Начато исследование: '+u.name,'good',1800);
   updUpgPanel();refreshUi(true);
 }
 function cancelUpg(i){

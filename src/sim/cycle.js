@@ -29,7 +29,7 @@ function dmgIn(){return G&&G.demon?DEMON_IN:1;}
 function baseQuota(){return ((G.demon||G.blessed)?campFactor():1)*Math.min(46,3+2.2*G.day)*Math.pow(1.15,Math.floor((G.day-1)/7))*ADM.cnt*diffD().q*(ADM.peace?0:1);}
 function spawnStep(dt,w0,w1){
   const ai=aiActive();
-  if(G.boss&&!G.bossDone&&G.spawned>=G.quota/2){spawnMob('brute',ai?aiPoint(G.ai.plan.main):undefined);G.bossDone=true;}
+  if(G.boss&&!G.bossDone&&G.spawned>=G.quota/2){spawnMob(G.day%10===0?'wyv':'brute',ai?aiPoint(G.ai.plan.main):undefined);G.bossDone=true;}
   if(ai)aiSpawn();
   else if(G.spawned<G.quota){
     G.spTimer-=dt;
@@ -58,6 +58,7 @@ function nightLogic(dt){
   }
   if(t>=NSTART&&t<NSPAWN_END&&G.quotaDay===G.day)spawnStep(dt,NSTART,NSPAWN_END);
 }
+function BELLB_(){return G.buildings.find(b=>b.type==='bell');}
 function economy(dt){
   const pop=G.villagers.length;
   if(!G.demon){G.res.food-=0.035*pop*dt*curMod('foodUse')*diffD().food;
@@ -69,7 +70,7 @@ function economy(dt){
       G.arrive=0;if(!G.demon)G.res.food-=8;
       const side=Math.random()<0.5;
       spawnVillager(BELL.c*S+S/2+rnd(-160,160),BELL.r*S+S/2+260);
-      toast('В деревню пришёл новый житель','good',2000);
+      popText(ex(BELLB_()),bcy(BELLB_()),'+1 житель','#7cf0a0');
       void side;
     }
   }
@@ -83,11 +84,9 @@ function update(dt){
   if(ph!==G.phase){
     G.phase=ph;
     if(ph==='dusk'&&G.transformDay===G.day&&!G.demon)toast('Темнеет. Этой ночью свершится обряд: все жители станут демонами. Нападений не будет.','warn',5200);
-    else if(ph==='dusk'&&G.demon)toast('Темнеет. Демоны выходят из домов.','warn',3000);
-    else if(ph==='dusk')toast(G.boostDay===G.day?'Темнеет. Снадобье пробудило тьму: эта ночь будет втрое страшнее!':'Темнеет. Жители идут по домам.','warn',G.boostDay===G.day?4200:3000);
-    else if(ph==='night'&&G.transformDay===G.day&&!G.demon){/* сообщение даёт transformAll */}
-    else if(ph==='night')toast(G.boostDay===G.day?'Ночь '+G.day+': тьма усилена, монстров втрое больше!':'Ночь '+G.day+': из темноты идут монстры!','bad',G.boostDay===G.day?4600:3600);
-    else if(ph==='dawn')toast(G.demon?'Светает. Демоны уходят в дома, поход отозван.':'Светает. Монстры горят на свету.','good',3000);
+    else if(ph==='dusk'&&G.boostDay===G.day)toast('Темнеет. Снадобье пробудило тьму: эта ночь будет втрое страшнее!','warn',4200);
+    /* закат, ночь и рассвет видны по часам и слышны; о ночном ударе сообщает командир, об итогах — утро */
+    else if(ph==='night'&&G.transformDay!==G.day&&!G.demon&&!aiActive()&&G.quota>0)toast('Ночь '+G.day+': из темноты идут монстры!','bad',3600);
   }
   if((G.demon||G.blessed)&&!G.campsGen)genCamps();
   if(G.tfPending&&!G.cine&&!G.demon)startCine('transform');   /* сохранились посреди обряда: запускаем заново */

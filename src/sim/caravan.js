@@ -6,8 +6,20 @@
 const CV_SP=36,CV_STAY=45,CV_NAMES=['Мирон','Савва','Фома','Тихон','Кузьма','Евсей','Назар','Прохор'];
 /* книги: у каравана бывают книги, каждая навсегда открывает новое умение. G.books[id]=true — книга прочитана */
 const BOOKS={
-  med:{name:'Медицина для чайников',price:70,desc:'Открывает лекаря в казарме: он понемногу лечит раненых героев, но себя лечить не может. К рассвету его здоровье восстанавливается.'}
+  med:{name:'Медицина для чайников',price:70,desc:'Открывает лекаря в казарме: он понемногу лечит раненых героев, но себя лечить не может. К рассвету его здоровье восстанавливается.'},
+  hawk:{name:'Соколиное дело',price:55,desc:'Открывает гнездовье и сокола: быстрый охотник на летунов, перелетает через стены и реки.'},
+  bolt:{name:'Баллиста своими руками',price:75,desc:'Открывает баллисту: бьёт дальше башни, сначала по летунам, и пробивает щиты.'},
+  rune:{name:'Руны севера',price:85,desc:'Открывает ледяной шпиль: он замедляет и ранит всех врагов вокруг, работник не нужен.'},
+  griff:{name:'Грифон: уход и кормление',price:110,need:'hawk',desc:'Открывает грифона в гнездовье: крепкий летающий боец для земли и неба.'},
+  drake:{name:'Как воспитать дракона',price:150,need:'hawk',desc:'Открывает дракончика в гнездовье: поливает врагов огнём с воздуха.'}
 };
+const BOOKS_AT_ONCE=3;
+/* у одного купца не больше трёх книг; первыми он везёт то, что помогает против летунов */
+function cvBooks(){
+  const l=Object.keys(BOOKS).filter(k=>!hasBook(k)&&hasBook(BOOKS[k].need));
+  const w=k=>Math.random()+((k==='hawk'||k==='bolt')?0.7:0);
+  return l.map(k=>[k,w(k)]).sort((a,b)=>b[1]-a[1]).slice(0,BOOKS_AT_ONCE).map(q=>q[0]);
+}
 let tradeCam0=null,trTab='buy';
 function cvDay(){return phaseOf(G.t)==='day';}
 function ucf(s){return s.charAt(0).toUpperCase()+s.slice(1);}
@@ -23,8 +35,7 @@ function cvOffers(){
   sell('Скупает дерево','wood',20,8,4);
   sell('Скупает камень','stone',10,6,4);
   if(!G.demon)sell('Скупает еду','food',20,8,4);
-  Object.keys(BOOKS).forEach(k=>{
-    if(G.books&&G.books[k])return;
+  cvBooks().forEach(k=>{
     o.push({kind:'book',book:k,name:'📖 «'+BOOKS[k].name+'»',desc:BOOKS[k].desc,give:{},take:{coin:Math.max(1,Math.round(BOOKS[k].price*rnd(0.9,1.15)))},left:1});
   });
   return o;
@@ -78,7 +89,7 @@ function spawnCaravan(force){
   const x=en.c*S+S/2,y=en.r*S+S/2;
   G.caravan={x:x,y:y,d:(sp.c*S>x)?1:-1,ph:0,state:'in',tx:(sp.c+0.5)*S,ty:sp.r*S+S*0.75,ex:x,ey:y,left:0,age:0,
     name:'Купец '+CV_NAMES[Math.floor(Math.random()*CV_NAMES.length)],offers:cvOffers()};
-  toast('К деревне приближается торговый караван','good',3200);AUD.play('caravan');
+  AUD.play('caravan');
   return true;
 }
 function updateCaravan(dt){
@@ -100,7 +111,7 @@ function updateCaravan(dt){
     }else if(Math.abs(cv.x-px)>0.02)cv.d=cv.x>px?1:-1;
   }else if(cv.state==='stay'){
     cv.left-=dt;
-    if(cv.left<=0||!cvDay()){cv.state='out';cv.age=0;toast('Караван отправляется дальше','',2200);}
+    if(cv.left<=0||!cvDay()){cv.state='out';cv.age=0;}
   }else{
     if(moveTo(cv,cv.ex,cv.ey,CV_SP,dt)||cv.age>160){G.caravan=null;G.caravanT=rnd(170,300);G.caravanN++;}
     else if(Math.abs(cv.x-px)>0.02)cv.d=cv.x>px?1:-1;
@@ -147,7 +158,7 @@ function trRender(){
     h+='<div class="trrow'+(left<=0?' out':'')+'"><div class="nm"><span>'+o.name+'</span><small>'+sub+'</small></div>'
       +'<button class="ab" type="button" data-i="'+i+'"'+(can?'':' disabled')+'><span>'+(owned?'Изучено':(o.kind==='sell'?'Продать':'Купить'))+'</span>'+(owned?'':'<span class="bc">'+costHtml(o.take)+'</span>')+'</button></div>';
   });
-  setHtml($('trRows'),h||'<p>'+(trTab==='book'?'Книг больше нет: всё, что у торговца было, вы уже прочли.':'Сегодня нечего предложить.')+'</p>');
+  setHtml($('trRows'),h||'<p>'+(trTab==='book'?'Книг больше нет: вы прочли все.':'Сегодня нечего предложить.')+'</p>');
 }
 function cvDeal(i){
   const cv=G.caravan,o=cv&&cv.offers[i];
@@ -161,7 +172,7 @@ function cvDeal(i){
     if(!G.books)G.books={};
     G.books[o.book]=true;AUD.play('upgrade');
     $('trMsg').textContent='Книга прочитана: '+BOOKS[o.book].name+'. Новое умение открыто.';
-    toast('Изучено: «'+BOOKS[o.book].name+'»','good',3200);refreshUi(true);
+    syncLocks();refreshUi(true);
   }else{
     AUD.play('coins');
     $('trMsg').textContent=(o.kind==='buy'?'Куплено: ':'Продано: ')+o.name.replace('Скупает ','').toLowerCase();

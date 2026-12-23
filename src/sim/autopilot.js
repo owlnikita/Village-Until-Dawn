@@ -17,14 +17,14 @@ function apCnt(t){let n=0;G.buildings.forEach(b=>{if(b.type===t)n++;});return n;
 function apKeep(c,k){return Object.keys(c).every(r=>G.res[r]-c[r]>=((k&&k[r])||0));}
 /* подбор места: башни кольцом вокруг колокола и подальше друг от друга, остальное компактно рядом с колоколом */
 function apSpot(type){
-  const n=TYPES[type].size||1,tw=type==='tower',rMax=tw?10:9,rMin=tw?4:2;
-  const towers=G.buildings.filter(b=>b.type==='tower');
+  const n=TYPES[type].size||1,tw=type==='tower'||type==='ballista'||type==='frost'||type==='trap',rMax=tw?10:9,rMin=tw?4:2;
+  const towers=G.buildings.filter(b=>b.type===type);
   let best=null,bs=-1e9;
   for(let r=Math.max(1,BELL.r-rMax);r<=Math.min(ROWS-1-n,BELL.r+rMax);r++)for(let c=Math.max(1,BELL.c-rMax);c<=Math.min(COLS-1-n,BELL.c+rMax);c++){
     const dx=c+n/2-BELL.c-0.5,dy=r+n/2-BELL.r-0.5,d=Math.sqrt(dx*dx+dy*dy);
     if(d<rMin||d>rMax||!canPlace(c,r,n,type))continue;
     let sc;
-    if(tw){let md=99;towers.forEach(t=>{md=Math.min(md,Math.abs(t.c-c)+Math.abs(t.r-r));});sc=Math.min(md,7)*3-Math.abs(d-6.5)*1.2;}
+    if(tw){let md=99;towers.forEach(t=>{md=Math.min(md,Math.abs(t.c-c)+Math.abs(t.r-r));});sc=Math.min(md,7)*3-Math.abs(d-(type==='trap'?8.5:type==='frost'?6:type==='ballista'?5:6.5))*1.2;}
     else sc=-d*1.4;
     let nb=0;[[1,0],[-1,0],[0,1],[0,-1]].forEach(a=>{if(buildingAt(c+a[0],r+a[1]))nb++;});
     sc-=nb*0.4;sc+=Math.random()*1.5;
@@ -42,20 +42,24 @@ const AP_RESEARCH=['rapid','armor','fire','tools','sight','stonewall'];
 function apThink(){
   const P=G.villagers.length,cap=popCap(),D=G.day,night=isEvening(G.t);
   const towers=apCnt('tower');
+  /* книги у каравана: всё, что по карману */
+  const cv=G.caravan;
+  if(cv&&cv.state==='stay'){const i=cv.offers.findIndex(o=>o.kind==='book'&&o.left>0&&!hasBook(o.book)&&G.res.coin>=o.take.coin+15);if(i>=0){cvDeal(i);return;}}
+  const hold=cv&&cv.state!=='out'&&towers>=2&&cv.offers.some(o=>o.kind==='book'&&o.left>0&&!hasBook(o.book))?90:0;   /* купец с книгой рядом: копим монеты */
   /* 1. ремонт самого побитого здания */
   let worst=null,wr=1;
   G.buildings.forEach(b=>{const r=b.hp/b.maxHp;if(r<wr){wr=r;worst=b;}});
   /* чинит только заметные повреждения и не тратит последнее дерево: иначе мелкий ремонт съедает всю экономику */
   if(worst){
-    const c=repairCost(worst),crit=(worst.type==='bell'||worst.type==='tower')?0.55:0.35;
+    const c=repairCost(worst),crit=(worst.type==='bell'||isTw(worst))?0.55:0.35;
     if(c&&canAfford(c)&&(wr<crit||(wr<0.7&&apKeep(c,{wood:30,stone:30})))){repairB(worst);return;}
   }
   /* 2. герои: сначала паладин, потом колдун */
-  const bar=G.buildings.filter(b=>b.type==='barracks');
+  const bar=G.buildings.filter(b=>b.type==='barracks'||b.type==='roost');
   for(let i=0;i<bar.length;i++){
-    const b=bar[i];if(heroCount(b)>=HERO_MAX)continue;
-    const hasPal=G.heroes.some(h=>h.home===b.id&&h.kind==='paladin'),kind=hasPal?'mage':'paladin',c=HERO[kind].cost;
-    if(canAfford(c)&&apKeep(c,{wood:10,stone:10})){makeHero(kind,b);return;}
+    const b=bar[i];if(heroCount(b)>=heroCap(b))continue;
+    const hasPal=G.heroes.some(h=>h.home===b.id&&h.kind==='paladin'),hw=G.heroes.some(h=>h.home===b.id&&h.kind==='hawk'),kind=b.type==='roost'?(!hw?'hawk':['drake','griff','hawk'].find(k=>hasBook(HERO[k].book))):hasPal?'mage':'paladin',c=HERO[kind].cost;
+    if(canAfford(c)&&apKeep(c,{wood:10,stone:10,coin:hold})){makeHero(kind,b);return;}
   }
   /* 3. исследования в академиях (когда уже есть минимальная защита) */
   if(towers>=2){
@@ -66,14 +70,14 @@ function apThink(){
         const k=AP_RESEARCH[j],u=UPG[k];if(!u||effLv(k)>=u.max)continue;
         const o=pendingIn(k);if(o&&o!==a)continue;
         const c=rsCost(k);
-        if(canAfford(c)&&apKeep(c,{wood:25,stone:25})){queueUpg(k,a);return;}
+        if(canAfford(c)&&apKeep(c,{wood:25,stone:25,coin:hold})){queueUpg(k,a);return;}
       }
     }
   }
   /* 4. улучшение зданий уровнем, пока есть запас */
   if(D>=3){
-    const cand=G.buildings.filter(b=>b.lvl<3&&!noUp(b)).sort((a,b)=>(a.type==='tower'?0:1)-(b.type==='tower'?0:1)||a.lvl-b.lvl);
-    for(let i=0;i<cand.length;i++){const c=upCost(cand[i]);if(c&&canAfford(c)&&apKeep(c,{wood:50,stone:50})){upgradeB(cand[i]);return;}}
+    const cand=G.buildings.filter(b=>b.lvl<3&&!noUp(b)).sort((a,b)=>(isTw(a)?0:1)-(isTw(b)?0:1)||a.lvl-b.lvl);
+    for(let i=0;i<cand.length;i++){const c=upCost(cand[i]);if(c&&canAfford(c)&&apKeep(c,{wood:50,stone:50,coin:hold})){upgradeB(cand[i]);return;}}
   }
   /* 5. стройка: список нужд с приоритетами; сначала дерево и еда, потом жильё, камень и башни */
   const cnt={},list=[];
@@ -91,6 +95,10 @@ function apThink(){
   if(cnt.house<20&&unemp<=0){if(free<=0)list.push(['house',92]);else if(free<=1)list.push(['house',70]);else if(free<=3)list.push(['house',45]);}
   const wantTower=Math.min(30,2+Math.floor(D*1.2)),maxArch=Math.max(2,Math.floor(P*0.5));
   if(towers<Math.min(wantTower,maxArch)&&cnt.wood>=1)list.push(['tower',towers<2?94:66+(night?15:0)]);
+  if(!lockedType('ballista')&&towers>=3&&apCnt('ballista')<Math.min(6,1+Math.floor(D/4))&&towers+apCnt('ballista')<maxArch)list.push(['ballista',64]);
+  if(!lockedType('frost')&&towers>=2&&apCnt('frost')<Math.min(6,1+Math.floor(D/4)))list.push(['frost',63]);
+  if(!lockedType('roost')&&towers>=2&&apCnt('roost')<(D>=14?2:1))list.push(['roost',61]);
+  if(D>=4&&towers>=4&&apCnt('trap')<Math.min(10,D))list.push(['trap',28]);
   if(cnt.market<wantMarket)list.push(['market',30]);
   if(D>=3&&cnt.barracks<(D>=16?3:(D>=8?2:1))&&towers>=2)list.push(['barracks',D>=8?62:45]);
   if(D>=2&&!lockedType('academy')&&cnt.academy<(D>=12?2:1)&&towers>=2)list.push(['academy',42]);

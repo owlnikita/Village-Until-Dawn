@@ -69,7 +69,7 @@ function upCost(b){
 function repairCost(b){
   const miss=b.maxHp-b.hp;
   if(miss<1)return null;
-  const k=(b.type==='tower'||b.type==='wall')?'stone':'wood';
+  const k=(isTw(b)||b.type==='wall'||b.type==='frost'||b.type==='trap')?'stone':'wood';
   const o={};o[k]=Math.max(1,Math.ceil(miss/6));return o;
 }
 function refundOf(b){const o={};const base=TYPES[b.type].cost;Object.keys(base).forEach(k=>{o[k]=Math.floor(base[k]*0.5);});return o;}
