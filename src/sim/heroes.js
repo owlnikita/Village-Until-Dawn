@@ -1,0 +1,92 @@
+/* ---------- герои казармы ---------- */
+const HERO={
+  paladin:{name:'Паладин',cost:{stone:25,coin:20},sp:55,dmg:16,rate:0.9,reach:18,hp:220,armor:0.3},
+  mage:{name:'Огненный колдун',cost:{wood:20,coin:30},sp:46,dmg:12,rate:1.3,reach:105,ranged:true,splash:30},
+  healer:{name:'Лекарь',cost:{wood:25,coin:30},sp:50,dmg:0,rate:1.2,reach:70,hp:90,heal:4,book:'med'}   /* нужна книга «Медицина для чайников»; себя не лечит */
+};
+const HERO_MAX=2,HERO_HP=100,PATROL_R=85,LEASH=170;
+function getH(id){const a=G.heroes,c=IDX_H[id];if(c!==undefined){const o=a[c];if(o&&o.id===id&&!o.dead)return o;}for(let i=0;i<a.length;i++)if(a[i].id===id&&!a[i].dead){IDX_H[id]=i;return a[i];}return null;}
+function heroCount(b){return G.heroes.filter(h=>h.home===b.id).length;}
+function addHero(b,kind){
+  const used=G.heroes.filter(h=>h.home===b.id).map(h=>h.slot),slot=used.indexOf(0)>=0?1:0;
+  const h={id:G.uid++,kind:kind,home:b.id,slot:slot,x:ex(b),y:b.r*S+S+4,hp:HERO[kind].hp||HERO_HP,maxHp:HERO[kind].hp||HERO_HP,cd:0,flash:0,ph:0,moving:false,ang:slot*Math.PI,dir:slot?-1:1,dead:false};
+  if(b.heroLost>0)b.heroLost--;   /* новый герой снимает метку погибшего */
+  G.heroes.push(h);dust(h.x,h.y-8,'#f2c94c',10);return h;
+}
+function hitHero(h,d){
+  if(ADM.god||h.dead)return;
+  d*=(1-(HERO[h.kind].armor||0))*dmgIn();   /* броня паладина */
+  h.hp-=d;h.flash=0.12;popText(h.x,h.y-34,'-'+Math.round(d),'#ff8a7a');
+  if(h.hp<=0){h.dead=true;fxDeath('h',h);{const hb=getB(h.home);if(hb)hb.heroLost=(hb.heroLost|0)+1;}dust(h.x,h.y-10,'#f2c94c',14);toast(HERO[h.kind].name+' пал. Создайте нового в казарме.','bad',2600);}
+}
+function updateHeroes(dt){
+  const night=hideTime(),engage=night||G.demon;   /* патруль: у людей ночью, у демонов днём; врагов герои атакуют в любое время */
+  G.heroes.forEach(h=>{
+    const b=getB(h.home);if(!b){h.dead=true;return;}
+    const def=HERO[h.kind],bx=ex(b),by=bcy(b);
+    if(def.hp&&h.maxHp<def.hp){h.hp+=def.hp-h.maxHp;h.maxHp=def.hp;}   /* старые герои из сохранений тоже получают новое здоровье */
+    h.cd-=dt;h.flash-=dt;h.moving=false;
+    if(h.exp){raidHero(h,dt,def);return;}   /* герой в походе */
+    if(def.heal){healerAI(h,def,bx,by,dt);return;}
+    let best=null,bd=1e9;
+    if(engage)G.mobs.forEach(m=>{
+      if(m.dead||dist(bx,by,m.x,m.y)>LEASH)return;
+      const d=dist(h.x,h.y,m.x,m.y);if(d<bd){bd=d;best=m;}
+    });
+    if(best){
+      if(bd>def.reach){moveTo(h,best.x,best.y,def.sp,dt);h.moving=true;}
+      else if(def.ranged&&bd<def.reach*0.4){moveTo(h,h.x+(h.x-best.x),h.y+(h.y-best.y),def.sp,dt);h.moving=true;}
+      if(bd<=def.reach&&h.cd<=0){
+        h.cd=def.rate;
+        if(def.ranged){
+          fxShot({x1:h.x+7,y1:h.y,h1:24,x2:best.x,y2:best.y,h2:10,life:0.16,col:'#ff7a2a'});
+          dust(best.x,best.y-10,'#ff9a3a',8);
+          G.mobs.forEach(m=>{if(!m.dead&&dist(m.x,m.y,best.x,best.y)<=def.splash)hitMob(m,(m===best?def.dmg:def.dmg*0.6)*dmgOut());});
+        }else{
+          fxShot({x1:h.x+6,y1:h.y,h1:14,x2:best.x,y2:best.y,h2:10,life:0.1,col:'#fff2b0'});
+          hitMob(best,def.dmg*dmgOut());
+        }
+      }
+    }else if(night){
+      h.ang+=dt*0.55*h.dir;
+      moveTo(h,bx+Math.cos(h.ang)*PATROL_R,by+10+Math.sin(h.ang)*PATROL_R*0.8,def.sp*0.7,dt);h.moving=true;
+    }else{
+      moveTo(h,bx+(h.slot?22:-22),by+S/2+8,def.sp*0.6,dt);h.moving=!(Math.abs(h.x-(bx+(h.slot?22:-22)))<1);
+    }
+  });
+  G.heroes=G.heroes.filter(h=>!h.dead);
+}
+/* лекарь: идёт к самому раненому герою и понемногу лечит его; себя не лечит. Полное здоровье всем героям возвращает рассвет */
+function healerAI(h,def,bx,by,dt){
+  let hurt=null,hr=2,near=null,nd=1e9;
+  G.heroes.forEach(o=>{
+    if(o===h||o.dead||o.exp||o.kind==='healer')return;
+    if(dist(bx,by,o.x,o.y)>LEASH+80)return;
+    const r=o.hp/o.maxHp;if(r<0.995&&r<hr){hr=r;hurt=o;}
+    const d=dist(h.x,h.y,o.x,o.y);if(d<nd){nd=d;near=o;}
+  });
+  const tg=hurt||near;
+  if(tg){
+    const d=dist(h.x,h.y,tg.x,tg.y);
+    if(d>(hurt?def.reach*0.6:46)){moveTo(h,tg.x,tg.y,def.sp,dt);h.moving=true;}
+    if(hurt&&d<=def.reach&&h.cd<=0){
+      h.cd=def.rate;hurt.hp=Math.min(hurt.maxHp,hurt.hp+def.heal);
+      fxShot({x1:h.x+7,y1:h.y,h1:26,x2:hurt.x,y2:hurt.y,h2:16,life:0.2,col:'#7cf0a0'});
+      dust(hurt.x,hurt.y-14,'#7cf0a0',5);popText(hurt.x,hurt.y-38,'+'+def.heal,'#7cf0a0');
+    }
+  }else if(hideTime()){
+    h.ang+=dt*0.4*h.dir;
+    moveTo(h,bx+Math.cos(h.ang)*50,by+10+Math.sin(h.ang)*40,def.sp*0.6,dt);h.moving=true;
+  }else{
+    const tx=bx+(h.slot?22:-22);moveTo(h,tx,by+S/2+8,def.sp*0.6,dt);h.moving=Math.abs(h.x-tx)>=1;
+  }
+}
+function makeHero(kind,bb){
+  const b=bb||(G.sel?getB(G.sel):null);if(!b||b.type!=='barracks')return;
+  if(heroCount(b)>=HERO_MAX){toast('В казарме уже 2 героя','warn',1800);return;}
+  const d=HERO[kind];
+  if(d.book&&!(G.books&&G.books[d.book])){AUD.play('deny');toast('Нужна книга «'+BOOKS[d.book].name+'»: её продаёт караван','warn',2400);return;}
+  if(!canAfford(d.cost)){AUD.play('deny');toast('Не хватает: '+missingList(d.cost),'warn',1800);return;}
+  AUD.play('hero');pay(d.cost);addHero(b,kind);
+  toast(kind==='healer'?'Лекарь готов. Будет лечить героев казармы':d.name+' готов. Ночью будет патрулировать','good',2200);refreshUi(true);
+}

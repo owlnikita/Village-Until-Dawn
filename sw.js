@@ -1,4 +1,4 @@
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = `derevnya-shell-${VERSION}`;
 const RUNTIME = `derevnya-runtime-${VERSION}`;
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'favicon.svg', 'favicon.ico', 'favicon-32.png',
