@@ -1,5 +1,6 @@
 /* ---------- рубка деревьев и камней (улучшение «Топор и кирка») ---------- */
-const CHOP={1:{hits:3,res:'wood',get:3,col:'#8a6238',snd:'chop'},3:{hits:4,res:'wood',get:4,col:'#5a4028',snd:'chop'},2:{hits:5,res:'stone',get:3,col:'#a9afb6',snd:'mine'}};
+const CHOP={1:{hits:3,res:'wood',get:3,col:'#8a6238',snd:'chop'},3:{hits:4,res:'wood',get:4,col:'#5a4028',snd:'chop'},2:{hits:5,res:'stone',get:3,col:'#a9afb6',snd:'mine'},
+  4:{hits:2,res:'food',get:3,col:'#5fae5a',snd:'chop'},5:{hits:3,res:'wood',get:3,col:'#a87b4e',snd:'chop'},6:{hits:4,res:'wood',get:5,col:'#5d5546',snd:'chop'}};   /* кактус, пальма, болотное дерево */
 function cutDecor(c,r,silent){
   const rk=rockOf(c,r);decorVer++;
   if(rk){for(let y=rk.r;y<rk.r+rk.h;y++)for(let x=rk.c;x<rk.c+rk.w;x++){decor[y][x]=0;rockAt[y][x]=null;}
@@ -15,7 +16,7 @@ function chop(c,r,p){
   let tc=c,tr=r;
   if(!decor[r][c]){   /* крона дерева торчит над клеткой: касание верхушки бьёт дерево ниже */
     const d2=r+1<ROWS?decor[r+1][c]:0;
-    if((d2===1||d2===3)&&p.y>(r+1)*S-14&&!buildingAt(c,r+1))tr=r+1;else return false;
+    if(d2&&d2!==2&&p.y>(r+1)*S-14&&!buildingAt(c,r+1))tr=r+1;else return false;
   }
   const d=decor[tr][tc];let df=CHOP[d];if(!df)return false;
   const rk=d===2?rockOf(tc,tr):null;if(rk){tc=rk.c;tr=rk.r;df=Object.assign({},df,{hits:rk.hits,get:rk.get});}   /* большой камень добывается целиком */
@@ -32,7 +33,7 @@ function chop(c,r,p){
   if(left>0){hp[key]=left;AUD.play(df.snd);return true;}
   delete hp[key];
   G.res[df.res]+=df.get;
-  popText(wx,wy-18,'+'+df.get+' '+(df.res==='wood'?'дерева':'камня'),df.res==='wood'?'#d9b27a':'#cfd6de');
+  popText(wx,wy-18,'+'+df.get+' '+({wood:'дерева',stone:'камня',food:'еды'})[df.res],({wood:'#d9b27a',stone:'#cfd6de',food:'#9be04a'})[df.res]);
   dust(wx,wy,df.col,12);
   cutDecor(tc,tr);AUD.play('felled');refreshUi(true);
   return true;

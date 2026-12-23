@@ -19,7 +19,7 @@ function ambLevels(){
     else if(prev!==undefined&&G.season==='autumn'&&running)AUD.play('autumn');
   }
   if(!running||!G||G.paused||G.over){AUD.ambient({});return;}
-  const tf=taigaFrac(),storm=(G.event&&G.event.id==='storm')?1:0;   /* звук идёт от доли экрана в тайге, без скачков при движении карты */
-  const rain=clamp(G.rain*(1-tf)*(1+0.3*storm),0,1),snow=clamp(Math.max(G.snow,0.8*tf),0,1),na=clamp(nightAlpha(G.t)/.6,0,1),dry=(1-Math.min(1,rain*2))*(1-Math.min(1,snow*1.5)),au=G.sv.autumn||0;
-  AUD.ambient({rain:rain,blizzard:snow,wind:(0.5+0.5*storm+.3*au)*(1-snow),birds:dry*(1-na)*(G.demon?.25:1)*(1-.55*au),crickets:dry*na*(1-.6*au)});
+  const tf=taigaFrac(),df=desertFrac(),storm=(G.event&&G.event.id==='storm')?1:0;   /* звук идёт от доли экрана в тайге, без скачков при движении карты */
+  const rain=clamp(G.rain*(1-tf)*(1-df)*(1+0.3*storm),0,1),snow=clamp(Math.max(G.snow*(1-df),0.8*tf),0,1),na=clamp(nightAlpha(G.t)/.6,0,1),dry=(1-Math.min(1,rain*2))*(1-Math.min(1,snow*1.5)),au=G.sv.autumn||0;
+  AUD.ambient({rain:rain,blizzard:snow,wind:(0.5+0.5*storm+.3*au+.5*df)*(1-snow),birds:dry*(1-na)*(G.demon?.25:1)*(1-.55*au),crickets:dry*na*(1-.6*au)});
 }

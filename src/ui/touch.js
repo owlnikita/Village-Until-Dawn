@@ -46,6 +46,7 @@ function tap(cx,cy){
   const cv=G.caravan;if(cv&&pickUnit([cv],cx,cy,46,.5,()=>true)&&tapCaravan({x:cv.x,y:cv.y}))return;
   if(G.lily&&pickUnit([G.lily],cx,cy,34,.3,()=>true)&&pickLily({x:G.lily.x,y:G.lily.y-10}))return;
   const cp=pickUnit(G.camps,cx,cy,Math.max(36,44*cam.z),.4,o=>!o.dead);if(cp&&tapCamp({x:cp.x,y:cp.y-14}))return;
+  if(G.msel){const q=pickCell(cx,cy);mselTap(buildingAt(q.c,q.r));return;}
   const p=pickCell(cx,cy),c=p.c,r=p.r;if(c<0||c>=COLS||r<0||r>=ROWS){if(G.sel||G.selCamp)cancelSel();return;}
   const ib=buildingAt(c,r);if(ib&&ib.iced&&ib.stun>0){breakIce(ib);return;}
   if(chop(c,r,p))return;

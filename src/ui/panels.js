@@ -1,5 +1,10 @@
 let lastIn='';
 function setHtml(el,html){if(el._h!==html){el._h=html;el.innerHTML=html;}}
+function biomeNote(b){
+  const k=biomeAt(b.c,b.r);if(!k)return '';const m=biomeMul(b),n=BIOMES[k].name.toLowerCase();
+  if(k===1&&b.type==='farm')return oasis[b.r][b.c]?' · '+n+', у воды: полный урожай и зимой':' · '+n+': урожай 55%, зато и зимой';
+  return m!==1?' · '+n+': '+(m>1?'+':'−')+Math.round(Math.abs(m-1)*100)+'%':'';
+}
 function refreshUi(force){
   const from=$('insp').offsetHeight;
   refreshUiCore(force);
@@ -20,11 +25,13 @@ function refreshUiCore(force){
   {const sc=G.selCamp?getCamp(G.selCamp):null;if(G.selCamp&&!sc)G.selCamp=0;
     const ic=$('inCamp');if(ic.hidden!==!sc)ic.hidden=!sc;
     if(sc){$('inDef').hidden=true;$('inSel').hidden=true;campPanelRefresh(sc);return;}}
-  const inDef=$('inDef'),inSel=$('inSel');
+  const inDef=$('inDef'),inSel=$('inSel'),im=$('inMul');
+  if(G.msel&&(G.mode||G.over||!G.buildings.some(b=>b.type===G.msel.type)))G.msel=null;
+  im.hidden=!G.msel;if(G.msel){inDef.hidden=true;inSel.hidden=true;mselRefresh();return;}
   if(!sb){
     inSel.hidden=true;inDef.hidden=false;
     let html;
-    if(G.mode){const d=TYPES[G.mode];html='<b>Строим: '+d.name+'.</b> '+d.desc+'. Коснитесь свободной клетки. Та же кнопка ещё раз отменяет выбор.';}
+    if(G.mode){const d=TYPES[G.mode];html='<b>Строим: '+d.name+'.</b> '+d.desc+'. '+(hasDesert&&BIOME_TIP[G.mode]?BIOME_TIP[G.mode]+' ':'')+'Коснитесь свободной клетки. Та же кнопка ещё раз отменяет выбор.';}
     else if(G.phase==='day'||G.phase==='dawn')html='<b>День.</b> Выберите постройку внизу, затем клетку на поле. Коснитесь здания, чтобы улучшить или починить его.';
     else html='<b>Ночь.</b> Бейте монстров касанием по ним. Жители прячутся в домах, лучник стоит в башне.';
     setHtml(inDef,html);
@@ -40,8 +47,8 @@ function refreshUiCore(force){
   let info='';
   if(d.prod){
     const k=Object.keys(d.prod)[0],w=countWorkers(sb),m=1+0.6*(sb.lvl-1);
-    info='Рабочие '+w+'/'+d.slots+' · '+RES_NOM[k]+' +'+(d.prod[k]*m*w*curMod(k+'Prod',sb)*coldMul(sb)).toFixed(2)+'/с'+(coldMul(sb)<0.99?' · холодно, нужен очаг рядом':'')+(sb.type==='fisher'?' · зимой тепло не нужно':'');
-    if(sb.type==='farm'&&farmFactor()<0.99)info=farmFactor()<0.05?'Зимой ферма не работает: еду даёт только рыбалка. Работники ушли на другие места.':'Зима: ферма работает на '+Math.round(farmFactor()*100)+'%.';
+    info='Рабочие '+w+'/'+d.slots+' · '+RES_NOM[k]+' +'+(d.prod[k]*m*w*curMod(k+'Prod',sb)*coldMul(sb)*(sb.type==='farm'?farmFactor(sb):1)).toFixed(2)+'/с'+(coldMul(sb)<0.99?' · холодно, нужен очаг рядом':'')+(sb.type==='fisher'?' · зимой тепло не нужно':'')+biomeNote(sb);
+    if(sb.type==='farm'&&farmFactor(sb)<0.99&&biomeAt(sb.c,sb.r)!==1)info=farmFactor()<0.05?'Зимой ферма не работает: еду даёт только рыбалка. Работники ушли на другие места.':'Зима: ферма работает на '+Math.round(farmFactor()*100)+'%.';
   }else if(sb.type==='house')info='Места для жителей: '+shelterCap(sb);
   else if(isTw(sb)){
     const a=G.villagers.some(v=>v.job===sb.id&&v.state==='tower');
@@ -153,16 +160,69 @@ function updateHeroActs(sb){
   const full=heroCount(sb)>=heroCap(sb);
   box.querySelectorAll('[data-h]').forEach(b=>{const d=HERO[b.dataset.h];b.hidden=(d.home||'barracks')!==sb.type||!hasBook(d.book);b.disabled=full||!canAfford(d.cost);setHtml(b.lastElementChild,full?'мест нет':costHtml(d.cost));});
 }
+function lvlUp(b){b.lvl++;b.maxHp=calcMaxHp(b);b.hp=b.maxHp;dust(ex(b),bcy(b),'#f2c94c',8);popText(ex(b),b.r*S,'ур. '+b.lvl,'#f2c94c');}
 function upgradeB(b){
   if(!b||b.lvl>=3||noUp(b))return;
   const c=upCost(b);
   if(!canAfford(c)){AUD.play('deny');toast('Не хватает: '+missingList(c),'warn',1800);return;}
-  pay(c);b.lvl++;b.maxHp=calcMaxHp(b);b.hp=b.maxHp;
-  dust(ex(b),bcy(b),'#f2c94c',10);
-  AUD.play('upgrade');popText(ex(b),b.r*S,'ур. '+b.lvl,'#f2c94c');
+  pay(c);lvlUp(b);AUD.play('upgrade');
   refreshUi(true);
 }
-$('aUp').addEventListener('click',()=>upgradeB(G.sel?getB(G.sel):null));
+/* ---------- режим улучшения: выбираем сразу несколько построек ----------
+   «Улучшить» в карточке открывает его, если таких построек больше одной. G.msel: {type, from, ids}. */
+const mselCan=b=>b.lvl<3&&!noUp(b);
+function mselOpen(b){
+  if(!b||noUp(b))return;
+  if(G.buildings.filter(o=>o.type===b.type&&mselCan(o)).length<2){upgradeB(b);return;}
+  G.msel={type:b.type,from:b.id,ids:{[b.id]:1}};AUD.play('mode');refreshUi(true);
+}
+function mselClose(){if(!G.msel)return;const f=getB(G.msel.from);G.msel=null;G.sel=f?f.id:null;}
+function mselList(){return G.buildings.filter(b=>G.msel.ids[b.id]);}
+/* весь забор: секции, что касаются друг друга (и по диагонали), в том числе через башню */
+function fenceOf(b){
+  const at=new Map(),seen=new Set([b.id]),q=[b],out=[];
+  G.buildings.forEach(o=>{if(o.type==='wall'||isTw(o))at.set(o.c+','+o.r,o);});
+  while(q.length){const o=q.pop();if(o.type==='wall')out.push(o);for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){const n=at.get((o.c+x)+','+(o.r+y));if(n&&!seen.has(n.id)){seen.add(n.id);q.push(n);}}}
+  return out;
+}
+function mselSet(l){const o={};l.forEach(b=>{o[b.id]=1;});G.msel.ids=o;AUD.play('select');refreshUi(true);}
+function mselTap(b){
+  if(!b){return;}
+  if(noUp(b)){AUD.play('deny');toast(TYPES[b.type].name+' не улучшается','warn',1500);return;}
+  if(G.msel.ids[b.id])delete G.msel.ids[b.id];else if(b.lvl>=3&&b.hp>=b.maxHp){AUD.play('deny');toast('Уже максимальный уровень','warn',1500);return;}else G.msel.ids[b.id]=1;
+  AUD.play('select');refreshUi(true);
+}
+/* сколько построек из списка хватает оплатить: сначала самые низкие уровни. f — цена одной постройки */
+function mselPlan(l,f){
+  const need={},pay_={},go=[],left=Object.assign({},G.res);
+  l.forEach(b=>{const c=f(b),k=Object.keys(c);k.forEach(r=>{need[r]=(need[r]||0)+c[r];});if(ADM.free||k.every(r=>left[r]>=c[r])){k.forEach(r=>{left[r]-=c[r];pay_[r]=(pay_[r]||0)+c[r];});go.push(b);}});
+  return {n:l.length,go:go,cost:go.length?pay_:need};
+}
+function mselUps(){return mselPlan(mselList().filter(mselCan).sort((a,b)=>a.lvl-b.lvl),upCost);}
+function mselReps(){return mselPlan(mselList().filter(b=>repairCost(b)).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp),repairCost);}
+function mselRefresh(){
+  const l=mselList(),w=G.msel.type==='wall',u=mselUps(),r=mselReps(),lv=[1,2,3].map(k=>l.filter(b=>b.lvl===k).length);
+  $('uCnt').textContent='выбрано '+l.length;
+  $('uInfo').textContent=!l.length?'Касайтесь построек на карте или выберите все сразу.':(u.n?lv.map((n,i)=>n?n+' × ур. '+(i+1):'').filter(Boolean).join(' · ')+'. Каждая поднимется на один уровень.':'Всё выбранное уже максимального уровня.')+(u.n&&u.go.length&&u.go.length<u.n?' Ресурсов хватит на '+u.go.length+' из '+u.n+'.':'');
+  const f=getB(G.msel.from),ff=w&&f&&f.type==='wall';$('uFence').hidden=!ff;if(ff)$('uFenceN').textContent=fenceOf(f).length+' секц.';
+  const all=G.buildings.filter(b=>b.type===G.msel.type);$('uAllT').textContent='Все «'+TYPES[G.msel.type].name+'»';$('uAllN').textContent=all.length+' шт.';
+  const lab=(p,a)=>a+(p.go.length&&p.go.length<p.n?' '+p.go.length+' из '+p.n:p.n>1?' '+p.n:'');
+  $('uGo').disabled=!u.go.length;$('uGoT').textContent=lab(u,'Улучшить');setHtml($('uGoC'),u.n?costHtml(u.cost):'');
+  $('uRep').hidden=!r.n;$('uRep').disabled=!r.go.length;$('uRepT').textContent=lab(r,'Починить');setHtml($('uRepC'),r.n?costHtml(r.cost):'');
+  document.querySelectorAll('#inMul .c').forEach(c=>c.classList.toggle('no',!ADM.free&&G.res[c.dataset.r]<Number(c.dataset.n)));
+}
+$('uFence').addEventListener('click',()=>{const f=getB(G.msel.from);if(f)mselSet(fenceOf(f));});
+$('uAll').addEventListener('click',()=>mselSet(G.buildings.filter(b=>b.type===G.msel.type)));
+$('uNone').addEventListener('click',()=>mselSet([]));
+$('uX').addEventListener('click',()=>{mselClose();refreshUi(true);});
+$('uGo').addEventListener('click',()=>{
+  const p=mselUps();if(!p.go.length)return;
+  p.go.forEach(b=>{pay(upCost(b));lvlUp(b);});AUD.play('upgrade');
+  if(p.go.length===p.n)mselClose();else p.go.forEach(b=>{delete G.msel.ids[b.id];});   /* не хватило на всех: остальные остаются выбранными */
+  refreshUi(true);
+});
+$('uRep').addEventListener('click',()=>{const p=mselReps();if(!p.go.length)return;p.go.forEach(b=>{pay(repairCost(b));b.hp=b.maxHp;dust(ex(b),bcy(b),'#7cc35e',5);});AUD.play('repair');refreshUi(true);});
+$('aUp').addEventListener('click',()=>mselOpen(G.sel?getB(G.sel):null));
 function repairB(b){
   if(!b)return;
   const c=repairCost(b);if(!c)return;

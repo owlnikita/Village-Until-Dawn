@@ -77,7 +77,7 @@ function drawVillager(v){
     const k=1-Math.exp(-FDT*5),ox=s.wx,oz=s.wz;s.wx+=(tx-s.wx)*k;s.wz+=(tz-s.wz)*k;x=s.wx;z=s.wz;
     const mv=FDT>0?Math.hypot(x-ox,z-oz)/FDT:0;
     if(mv>.25){turn(s,Math.atan2(x-ox,z-oz),FDT*10);play(s,'hum.walk',1.2);}
-    else if(b.stun>0||(b.type==='farm'&&farmFactor()<.05)){play(s,'hum.idle',1);}
+    else if(b.stun>0||(b.type==='farm'&&farmFactor(b)<.05)){play(s,'hum.idle',1);}
     else{turn(s,q[2]+(b.type==='farm'?Math.sin(NOW*.2+i)*.6:0),FDT*8);const cl=q[3];if(cl==='chop'){const p=(NOW*.8+i*.37+b.id*.21)%1.5;play(s,p<1.05?'hum.chop':'hum.idle',1);if(p>=1.05)s.hit=0;else if(p>.5&&!s.hit){s.hit=1;const cc=b.type==='wood'?[.85,.65,.4]:b.type==='stone'?[.75,.78,.8]:[.55,.40,.26];const fx=x+Math.sin(s.ry)*.22,fz=z+Math.cos(s.ry)*.22;for(let n=0;n<3;n++)part(fx,heightAt(fx,fz)+.12,fz,rnd(-.5,.5),rnd(.5,1.2),rnd(-.5,.5),.4,.045,cc,1,4,false,1);}}else play(s,cl,1);}
   }else{
     s.wx=undefined;
@@ -151,17 +151,18 @@ function drawHero3(h){
   if(h.hp<h.maxHp)bar3(s.x,y+.9,s.z,22,h.hp/h.maxHp,[.48,.85,.40]);
 }
 /* ---------- звери ---------- */
-const FAV={deer:['deer',.92],wolf:['wolf',1.0],pumpkin:['pumpkin',1.1],mimic:['mimic',1.02]};
+const FAV={deer:['deer',.92],wolf:['wolf',1.0],pumpkin:['pumpkin',1.1],mimic:['mimic',1.02],camel:['camel',1],croc:['croc',1.05]};
 function drawAnimal3(a){
   if(a.away)return;const s=vst(a);if(!onView(s.x,s.z,1)||(!ADM.reveal&&inFog(a.x,a.y)))return;po();const d=FAV[a.sp];if(!d)return;
   if(a.sp==='wolf'&&struck({cd:a.cd||a.bcd||0},s))act(s,'wolf.attack',.4);
-  const still=a.sp==='mimic'&&!a.rev&&s.sp<.05,eat=a.sp==='deer'&&s.sp<.06&&((a.id*13+Math.floor(NOW/3))%3);
+  if(a.sp==='croc'&&struck({cd:a.cd||0},s))act(s,'croc.attack',.5);
+  const still=a.sp==='mimic'&&!a.rev&&s.sp<.05,eat=(a.sp==='deer'||a.sp==='camel')&&s.sp<.06&&((a.id*13+Math.floor(NOW/3))%3);
   if(still){put(MODELS.oak,s.x,groundPx(a.x,a.y)-.02,s.z,a.id,1.02,TREE_TINT[a.id%4],po({sw:.05}));return;}
   rigAnim(s,d[0],eat?'eat':'idle');PO.fl=a.flash>0?1:0;PO.sw=a.sp==='mimic'?.02:-2;
-  const k=a.sp==='deer'?(a.id%4===0?.72:.92+(a.id%3)*.04):1;
+  const k=a.sp==='deer'?(a.id%4===0?.72:.92+(a.id%3)*.04):a.sp==='camel'?(a.id%3===0?.72:.98):1;
   put(MODELS['rig_'+d[0]],s.x,groundPx(s.x*S,s.z*S),s.z,s.ry,d[1]*k,a.sp==='mimic'?TREE_TINT[a.id%4]:STEEL,PO);
   if(a.sp==='pumpkin'&&nightAlpha(G.t)>.1)light(s.x,s.z,.8,WARM,.5);
-  if(a.hostile>0&&a.sp==='wolf')ring(s.x,s.z,.22,[1,.3,.25],.5,.04);
+  if(a.hostile>0&&(a.sp==='wolf'||a.sp==='croc'))ring(s.x,s.z,.22,[1,.3,.25],.5,.04);
 }
 function drawCorpse(c){
   const v=c.v,o=c.o,t=c.t;po();let name,s,tt=STEEL,rig='hum';

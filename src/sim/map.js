@@ -4,6 +4,34 @@ let waterCells=[];
 let hillCells=[];   /* только клетки холмов, в порядке рядов: отрисовка не перебирает всё поле */
 let hasTaiga=false,mapVer=0,decorVer=0;   /* по этим номерам рендер узнаёт, что рельеф или растительность изменились */
 for(let r=0;r<ROWS;r++){decor[r]=[];tvar[r]=[];hill[r]=[];taiga[r]=[];ramp[r]=[];rdir[r]=[];rclear[r]=[];waterT[r]=[];for(let c=0;c<COLS;c++){waterT[r][c]=0;ramp[r][c]=false;rdir[r][c]=null;rclear[r][c]=false;decor[r][c]=0;tvar[r][c]=0;hill[r][c]=false;taiga[r][c]=false;}}
+/* биомы новых карт: 0 нет, 1 пустыня, 2 болото. oasis: клетки рядом с водой, там пустынные фермы работают в полную силу */
+const biome=[],oasis=[];for(let r=0;r<ROWS;r++){biome[r]=new Uint8Array(COLS);oasis[r]=new Uint8Array(COLS);}
+let hasDesert=false,biomeSAT=[null,null,null];
+function biomeAt(c,r){return c>=0&&c<COLS&&r>=0&&r<ROWS?biome[r][c]:0;}
+function biomePx(x,y){return biomeAt(Math.floor(x/S),Math.floor(y/S));}
+function mkSAT(test){const a=[new Int32Array(COLS+1)];for(let r=1;r<=ROWS;r++){a[r]=new Int32Array(COLS+1);for(let c=1;c<=COLS;c++)a[r][c]=a[r-1][c]+a[r][c-1]-a[r-1][c-1]+(test(c-1,r-1)?1:0);}return a;}
+/* тайга, пустыня и болото лежат по разные стороны от деревни, между ними луг. Свой генератор: старые карты не меняются */
+function genBiomes(seed,ang){
+  const br=mulberry(seed^0x6b10e5),side=br()<0.5?1:-1,Z=[1,2].map((id,i)=>{const a=ang+side*(i?-1:1)*(2.09+(br()-0.5)*0.35);return {id:id,ca:Math.cos(a),sa:Math.sin(a),t:8.5+br()*2.5,p:br()*6.28,q:br()*6.28};});
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    if(taiga[r][c])continue;const dx=c-BELL.c,dy=r-BELL.r;let bs=0;
+    Z.forEach(z=>{const v=dx*z.ca+dy*z.sa,q=-dx*z.sa+dy*z.ca,k=v+2.2*Math.sin(q*0.4+z.p)+1.2*Math.sin(q*1.05+z.q)-z.t;if(k>bs){bs=k;biome[r][c]=z.id;}});
+    if(biome[r][c]===1)hasDesert=true;
+  }
+}
+/* мелкие пруды: много в болоте, один-два оазиса в пустыне; по ним можно ходить и рядом с ними рыбачить */
+function genPonds(seed){
+  const pr=mulberry(seed^0x90d5),cells={1:[],2:[]};
+  for(let r=2;r<ROWS-2;r++)for(let c=2;c<COLS-2;c++)if(biome[r][c]&&hyp(c-BELL.c,r-BELL.r)>8.5)cells[biome[r][c]].push([c,r]);
+  [[1,Math.min(2,Math.round(cells[1].length/110)),1.7],[2,Math.round(cells[2].length/26),1.35]].forEach(k=>{
+    const done=[];for(let i=0,t=0;i<k[1]&&t<200&&cells[k[0]].length;t++){
+      const q=cells[k[0]][Math.floor(pr()*cells[k[0]].length)],R=k[2]*(0.75+pr()*0.5);
+      if(done.some(o=>hyp(o[0]-q[0],o[1]-q[1])<(k[0]===1?9:4)))continue;
+      for(let r=q[1]-3;r<=q[1]+3;r++)for(let c=q[0]-3;c<=q[0]+3;c++)if(biomeAt(c,r)===k[0]&&!waterT[r][c]&&hyp(c-q[0],(r-q[1])*1.2)<R*(0.8+0.35*pr()))waterT[r][c]=2;
+      done.push(q);i++;
+    }
+  });
+}
 let taigaSAT=null;
 function inTaiga(c,r){return c>=0&&c<COLS&&r>=0&&r<ROWS&&taiga[r][c];}
 function taigaPx(x,y){return inTaiga(Math.floor(x/S),Math.floor(y/S));}
@@ -110,7 +138,7 @@ let FLOWERS=[];
 function genFlowers(seed){
   const fr=mulberry(seed^0x2f6b9a35),K=COLS*ROWS/972;
   FLOWERS=[];
-  const ok=(c,r)=>c>=0&&c<COLS&&r>=0&&r<ROWS&&!waterT[r][c]&&!hill[r][c]&&!taiga[r][c]&&!decor[r][c]&&!ramp[r][c]&&!rclear[r][c]&&!(Math.abs(c-BELL.c)<=2&&Math.abs(r-BELL.r)<=2);
+  const ok=(c,r)=>c>=0&&c<COLS&&r>=0&&r<ROWS&&!waterT[r][c]&&!hill[r][c]&&!taiga[r][c]&&!biome[r][c]&&!decor[r][c]&&!ramp[r][c]&&!rclear[r][c]&&!(Math.abs(c-BELL.c)<=2&&Math.abs(r-BELL.r)<=2);
   const put=(c,r,type)=>{FLOWERS.push({c:c,r:r,x:c*S+4+fr()*(S-8),y:r*S+10+fr()*(S-14),t:type,b:fr(),w:fr(),s:fr()});};
   let tot=0;FL_PATCHES.forEach(o=>{tot+=o.w;});
   const np=Math.round((5+Math.floor(fr()*3))*K),centers=[];
@@ -238,7 +266,10 @@ function genMap(seed,rv){
   }
   /* река: у новых карт (rv=2) течёт от одного края к другому по извилистой кривой переменной ширины; старые сохранения (rv=1) — прежняя вертикальная */
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)waterT[r][c]=0;
-  if(!(rv===2&&genRiver2(seed)))legacyRiver(rng);
+  if(!(rv>=2&&genRiver2(seed)))legacyRiver(rng);
+  hasDesert=false;for(let r=0;r<ROWS;r++){biome[r].fill(0);oasis[r].fill(0);}
+  if(rv>=3){genBiomes(seed,ang);genPonds(seed);   /* rv=3: карты с пустыней и болотом */
+    for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(biome[r][c]===1)for(let y=Math.max(0,r-2);y<=Math.min(ROWS-1,r+2);y++)for(let x=Math.max(0,c-2);x<=Math.min(COLS-1,c+2);x++)if(waterT[y][x])oasis[r][c]=1;}
   waterCells=[];for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(waterT[r][c])waterCells.push([c,r]);
   const nearW=(c,r)=>{for(let y=r-2;y<=r+2;y++)for(let x=c-2;x<=c+2;x++)if(y>=0&&y<ROWS&&x>=0&&x<COLS&&waterT[y][x])return true;return false;};
   for(let i=0,n=Math.round((4+Math.floor(rng()*4))*K);i<n;i++)gv.push({c:rng()*COLS,r:rng()*ROWS,rad:3+rng()*3.5});
@@ -250,7 +281,10 @@ function genMap(seed,rv){
     gv.forEach(o=>{const d=hyp(c-o.c,r-o.r);if(d<o.rad)td+=0.5*(1-d/o.rad);});
     rk.forEach(o=>{const d=hyp(c-o.c,r-o.r);if(d<o.rad)rd+=0.3*(1-d/o.rad);});
     if(taiga[r][c]){td=0.2+0.1*Math.sin(c*0.7+r*0.5);rd*=0.6;}   /* густой ельник */
-    decor[r][c]=(near||waterT[r][c])?0:(v<td?(taiga[r][c]?3:1):(v<td+rd?2:0));
+    const bm=biome[r][c];let tk=taiga[r][c]?3:1;
+    if(bm===1){const oa=oasis[r][c];td=oa?0.3:0.055;rd=0.03+rd*0.9;tk=oa?5:4;}   /* пальмы у воды, кактусы и камни на песке */
+    else if(bm===2){td=0.15+0.1*Math.sin(c*0.8+r*0.55);rd*=0.25;tk=6;}
+    decor[r][c]=(near||waterT[r][c])?0:(v<td?tk:(v<td+rd?2:0));
   }
   const want=Math.round((4+Math.floor(hr()*5))*K);let n=0,tries=0;
   while(n<want&&tries<800){
@@ -268,8 +302,7 @@ function genMap(seed,rv){
   DECOR.length=0;
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(decor[r][c]){const rp=rockAt[r][c];if(rp&&(rp.c!==c||rp.r!==r))continue;const ob={c:c,r:r,d:decor[r][c],v:tvar[r][c],rock:rp,h:rp?rp.h:1};DECOR.push(ob);if(rp)rp.o=ob;}
   genFlowers(seed);
-  taigaSAT=[];for(let r=0;r<=ROWS;r++){taigaSAT[r]=new Int32Array(COLS+1);}
-  for(let r=1;r<=ROWS;r++)for(let c=1;c<=COLS;c++)taigaSAT[r][c]=taigaSAT[r-1][c]+taigaSAT[r][c-1]-taigaSAT[r-1][c-1]+(taiga[r-1][c-1]?1:0);
+  taigaSAT=mkSAT((c,r)=>taiga[r][c]);biomeSAT=[null,mkSAT((c,r)=>biome[r][c]===1),mkSAT((c,r)=>biome[r][c]===2)];
   mapVer++;decorVer++;
 }
 function visR(b){return (1+0.2*upLv('sight'))*((b.type==='bell'?210:(b.type==='lookout'?262:(b.type==='tower'?175:(b.type==='wall'||b.type==='trap'?70:b.type==='ballista'?165:130))))+(isHill(b.c,b.r)?45:0)+(b.type==='tower'?(b.lvl-1)*15:0));}

@@ -123,7 +123,7 @@ function lightning(){
 const HEAT_R=150,BELL_R=95,HEARTH_BURN=0.14,WINTER_HEAT=0.012,FARM_ETERNAL=0.4;
 /* зима: фермы не работают (в вечной зиме работают на 40%, иначе игра не пройти без рыбалки с первого дня),
    всё население топит жильё: WINTER_HEAT дерева в секунду на жителя, очаги жгут HEARTH_BURN; на сложности умножается на heat */
-function farmFactor(){return Math.max(0,1-G.snow*(G.eternal?1-FARM_ETERNAL:1));}
+function farmFactor(b){if(b&&biomeAt(b.c,b.r)===1)return oasis[b.r][b.c]?1:DES_FARM;return Math.max(0,1-G.snow*(G.eternal?1-FARM_ETERNAL:1));}
 function hearthBurn(){return HEARTH_BURN*diffD().heat;}
 function coldMul(b){return (G.snow>0.01&&b.warm===false&&b.type!=='fisher')?1-0.4*G.snow:1;}
 function updateHearths(dt){
@@ -137,7 +137,7 @@ function updateHearths(dt){
   const src=G.buildings.filter(h=>(h.type==='hearth'&&h.lit!==false)||h.type==='bell');
   G.buildings.forEach(b=>{
     const x=ex(b),y=bcy(b);
-    b.warm=b.type==='fisher'||src.some(h=>dist(x,y,ex(h),bcy(h))<=(h.type==='bell'?BELL_R:HEAT_R));
+    b.warm=b.type==='fisher'||biomeAt(b.c,b.r)===1||src.some(h=>dist(x,y,ex(h),bcy(h))<=(h.type==='bell'?BELL_R:HEAT_R));
   });
 }
 function updateEvents(dt){

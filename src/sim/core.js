@@ -110,8 +110,13 @@ const ADM_KEY='derevnya-admin',ADM_DEF={wood:45,stone:20,food:30,coin:0,vill:3,d
 const ADM=Object.assign({},ADM_DEF);
 try{Object.assign(ADM,JSON.parse(localStorage.getItem(ADM_KEY)||'{}'));}catch(e){}
 function admSave(){try{localStorage.setItem(ADM_KEY,JSON.stringify(ADM));}catch(e){}}
+/* что даёт место: добыча в пустыне и болоте (ферму в пустыне считает farmFactor) */
+const BIOMES={1:{name:'Пустыня',mul:{stone:1.3}},2:{name:'Болото',mul:{wood:1.25,fisher:1.25,stone:0.7}}};
+const BIOME_TIP={stone:'В пустыне камня на 30% больше, в болоте на 30% меньше.',wood:'В болоте дерева на 25% больше.',fisher:'В болоте рыбы на 25% больше.',farm:'В пустыне ферма даёт 55%, зато и зимой, а у воды полный урожай круглый год.'};
+const DES_FARM=0.55,SWAMP_SP=0.75;   /* по болоту пешие враги идут на 25% медленнее */
+function biomeMul(b){const q=BIOMES[biomeAt(b.c,b.r)];return (q&&q.mul[b.type])||1;}
 function curMod(k,b){ /* дождь: еда ×1.05; множители врагов из админ-панели */
-  let v=G.mods[k];
+  let v=G.mods[k];if(b)v*=biomeMul(b);
   if(k==='foodProd'&&!(b&&inTaiga(b.c,b.r)))v*=1+(b&&b.type==='fisher'?(1.4/1.3-1):0.05)*G.rain;   /* рыбакам дождь даёт 1,3 → 1,4 от фермы */else if(k==='mobHp')v*=ADM.hp;else if(k==='mobDmg')v*=ADM.dmg;else if(k==='mobSpeed')v*=ADM.spd;
   return v;
 }
@@ -148,7 +153,7 @@ function towerRange(b){return rangeAt(b.type,b.c,b.r,b.lvl);}
 /* высота полёта существа (0 — ходит по земле) и может ли a достать до b */
 function flyH(o){const d=o.def||HERO[o.kind];return (d&&d.air)||0;}
 function canHit(d,o){return !flyH(o)||!!(d.range||d.ranged||d.air);}
-function mobSp(m){return m.def.sp*curMod('mobSpeed')*(m.slow>0?0.55:1);}
+function mobSp(m){return m.def.sp*curMod('mobSpeed')*(m.slow>0?0.55:1)*(!m.def.air&&biomePx(m.x,m.y)===2?SWAMP_SP:1);}
 /* ветер и метель: g — сила порыва 0..1 (плавно), w — итоговый ветер 0.12..1; порывы идут циклами, «Мороз» держит метель сильнее */
 const WIND={g:0,tg:0,cd:rnd(8,18),w:0.12};
 function updateWind(dt){
@@ -265,9 +270,11 @@ function updateBirds(dt){
 }
 /* 0: на экране нет тайги, 1: часть, 2: весь экран в тайге */
 /* доля экрана, занятая тайгой (0..1): для плавного звука ветра */
-function taigaFrac(){
-  if(!hasTaiga||!taigaSAT)return 0;
+function taigaFrac(){return hasTaiga?satFrac(taigaSAT):0;}
+function desertFrac(){return hasDesert?satFrac(biomeSAT[1]):0;}
+function satFrac(t){
+  if(!t)return 0;
   const R=viewR(),c0=clamp(Math.floor(R.x0/S),0,COLS-1),c1=clamp(Math.floor(R.x1/S),0,COLS-1),r0=clamp(Math.floor(R.y0/S),0,ROWS-1),r1=clamp(Math.floor(R.y1/S),0,ROWS-1);
-  const n=taigaSAT[r1+1][c1+1]-taigaSAT[r0][c1+1]-taigaSAT[r1+1][c0]+taigaSAT[r0][c0];
+  const n=t[r1+1][c1+1]-t[r0][c1+1]-t[r1+1][c0]+t[r0][c0];
   return n/((c1-c0+1)*(r1-r0+1));
 }

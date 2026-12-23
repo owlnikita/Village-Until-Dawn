@@ -3,7 +3,7 @@
    1) описать его в FAUNA: поведение (behavior: 'herd' для травоядных стад, 'pack' для хищных стай), где живёт (habitat: биом → число групп),
       когда бывает (seasons: сезон → доля групп, присутствующих в этот сезон), размер группы, скорость, зрение, кого боится (fear) и на кого охотится (prey);
    2) нарисовать его в FAUNA_DRAW.
-   Группы появляются при создании мира по сидy карты (биомы: 'forest' лес, 'taiga' тайга), настрой хищников задаётся тоже при создании мира и не меняется.
+   Группы появляются при создании мира по сидy карты (биомы: 'forest' лес, 'taiga' тайга, 'desert' пустыня, 'swamp' болото), настрой хищников задаётся тоже при создании мира и не меняется.
    Новое поведение: добавить функцию в FAUNA_BEH и указать её имя в behavior. */
 const FAUNA={
   deer:{name:'Олень',behavior:'herd',
@@ -15,6 +15,11 @@ const FAUNA={
     seasons:{summer:0.85,autumn:0.92,winter:1},
     size:[2,4],hp:26,walk:16,run:44,sight:150,prey:['deer'],bite:4,biteCd:1.1,hungerTime:400,huntAt:0.5,
     tempers:{peaceful:3,neutral:4,aggressive:3},minBell:10,maxBell:17,anchor:5,roam:5,regenDays:3},
+  /* верблюды бродят по пустыне, никого не трогают; крокодил живёт в болоте и кусает тех, кто подошёл */
+  camel:{name:'Верблюд',behavior:'herd',habitat:{desert:{groups:[2,3]}},seasons:{summer:1,autumn:1,winter:1},
+    size:[2,3],hp:20,walk:11,run:38,sight:110,fear:['wolf'],humanFear:45,minBell:9,maxBell:26,roam:4,regenDays:3},
+  croc:{name:'Крокодил',behavior:'pack',habitat:{swamp:{groups:[2,3]}},seasons:{summer:1,autumn:1,winter:0},
+    size:[1,2],hp:42,walk:9,run:30,sight:85,prey:[],bite:6,biteCd:1.4,hungerTime:400,huntAt:2,tempers:{neutral:3,aggressive:2},minBell:10,maxBell:26,roam:3,regenDays:4},
   /* живая тыква: бродит по лесам днём (ночью прячется), только осенью. Тап по ней = тык: 3 тыка и она лопается, давая 1 еды.
      Никого не боится и никого не трогает. renew: группа не вымирает, а каждый рассвет восстанавливается. */
   pumpkin:{name:'Тыква',behavior:'gourd',
@@ -33,7 +38,8 @@ const FAUNA={
 };
 /* лес: клетка с густыми деревьями; 1 лес, 2 тайга. Считается при создании карты */
 const forestB=[];
-const BIOME_NAME={1:'forest',2:'taiga'};
+const BIOME_ID={forest:1,taiga:2,desert:3,swamp:4};
+function faBiome(c,r){return biome[r][c]?2+biome[r][c]:forestB[r][c];}
 function computeForest(){
   for(let r=0;r<ROWS;r++){forestB[r]=[];for(let c=0;c<COLS;c++){
     let n=0;
@@ -100,7 +106,7 @@ function faCellOK(x,y){
 function faSpawnSpecies(F,sp,rng,cells){
   const def=FAUNA[sp];
   Object.keys(def.habitat).forEach(bn=>{
-    const bid=bn==='forest'?1:(bn==='taiga'?2:0),pool=cells[bid];if(!pool||!pool.length)return;
+    const bid=BIOME_ID[bn]||0,pool=cells[bid];if(!pool||!pool.length)return;
     const gr=def.habitat[bn].groups,n=gr[0]+Math.floor(rng()*(gr[1]-gr[0]+1));
     for(let k=0;k<n;k++){
       let spot=null;
@@ -123,8 +129,8 @@ function faSpawnSpecies(F,sp,rng,cells){
   });
 }
 function faCells(){
-  const cells={1:[],2:[]};
-  for(let r=2;r<ROWS-2;r++)for(let c=2;c<COLS-2;c++)if(forestB[r][c])cells[forestB[r][c]].push([c,r]);
+  const cells={1:[],2:[],3:[],4:[]};
+  for(let r=2;r<ROWS-2;r++)for(let c=2;c<COLS-2;c++){const q=faBiome(c,r);if(q&&!waterT[r][c]&&!hill[r][c])cells[q].push([c,r]);}
   return cells;
 }
 function spawnFauna(){
@@ -169,7 +175,7 @@ function faWander(g){
     const ang=Math.random()*6.283,rad=Math.sqrt(Math.random())*g.R,x=g.x+Math.cos(ang)*rad,y=g.y+Math.sin(ang)*rad;
     if(!faCellOK(x,y))continue;
     const c=tcol(x),r=trow(y);
-    if(i<7&&!forestB[r][c])continue;
+    if(i<7&&(BIOME_ID[g.biome]>2?faBiome(c,r)!==BIOME_ID[g.biome]:!forestB[r][c]))continue;
     g.tx=x;g.ty=y;return;
   }
   g.tx=g.x;g.ty=g.y;

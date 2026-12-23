@@ -59,13 +59,13 @@ function toShelter(v){
   const b=pickShelter(v);
   v.shelter=b?b.id:0;
 }
-function jobSlots(b){return (b.type==='farm'&&farmFactor()<0.05)?0:TYPES[b.type].slots;}   /* зимой у ферм нет мест */
+function jobSlots(b){return (b.type==='farm'&&farmFactor(b)<0.05)?0:TYPES[b.type].slots;}   /* зимой у ферм нет мест */
 function assignJobs(){
   if(hideTime())return;
   /* зима: работники ферм освобождаются; когда фермы снова работают, возвращаются на свою ферму */
   const farmOpen=farmFactor()>=0.05;
   G.villagers.forEach(v=>{
-    if(!farmOpen){const jb=v.job?getB(v.job):null;if(jb&&jb.type==='farm'){v.winterFrom=jb.id;v.job=0;v.prevJob=0;v.state='idle';v.wait=0;}}
+    if(!farmOpen){const jb=v.job?getB(v.job):null;if(jb&&jb.type==='farm'&&farmFactor(jb)<0.05){v.winterFrom=jb.id;v.job=0;v.prevJob=0;v.state='idle';v.wait=0;}}
     else if(v.winterFrom){const fb=getB(v.winterFrom);v.winterFrom=0;if(fb&&v.state!=='tower'&&G.villagers.filter(w=>w.job===fb.id).length<TYPES.farm.slots){v.job=fb.id;v.prevJob=fb.id;v.state='walk';}}
   });
   const idle=G.villagers.filter(v=>v.state==='idle'&&!v.job);
@@ -340,7 +340,7 @@ function updateVillagers(dt){
         const def=TYPES[b.type];
         if(def.prod&&!(b.stun>0)){
           const m=1+0.6*(b.lvl-1),f=(G.demon||G.res.food>0)?1:0.5;
-          Object.keys(def.prod).forEach(k=>{G.res[k]+=def.prod[k]*m*f*dt*curMod(k+'Prod',b)*coldMul(b)*(b.type==='farm'?farmFactor():1);});
+          Object.keys(def.prod).forEach(k=>{G.res[k]+=def.prod[k]*m*f*dt*curMod(k+'Prod',b)*coldMul(b)*(b.type==='farm'?farmFactor(b):1);});
         }
       }
     }else if(v.state==='flee'){

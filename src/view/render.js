@@ -86,7 +86,7 @@ function spinPart(m,b,dx,y,dz,ry,s,t){
   const f=m===MODELS.mill_part?NOW*(.5+WIND.w*2.2):NOW*.9;SPINS.push({m:m,x:b._x+dx,y:b._y+y,z:b._z+dz,ry:ry,s:s,t:t,a:f,ax:m===MODELS.mill_part?2:0});
 }
 const SPINS=[];
-function farmGrow(b){const f=farmFactor();if(f<.05)return 0;const p=(G.tt*.012+b.id*.37)%1;return clamp(.25+p*.95,0,1)*Math.min(1,f+.2);}
+function farmGrow(b){const f=farmFactor(b);if(f<.05)return 0;const p=(G.tt*.012+b.id*.37)%1;return clamp(.25+p*.95,0,1)*Math.min(1,f+.2);}
 let SCENE_FRESH=true;
 
 /* ====================== КАДР ====================== */
@@ -124,7 +124,7 @@ function skyState(){
   const t=G.t,na=clamp(nightAlpha(t)/.6,0,1),day=clamp(t/DUSK,0,1),az=(day-.5)*1.9;
   const dd=v3norm([-Math.sin(az)*.85,.92,.52]),md=v3norm([.42,.85,.42]);
   const s=v3norm(mix3(dd,md,na*na*(3-2*na)));SUN.d=s;
-  const low=clamp(Math.abs(day-.5)*2.6-.75,0,1)*(1-na),rn=G.rain*(1-taigaFrac()),wi=G.sv.winter||0,au=G.sv.autumn||0;
+  const low=clamp(Math.abs(day-.5)*2.6-.75,0,1)*(1-na),rn=G.rain*(1-taigaFrac())*(1-desertFrac()),wi=G.sv.winter||0,au=G.sv.autumn||0;
   let sc=mix3([1.0,.94,.80],[1.0,.66,.36],low*.85);sc=mix3(sc,[.92,.95,1.0],wi*.55);sc=mix3(sc,[1.0,.86,.62],au*.35);sc=mix3(sc,[.42,.56,1.0],na);
   let ss=(1.18-.2*low-.12*wi)*(1-na)+.34*na;ss*=1-.62*rn;ss*=1-.35*stormK;
   let sk=mix3([.44,.55,.70],[.52,.42,.46],low*.7);sk=mix3(sk,[.50,.60,.76],wi*.5);sk=mix3(sk,[.095,.13,.29],na);sk=mix3(sk,mix3([.36,.42,.50],[.08,.11,.22],na),rn*.7);
@@ -169,7 +169,8 @@ function collect(){
   /* вихрь: столб кружащихся листьев */
   if(whirl.k>.01){const x=whirl.x*U,z=whirl.y*U,R=whirl.R*U,h=heightAt(x,z);for(let i=0;i<130;i++){const u=(i*.618+NOW*.32)%1,a=NOW*(5-u*2)+i*2.4,r=R*(.18+.75*u);wpart(x+Math.cos(a)*r,h+u*2.4,z+Math.sin(a)*r,.09,hexc(WL_COL[i%5]),.95*whirl.k*(1-u*u));}ring(x,z,R*.9,[.85,.65,.35],.3*whirl.k,.1);}
   /* выделение и сетка стройки */
-  const sb=G.sel?getB(G.sel):null;
+  if(G.msel)mselScene();
+  const sb=G.sel&&!G.msel?getB(G.sel):null;
   if(sb){const n=bs(sb),k=.75+.25*Math.sin(NOW*5);rectRing(sb.c+.02,sb.r+.02,sb.c+n-.02,sb.r+n-.02,.07,[1,.80,.36],k);
     if(TYPES[sb.type].range)ring(sb._x,sb._z,towerRange(sb)*U,sb.type==='frost'?[.55,.85,1]:[1,.92,.62],.7,.05);if(sb.type==='lookout')ring(sb._x,sb._z,LOOK_R*U,[.7,1,.6],.6,.05);if(sb.type==='barracks'||sb.type==='roost')ring(sb._x,sb._z,PATROL_R*(sb.type==='roost'?1.25:1)*U,[.5,.72,1],.7,.05);if(sb.type==='hearth')ring(sb._x,sb._z,HEAT_R*U,[1,.62,.3],.7,.05);}
   if(G.mode)placeGrid();
@@ -182,6 +183,13 @@ function collect(){
 }
 const WPT=[];
 function wpart(x,y,z,s,c,a,add){WPT.push(x,y,z,s,c[0],c[1],c[2],a,add?1:0);}
+/* режим улучшения: рамки на выбранном и доступном, номер уровня над каждым */
+function mselScene(){
+  const mt=G.msel.type;
+  G.buildings.forEach(b=>{const on=!!G.msel.ids[b.id];if(!on&&(b.type!==mt||b.lvl>=3)||noUp(b))return;const n=bs(b),x=b.c+n/2,z=b.r+n/2;if(!onView(x,z,1))return;
+    if(on){cellQuad(b.c,b.r,n,.03,[1,.80,.30],.30);rectRing(b.c+.02,b.r+.02,b.c+n-.02,b.r+n-.02,.07,[1,.84,.35],.95);}else rectRing(b.c+.08,b.r+.08,b.c+n-.08,b.r+n-.08,.04,[1,1,1],.45);
+    if(cam.z>.55)LABELQ.push([x,heightAt(x,z)+PICK_H[b.type]+.22,z,String(b.lvl),on?[1,.86,.4]:[.85,.9,.95],on?16:13,on?1:.75]);});
+}
 /* где можно строить: свободные клетки рядом с деревней и в кадре */
 function placeGrid(){
   const k=G.mode,n=TYPES[k].size||1,c0=Math.max(0,Math.floor(CV.x0)),c1=Math.min(COLS-1,Math.ceil(CV.x1)),r0=Math.max(0,Math.floor(CV.z0)),r1=Math.min(ROWS-1,Math.ceil(CV.z1));
@@ -312,6 +320,7 @@ function drawWeather(){
   gl.uniform4f(u.uBox,CV.tx,CV.tz,sz,HH);const q=Q.lvl<1?.5:1;
   if(G.rain>.01){gl.uniform4f(u.uKind,0,G.rain,0,0);gl.drawArrays(gl.LINES,0,Math.round(1500*q)*2);}
   if(G.snow>.01||taigaFrac()>0){gl.uniform4f(u.uKind,1,Math.max(G.snow,.7),G.snow,0);gl.drawArrays(gl.POINTS,0,Math.round(1500*q));}
+  if(desertFrac()>0){gl.uniform4f(u.uKind,3,.35+.65*WIND.g,0,0);gl.drawArrays(gl.POINTS,0,Math.round(700*q));}
   const a=G.sv.autumn||0;if(a>.01){gl.uniform4f(u.uKind,2,a,0,0);gl.drawArrays(gl.POINTS,0,Math.round(190*q));}
 }
 const LBUF=[];
