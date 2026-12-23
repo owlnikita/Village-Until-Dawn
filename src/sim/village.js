@@ -128,14 +128,14 @@ function removeB(b,destroyed){
 function destroyB(b){
   const wasBell=b.type==='bell';
   if(G.ai&&!wasBell&&b.type!=='wall')G.ai.lostB++;
-  removeB(b,true);
+  sfxAt('collapse',ex(b),bcy(b));removeB(b,true);
   if(wasBell){gameOver();return;}
   toast('Разрушено: '+TYPES[b.type].name,'bad',2200);
 }
 function hitBuilding(b,d){
   if(ADM.god)return;
   d*=(1-0.05*upLv('armor'))*dmgIn();
-  b.hp-=d;b.flash=0.12;
+  b.hp-=d;b.flash=0.12;sfxAt('bhit',ex(b),bcy(b));
   popText(ex(b),b.r*S,'-'+Math.round(d),'#ff8a7a');
   if(b.hp<=0)destroyB(b);
 }
@@ -185,7 +185,7 @@ function pickBase(){
 function explode(m){
   const R=m.def.rad,d=m.def.dmg*m.dm*diffD().boom;
   G.booms.push({x:m.x,y:m.y-6,r:R,life:0.35});
-  dust(m.x,m.y-8,'#8be04e',18);
+  dust(m.x,m.y-8,'#8be04e',18);sfxAt('boom',m.x,m.y);
   G.buildings.slice().forEach(b=>{if(rectDist(b,m.x,m.y)<=R)hitBuilding(b,d);});
   G.villagers.slice().forEach(v=>{if(v.state!=='hide'&&v.state!=='tower'&&dist(v.x,v.y-6,m.x,m.y)<=R)hitVillager(v,d*0.6);});
   G.heroes.forEach(h=>{if(dist(h.x,h.y-6,m.x,m.y)<=R)hitHero(h,d*0.6);});
@@ -193,7 +193,7 @@ function explode(m){
 }
 function killMob(m,reward,boom){
   if(m.dead)return;
-  m.dead=true;fxDeath('m',m);
+  m.dead=true;fxDeath('m',m);sfxAt('mobdie',m.x,m.y);
   if(m.guard){const gc=getCamp(m.camp);if(gc){const gi=gc.g.indexOf(m.ge);if(gi>=0)gc.g.splice(gi,1);}}
   if(m.att){const o=getB(m.att);if(o&&!G.mobs.some(x=>x!==m&&!x.dead&&x.att===m.att))o.stun=0;}
   dust(m.x,m.y-10,m.type==='shade'?'#3d3160':'#7a6b58',10);
@@ -202,7 +202,7 @@ function killMob(m,reward,boom){
 }
 function hitMob(m,d){
   if(m.dead)return;
-  m.hp-=d;m.flash=0.1;
+  m.hp-=d;m.flash=0.1;if(m.hp>0)sfxAt('hit',m.x,m.y);
   popText(m.x+rnd(-4,4),m.y-26,String(Math.round(d)),'#ffffff');
   if(m.hp<=0)killMob(m,true);
 }

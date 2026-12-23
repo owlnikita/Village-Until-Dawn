@@ -8,6 +8,8 @@
 - `src/view` — рендер на чистом WebGL 2: инстансинг, тени, свет ночью, снег, туман неизведанного
 - `src/ui`, `src/index.html`, `src/style.css` — интерфейс и управление пальцем
 - `tools/build-assets.mjs` — собирает модели в `assets/models.bin`; `tools/procedural.mjs` — модели, сделанные кодом
+- `tools/sound/music.py` — ноты и сведение музыки, `tools/sound/sfx.py` — эффекты и фон природы (Python, numpy, scipy, ffmpeg)
+- `assets/sfx/` — эффекты, встраиваются в `index.html`; `audio/` — музыка и фон, лежат рядом с `index.html` и подгружаются по ходу игры
 - `index.html` в корне — готовая сборка, руками её не правят
 
 ```
@@ -19,4 +21,4 @@ npm run assets -- <папка с паками KayKit>   # только если 
 
 ## Модели и шрифты
 
-Здания, персонажи и часть реквизита: [KayKit](https://kaylousberg.com) (Kay Lousberg), лицензия CC0. Звери, часть монстров, растения и мелочи созданы кодом. Шрифты Philosopher и Manrope: SIL Open Font License.
+Здания, персонажи и часть реквизита: [KayKit](https://kaylousberg.com) (Kay Lousberg), лицензия CC0. Музыка написана для игры и исполнена записями [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) (Versilian Studios, CC0); эффекты собраны из VSCO 2 CE и SFX Kit by Wyzowl (npm `@fastmotion/sfx`, CC0). Звери, часть монстров, растения и мелочи созданы кодом. Шрифты Philosopher и Manrope: SIL Open Font License.

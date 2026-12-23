@@ -117,10 +117,10 @@ function tapCaravan(p){
 function openTrade(){
   const cv=G.caravan;if(!cv||cv.state!=='stay'||G.cine||G.over||G.trade)return;
   G.trade=true;G.sel=null;G.selCamp=0;G.mode=null;trTab='buy';
-  tradeCam0={x:cam.x,y:cam.y,z:cam.z};
+  tradeCam0={x:cam.x,y:cam.y,z:cam.z};const o=scr2map(0,vh*.23);
   /* камера на повозку: она в верхней части экрана, окно торговли закрывает нижнюю половину */
   const tz=Math.min(cam.maxZ,Math.max(2.2,cam.z));
-  camAnim={z:tz,x:cv.x+8-vw/2/tz,y:cv.y-16+PAD-vh*0.27/tz,t:0};
+  camAnim={z:tz,x:cv.x+8+o[0]/tz-vw/2/tz,y:cv.y-16+PAD+o[1]/tz-vh/2/tz,t:0};
   $('trMsg').textContent='';
   $('trade').hidden=false;trRender();refreshUi(true);hideToast();AUD.play('select');
 }

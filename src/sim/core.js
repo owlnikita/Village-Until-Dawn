@@ -6,7 +6,9 @@ const DUSK_D=60,NSTART_D=66,DAY_S=5,DEMON_SUMMER_CUT=14,BLESS_DAY=20,BLESS_DMG=1
 let T=T0,DUSK=DUSK0,NSTART=NSTART0,DAY_E=DUSK_D-6,NSPAWN_END=NSP0,BURN=BURN0,EVEN_END=EV0; /* конец ночи сдвигается сезонным модификатором nightExt */
 const $=id=>document.getElementById(id);
 let vw=0,vh=0,RDPR=1,camReady=false;
-const cam={x:0,y:0,z:1,minZ:0.3,maxZ:4};
+const cam={x:0,y:0,z:1,a:0,minZ:0.3,maxZ:4};
+/* прямоугольник карты, видимый в кадре (с учётом поворота камеры) */
+function viewR(){const z=cam.z||1,c=Math.abs(Math.cos(cam.a)),s=Math.abs(Math.sin(cam.a)),x=cam.x+vw/2/z,y=cam.y+vh/2/z,hx=(vw*c+vh*s)/2/z,hy=(vh*c+vw*s)/2/z;return {x0:x-hx,x1:x+hx,y0:y-hy-PAD,y1:y+hy-PAD,w:hx*2,h:hy*2};}
 let camAnim=null,wheelZ=null;   /* плавный подъезд камеры к каравану и обратно */
 function rnd(a,b){return a+Math.random()*(b-a);}
 function clamp(v,a,b){return v<a?a:(v>b?b:v);}
@@ -144,11 +146,11 @@ function updateFireflies(dt){
   const na=Math.min(1,nightAlpha(G.t)/0.5),tg=(1-Math.min(1,G.snow*2))*na*(1-0.7*(G.rain||0));
   FFS.k+=(tg-FFS.k)*Math.min(1,dt*1.5);
   if(FFS.k<0.01)return;
-  const zz=cam.z||1,x0=cam.x-120,x1=cam.x+vw/zz+120,y0=cam.y-PAD-120,y1=cam.y+vh/zz-PAD+120;
+  const R=viewR(),x0=R.x0-120,x1=R.x1+120,y0=R.y0-120,y1=R.y1+120;
   for(let i=0;i<FF_A;i++){   /* якорь, ушедший из кадра, переносится на новую сушу внутри кадра */
     const a=FFA[i];if(a.ok&&a.x>=x0&&a.x<=x1&&a.y>=y0&&a.y<=y1&&(ADM.reveal||!inFog(a.x,a.y)))continue;
     a.ok=false;
-    for(let t=0;t<14;t++){const x=cam.x+vw/zz*rnd(0.05,0.95),y=cam.y-PAD+vh/zz*rnd(0.05,0.95);if(ffLand(x,y)){a.x=x;a.y=y;a.ok=true;break;}}
+    for(let t=0;t<14;t++){const x=R.x0+R.w*rnd(0.05,0.95),y=R.y0+R.h*rnd(0.05,0.95);if(ffLand(x,y)){a.x=x;a.y=y;a.ok=true;break;}}
   }
   for(let i=0;i<FF_N;i++){
     const f=FF[i],a=FFA[f.a];if(!a.ok)continue;
@@ -173,8 +175,8 @@ function updateAurora(dt){
   }else if(can){
     AUR.cd-=dt;
     if(AUR.cd<=0){
-      const zz=cam.z||1;
-      AUR.x=clamp(cam.x+vw/zz*rnd(0.25,0.75),S,COLS*S-S);AUR.y=clamp(cam.y-PAD+vh/zz*rnd(0.15,0.5),S,ROWS*S-S);
+      const R=viewR();
+      AUR.x=clamp(R.x0+R.w*rnd(0.25,0.75),S,COLS*S-S);AUR.y=clamp(R.y0+R.h*rnd(0.15,0.5),S,ROWS*S-S);
       AUR.vx=rnd(-7,7);AUR.vy=rnd(-4,4);AUR.ang=rnd(-0.5,0.5);AUR.L=rnd(300,440);AUR.life=rnd(60,100);AUR.k=0;AUR.on=true;
     }
   }
@@ -204,7 +206,7 @@ function spawnBirds(force){
     let r=Math.random()*tot;id=BIRD_IDS[0];
     for(let i=0;i<ws.length;i++){r-=ws[i];if(r<=0){id=BIRD_IDS[i];break;}}
   }
-  const sp=BIRDS[id],z=cam.z||1,vx0=cam.x,vy0=cam.y-PAD,vx1=vx0+vw/z,vy1=vy0+vh/z;
+  const sp=BIRDS[id],R=viewR(),vx0=R.x0,vy0=R.y0,vx1=R.x1,vy1=R.y1;
   let n=Math.round(rnd(sp.fl[0],sp.fl[1]));
   if(id==='crow'&&G.season==='autumn')n+=Math.round(rnd(0,2));   /* осенью вороньи стаи больше */
   /* направление: чаще вдоль экрана, реже сверху вниз; траектория всегда пересекает видимую область */
@@ -223,7 +225,7 @@ function spawnBirds(force){
 }
 function updateBirds(dt){
   if(!G||!dt)return;
-  const z=cam.z||1,vx0=cam.x-140,vx1=cam.x+vw/z+140,vy0=cam.y-PAD-140,vy1=cam.y-PAD+vh/z+140+120;
+  const R=viewR(),vx0=R.x0-140,vx1=R.x1+140,vy0=R.y0-140,vy1=R.y1+140+120;
   for(let i=birds.length-1;i>=0;i--){
     const b=birds[i];b.age+=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.ph+=b.fs*dt;b.bob+=dt*5;
     if(b.age>120||(b.age>3&&(b.x<vx0||b.x>vx1||b.y<vy0||b.y>vy1)))birds.splice(i,1);
@@ -238,7 +240,7 @@ function updateBirds(dt){
 /* доля экрана, занятая тайгой (0..1): для плавного звука ветра */
 function taigaFrac(){
   if(!hasTaiga||!taigaSAT)return 0;
-  const c0=clamp(Math.floor(cam.x/S),0,COLS-1),c1=clamp(Math.floor((cam.x+vw/cam.z)/S),0,COLS-1),r0=clamp(Math.floor((cam.y-PAD)/S),0,ROWS-1),r1=clamp(Math.floor((cam.y-PAD+vh/cam.z)/S),0,ROWS-1);
+  const R=viewR(),c0=clamp(Math.floor(R.x0/S),0,COLS-1),c1=clamp(Math.floor(R.x1/S),0,COLS-1),r0=clamp(Math.floor(R.y0/S),0,ROWS-1),r1=clamp(Math.floor(R.y1/S),0,ROWS-1);
   const n=taigaSAT[r1+1][c1+1]-taigaSAT[r0][c1+1]-taigaSAT[r1+1][c0]+taigaSAT[r0][c0];
   return n/((c1-c0+1)*(r1-r0+1));
 }

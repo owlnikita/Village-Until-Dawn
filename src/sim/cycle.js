@@ -53,7 +53,7 @@ function nightLogic(dt){
     G.quota=G.demon?(big>0?Math.max(1,Math.round(big*0.2)):0):Math.round(big);
     G.spawned=0;G.spTimer=1.5;
     G.boss=!G.demon&&(G.day%5===0)&&!ADM.peace&&G.transformDay!==G.day;G.bossDone=false;G.golemToast=false;aiStartNight(NSTART,NSPAWN_END);
-    if(G.transformDay===G.day&&!G.demon)startCine('transform');   /* обряд идёт как кино, превращение происходит в его середине */
+    if(G.transformDay===G.day&&!G.demon)startCine('transform');else if(running)AUD.play('nightfall');   /* рог: ночь началась */   /* обряд идёт как кино, превращение происходит в его середине */
     if(G.foodBonus>0){G.foodBonus--;G.res.food+=100;toast('Зимний дар волка: +100 еды (ещё ночей: '+G.foodBonus+')','good',3400);}
   }
   if(t>=NSTART&&t<NSPAWN_END&&G.quotaDay===G.day)spawnStep(dt,NSTART,NSPAWN_END);
@@ -120,5 +120,5 @@ function gameOver(){
   const score=G.day-1,dk=G.diff||'hard',pb=getBest(dk);
   if(score>pb){try{localStorage.setItem('derevnya-best-'+dk,String(score));}catch(e){}}
   $('oNights').textContent=score;$('oBest').textContent=Math.max(score,pb);$('oKills').textContent=G.kills;$('oDiff').textContent=diffName(dk);
-  $('over').hidden=false;
+  $('over').hidden=false;AUD.play('lost');
 }

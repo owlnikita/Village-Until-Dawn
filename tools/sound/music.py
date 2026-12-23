@@ -1,0 +1,180 @@
+"""Музыка игры: семь пьес, сочинённых для неё. Ноты ниже, исполнение — живые записи VSCO 2 CE (CC0).
+python music.py <папка VSCO> <куда> [имена…]"""
+import sys,os,re,subprocess,numpy as np
+from scipy.io import wavfile
+from sampler import *
+Q={'':(0,4,7),'m':(0,3,7),'7':(0,4,7,10),'m7':(0,3,7,10),'maj7':(0,4,7,11),'sus2':(0,2,7),'sus4':(0,5,7),'add9':(0,4,7,14),'madd9':(0,3,7,14),'5':(0,7,12)}
+def chord(s):
+    a,*b=s.split('/');m=re.match(r'([A-G][#b]?)(.*)',a);r=midi(m[1]+'0')%12;return r,[(r+i)%12 for i in Q[m[2]]],(midi(b[0]+'0')%12 if b else r)
+def near(pc,lo):return lo+(pc-lo)%12
+class Song:
+    def __init__(s,bank,bpm,meter=4,seed=1,swing=0):s.b=bank;s.bpm=bpm;s.m=meter;s.ev=[];s.r=np.random.default_rng(seed)
+    def add(s,ins,beat,n,dur,v,rel=.3,att=0.,hum=1.):s.ev.append((ins,beat,n,dur,v,rel,att,hum))
+    def mel(s,ins,bar,txt,v,leg=1.04,rel=.22,att=0.,tr=0):
+        """мелодия: 'F#5:1.5 E5:.5 -:1 | …'; фраза дышит — громче к середине, тише к концу"""
+        t=bar*s.m
+        for ph in txt.split('||'):
+            L=[(a.split(':')[0],float(a.split(':')[1])) for a in ph.replace('|',' ').split()];T=sum(d for _,d in L);u=0
+            for i,(k,d) in enumerate(L):
+                if k!='-':
+                    sh=.80+.28*np.sin(np.pi*min(1,(u+.1)/T)**.8);acc=1.05 if u%s.m==0 else 1.
+                    n=midi(k)+tr;s.add(ins,t+u,n,d*leg,v*sh*acc*(.92 if d<.75 else 1),rel,att)
+                u+=d
+            t+=T
+        return t/s.m
+    def bars(s,bar,txt):
+        out=[]
+        for i,c in enumerate(txt.replace('|',' ').split()):
+            for j,h in enumerate(c.split(',')):n=len(c.split(','));out.append(((bar+i)*s.m+j*s.m/n,s.m/n,chord(h)))
+        return out
+    def pad(s,ins,ch,lo,v,k=3,att=.5,rel=.9,skip=()):
+        """аккорды с плавным голосоведением: каждый голос идёт к ближайшей ноте"""
+        prev=None
+        for t,d,(r,p,b) in ch:
+            if prev is None:vo=sorted(near(x,lo) for x in p[:k])
+            else:
+                import itertools
+                best=None
+                for pm in itertools.permutations(p,k) if len(p)>=k else [p]:
+                    vo=[min((x+12*o for o in range(1,9)),key=lambda q:abs(q-a)+(9 if q<lo-3 or q>lo+15 else 0)) for x,a in zip(pm,prev)]
+                    c=sum(abs(a-q) for a,q in zip(prev,vo))+(20 if len(set(vo))<k else 0)
+                    if best is None or c<best[0]:best=(c,vo)
+                vo=best[1]
+            prev=vo
+            for i,n in enumerate(vo):s.add(ins,t,n,d*1.02,v*(1-.06*i),rel,att)
+    def bass(s,ins,ch,lo,v,pat,rel=.3,att=0.):
+        for t,d,(r,p,b) in ch:
+            for u,k,l in pat:
+                if u<d:s.add(ins,t+u,near(b if k==0 else near(p[2],0),lo)+(12 if k==2 else 0),min(l,d-u),v*(1 if u==0 else .8),rel,att)
+    def arp(s,ins,ch,lo,v,pat,step,rel=1.6,ring=3.):
+        for t,d,(r,p,b) in ch:
+            base=sorted(near(x,lo) for x in p);sc=[near(b,lo-12)]+base+[x+12 for x in base]+[x+24 for x in base]
+            i=0
+            while i*step<d-1e-6:
+                k=pat[i%len(pat)]
+                if k is not None:s.add(ins,t+i*step,sc[k],ring,v*(1.12 if i==0 else .86+.1*((i%2)==0)),rel)
+                i+=1
+    def render(s,mix,tail=4.,ir=None,wet=.25,out=1.):
+        """mix: инструмент -> (громкость, панорама, посыл в зал, срез низа, срез верха)"""
+        spb=60/s.bpm;T=max(e[1]+min(e[3],8) for e in s.ev)*spb+tail;N=int(T*SR);dry=np.zeros((N,2),np.float32);snd=np.zeros((N,2),np.float32);st={}
+        by={}
+        for e in s.ev:by.setdefault(e[0],[]).append(e)
+        for ins,L in by.items():
+            g,pan,w,lo,hi=mix[ins];buf=np.zeros((N,2),np.float32)
+            name=ins.split('.')[0]
+            for _,bt,n,d,v,rel,att,h in L:
+                x=s.b.note(name,n+s.r.normal(0,.02),d*spb,rel,att);t=max(0,bt*spb+.25+s.r.normal(0,.008)*h);i=int(t*SR);k=min(len(x),N-i)
+                if k>0:buf[i:i+k]+=x[:k]*v*10**(s.r.normal(0,.5)*h/20)
+            buf=eq(buf,lo,hi);a=(pan+1)*np.pi/4;L0=buf.mean(1);wd=.45   # ширину записи частично сводим к точке на сцене
+            buf=np.stack([(buf[:,0]*wd+L0*(1-wd))*np.cos(a),(buf[:,1]*wd+L0*(1-wd))*np.sin(a)],1)*1.41*g
+            st[ins]=buf;dry+=buf;snd+=buf*w
+        rv=conv(eq(snd,160,9000),ir)[:N]*wet;x=dry+rv
+        s.stem={k:20*np.log10(np.sqrt((b**2).mean())+1e-9) for k,b in st.items()}
+        return master(x*out)
+def master(x,lufs=-19.):
+    x=eq(x,32);x=x+.45*eq(x,3200,None,1)   # немного воздуха сверху: динамики телефона его любят
+    e=np.sqrt(np.convolve((x**2).mean(1),np.ones(8820)/8820,'same'))+1e-6;th=np.percentile(e,80);x=x*(np.minimum(1,(th/e)**.35))[:,None]   # мягкая компрессия пиков громкости
+    y=eq(x,90);p=np.array([(y[i:i+17640]**2).mean() for i in range(0,len(y)-17640,8820)]);p=p[p>p.max()*.01];g=10**(lufs/20)/np.sqrt(p.mean());x=x*g
+    pk=np.abs(x).max();c=.82
+    if pk>c:x=np.where(np.abs(x)>c*.7,np.sign(x)*(c*.7+(c*.3)*np.tanh((np.abs(x)-c*.7)/(c*.3))),x)
+    f=int(1.8*SR);x[-f:]*=(np.cos(np.linspace(0,np.pi,f))[:,None]+1)/2
+    return x.astype(np.float32)
+
+# --------------------------------------------------------------- пьесы
+def leto1(b):
+    """Лето, «Утро над крышами»: ре мажор, флейта и арфа, потом скрипки"""
+    s=Song(b,84,4,11);I='D | Gmaj7';A='D | A/C# | Bm7 | G | D/F# | G | Em7 | A';B='G | A | F#m | Bm | G | D/F# | Em7 | A7';C='D | A/C# | Bm7 | G | Em7 | A7 | D | D'
+    ch=s.bars(0,'|'.join([I,A,B,C]));s.arp('harp',ch,62,.55,[0,2,3,4,5,4,3,2],.5);
+    a='F#5:1.5 E5:.5 D5:1 A4:1 | E5:1.5 F#5:.5 E5:2 | D5:1.5 C#5:.5 B4:1 D5:1 | B4:1.5 D5:.5 G5:2 || F#5:1.5 G5:.5 A5:1 F#5:1 | E5:1 D5:1 B4:2 | E5:1 F#5:.5 G5:.5 B5:1 G5:1 | F#5:.5 E5:2.5 -:1'
+    s.mel('flute',2,a,.8)
+    s.mel('vln',10,'B5:3 A5:1 | A5:1 G5:1 E5:2 | F#5:2 C#5:1 E5:1 | D5:3 F#5:1 || G5:2 F#5:1 D5:1 | A4:2 D5:1 F#5:1 | G5:1.5 F#5:.5 E5:1 B4:1 | C#5:2 E5:2',.8,1.08,.4,.12)
+    s.mel('clar',10,'D4:4 | C#4:4 | A3:2 C#4:2 | B3:2 D4:2 || B3:4 | A3:4 | B3:2 E4:2 | G4:2 C#4:2',.5,1.02,.3,.08)
+    c='F#5:1.5 E5:.5 D5:1 A4:1 | E5:1.5 F#5:.5 E5:2 | D5:1.5 C#5:.5 B4:1 D5:1 | G5:1 B5:1 A5:1 G5:1 || F#5:1 G5:.5 F#5:.5 E5:1 B4:1 | C#5:1 E5:1 A5:1 G5:1 | F#5:4 | -:4'
+    s.mel('flute',18,c,.8);s.mel('vln',18,c,.42,1.08,.4,.12,-12)
+    s.pad('vla',ch[2:],55,.42,3);s.pad('cello',ch[10:],48,.4,2)
+    s.bass('basspz',ch[2:24],33,.8,[(0,0,1.8),(2,1,1.5)]);s.bass('cello',ch[24:],36,.4,[(0,0,4)],1.,.3)
+    for t,n in [(25,86),(25.25,90),(25.5,93)]:s.add('glock',t*4,n,2,.5)
+    return s.render(dict(harp=(.50,-.35,.8,90,None),flute=(.40,.12,.9,200,9000),vln=(.34,-.3,1,180,8000),clar=(.26,.3,.9,120,7000),vla=(.16,.25,1,130,5500),cello=(.24,.3,.8,60,4500),basspz=(.40,.1,.4,35,3500),glock=(0.36,.4,1.2,500,None)),ir=hall(2.3),wet=.30)
+def leto2(b):
+    """Лето, «Ярмарочный вальс»: соль мажор, три четверти, кларнет и щипки"""
+    s=Song(b,112,3,12);I='G Em C D';A='G Em C D G Em Am D';A2='G Em C D G/B Am7 D7 G';B='C G/B Am G/D C G/B A7 D';E='C D7 G G'
+    ch=s.bars(0,' '.join([I,A,A2,B,A2,E]))
+    a='B4:2 D5:1 | G5:2 E5:1 | E5:1 D5:1 C5:1 | D5:3 || B4:1 C5:1 D5:1 | E5:2 B4:1 | C5:1 B4:1 C5:1 | A4:3';a2='B4:2 D5:1 | G5:2 A5:1 | G5:1 E5:1 C5:1 | F#5:2 D5:1 || G5:1 D5:1 B4:1 | E5:1 C5:1 A4:1 | A4:1 C5:1 F#4:1 | G4:3'
+    s.mel('clar',4,a,.8,1.);s.mel('clar',12,a2,.8,1.);s.mel('flute',12,a2,.4,1.,tr=12)
+    s.mel('flute',20,'E5:2 G5:1 | D5:2 B4:1 | C5:1 D5:1 E5:1 | D5:3 || E5:1 G5:1 C6:1 | B5:2 G5:1 | A5:1 G5:1 E5:1 | F#5:3',.8,1.02)
+    s.mel('vln',28,a2,.75,1.05,.35,.08);s.mel('clar',28,a2,.5,1.,tr=-12);s.mel('clar',36,'E5:1 C5:1 E5:1 | D5:1 A4:1 F#4:1 | G4:3 | -:3',.6)
+    for i,(t,d,(r,p,bb)) in enumerate(ch[:39]):
+        s.add('cellopz',t,near(bb,43),1.,.9)
+        for u in (1,2):
+            for x in p[:3]:s.add('vlnpz',t+u,near(x,59),.8,.42 if u==1 else .34)
+    s.arp('harp',ch[4:],62,.42,[None,1,2,3,4,3],.5);s.pad('vla',ch[20:],55,.4,3,.3,.6);s.arp('harp.2',ch[39:],55,.6,[0,2,4,5,6,7],.33)
+    s.arp('glock',ch[:4],79,.5,[3,None,2,None,1,None],.5)
+    return s.render(dict(clar=(.40,.15,.8,130,8000),flute=(.32,-.15,.9,200,9000),vln=(.32,-.3,1,180,8000),cellopz=(.42,.25,.5,50,4500),vlnpz=(.24,-.35,.7,150,7000),harp=(.30,-.1,.9,90,None),**{'harp.2':(.34,-.1,.9,90,None)},vla=(.20,.3,1,130,5500),glock=(0.25,.45,1.2,500,None)),ir=hall(1.9),wet=.27)
+def osen(b):
+    """Осень, «Листья на колоколе»: ре минор, гобой, скрипка соло, фортепиано"""
+    s=Song(b,66,4,13);ch=s.bars(0,'Dm Bbmaj7 | Dm Bb F C Gm Dm/F Bb A | Bb C Am Dm Gm A7 Dm Dm | Bbmaj7 Dm')
+    s.arp('piano',ch,57,.6,[0,1,2,3,4,3,2,1],.5,1.2,2.4)
+    s.mel('oboe',2,'A4:2 D5:1 E5:1 | F5:3 D5:1 | C5:2 A4:1 C5:1 | G4:1 C5:1 E5:2 || D5:1.5 C5:.5 Bb4:2 | A4:2 D5:1 F5:1 | D5:1.5 E5:.5 F5:1 D5:1 | E5:2 C#5:2',.8,1.03,.28)
+    s.mel('solo',10,'D5:2 F5:2 | E5:2 G5:1 E5:1 | C5:2 E5:2 | F5:1.5 E5:.5 D5:2 || Bb4:1 D5:1 G5:2 | F5:1 E5:1 C#5:2 | D5:4',.8,1.05,.35,.06)
+    s.mel('oboe',10,'-:4 | -:4 | -:4 | A4:4 || G4:4 | E4:2 G4:2 | F4:4',.45,1.03,.3,.06)
+    s.mel('solo',18,'A4:1 D5:1 F5:2 | D5:4',.6,1.05,.6,.06)
+    s.pad('cello',ch[2:],50,.42,3,.6,1.);s.pad('vla',ch[10:],57,.32,2,.6,1.);s.bass('bass',ch[2:],31,.42,[(0,0,4)],.8,.25)
+    return s.render(dict(piano=(.46,-.2,.7,60,7000),oboe=(.24,.2,.9,200,7500),solo=(.27,-.15,1,190,8000),cello=(.24,.3,.9,60,4500),vla=(.17,-.3,1,130,5000),bass=(.22,.1,.6,34,2500)),ir=hall(2.5,dark=1.2),wet=.32)
+def zima(b):
+    """Зима, «Тихий снег»: ми минор, фортепиано, колокольчики, высокие скрипки"""
+    s=Song(b,60,4,14);ch=s.bars(0,'Em | Em Cmaj7 G/B D Em Cmaj7 Am7 Bm | Cmaj7 D Em Em Cmaj7 G/B Am7 Bsus4 | Em')
+    s.mel('piano',1,'B4:1 E5:1 F#5:2 | G5:2 E5:2 | D5:1 B4:1 D5:2 | A4:4 || B4:1 E5:1 F#5:1 B5:1 | G5:3 E5:1 | C5:1 E5:1 G5:2 | F#5:4 || E5:1 G5:1 B5:2 | A5:2 F#5:2 | G5:1 F#5:1 E5:2 | B4:4 || E5:2 D5:1 C5:1 | D5:2 B4:2 | C5:1 B4:1 A4:2 | B4:4 || E5:4',.85,1.6,1.4)
+    for t,d,(r,p,bb) in ch:
+        s.add('piano',t,near(bb,40),5,.5,1.5);s.add('piano',t+1,near(p[2],50),4,.36,1.5);s.add('piano',t+2,near(p[1],55),3,.38,1.5)
+    for bar,n in [(0,'B5'),(2,'E6'),(4,'A5'),(4.5,'D6'),(6,'B5'),(8,'F#6'),(9.5,'G5'),(11.5,'E6'),(12,'B5'),(13.5,'G6'),(15,'E6'),(16.5,'F#6'),(17,'E6'),(17.25,'B6')]:s.add('glock',bar*4+.5,midi(n)+12,3,.6)
+    s.pad('vln',ch[3:],71,.36,2,1.4,1.8);s.pad('cello',ch[5:],48,.36,2,1.2,1.6);s.bass('bass',ch[9:],28,.34,[(0,0,4)],1.4,.6)
+    s.arp('harp',ch[9:17],64,.34,[None,2,None,4,None,5,None,3],.5)
+    return s.render(dict(piano=(.52,-.08,.8,50,7500),glock=(0.32,.35,1.5,500,None),vln=(.12,-.3,1.2,250,6500),cello=(.18,.3,1,60,3800),bass=(.18,.05,.7,34,2200),harp=(.26,.3,1.1,90,None)),ir=hall(3.2,.025),wet=.40)
+def noch(b):
+    """Ночь, «До рассвета»: ре минор, пульс виолончелей, валторна, литавры"""
+    s=Song(b,96,4,15);ch=s.bars(0,'Dm Dm | Dm Dm Bb Bb Gm Gm A A | Dm F Bb Gm Dm/A A Dm Dm | Dm Dm Bb Bb Gm A7 Dm Dm | Dm')
+    for i,(t,d,(r,p,bb)) in enumerate(ch[:26]):
+        lo=near(bb,38);q=[lo,lo,near(p[2],lo),lo,lo+12,lo,near(p[2],lo),near(p[1],lo)]
+        for k,n in enumerate(q):s.add('cellosp',t+k*.5,n,.4,(1. if k in (0,4) else .62)*(.8+.02*min(i,10)),.12)
+        if i%2==0:s.add('timp',t,near(bb,43) if near(bb,43)<54 else near(bb,43)-12,2,.8)
+        if i%4==3:
+            for u,v in [(2.5,.35),(3,.45),(3.5,.6)]:s.add('timp',t+u,near(p[2],45),1,v)
+    h='D4:3 F4:1 | A4:4 | Bb4:2 A4:1 F4:1 | D4:4 || G4:3 A4:1 | Bb4:2 G4:2 | A4:4 | C#4:2 E4:2'
+    s.mel('horn',2,h,.8,1.03,.3,.03)
+    s.mel('vln',10,'D5:2 A5:2 | C6:2 A5:2 | Bb5:3 A5:1 | G5:2 D5:2 || F5:2 A5:2 | G5:1 F5:1 E5:2 | D5:4 | -:4',.8,1.06,.4,.1);s.mel('bsn',10,'D4:4 | C4:4 | D4:4 | Bb3:4 || A3:4 | C#4:4 | D4:4 | A3:4',.5,1.02,.3,.05)
+    s.mel('horn',18,'D4:3 F4:1 | A4:4 | Bb4:2 A4:1 F4:1 | D4:4 || G4:2 Bb4:2 | A4:2 C#4:2 | D4:4 | -:4',.8,1.03,.4,.03);s.mel('vln',18,'F5:4 | E5:2 D5:2 | D5:4 | F5:4 || G5:4 | E5:4 | F5:2 E5:2 | D5:4',.5,1.06,.5,.2)
+    s.pad('vlatr',ch[2:],57,.36,2,.5,.6);s.pad('cello',ch[10:],50,.34,2,.4,.7);s.bass('bass',ch,33,.4,[(0,0,4)],.4,.05);s.add('timp',26*4,45,4,.6);s.add('bass',26*4,38,4,.5,1.5)
+    return s.render(dict(cellosp=(.34,.25,.5,55,5000),timp=(.46,-.1,.8,40,3500),horn=(.30,-.3,1.,90,5000),vln=(.27,-.3,1,180,7500),bsn=(.20,.2,.8,80,5000),vlatr=(.13,.3,1,140,5000),cello=(.18,.3,.8,60,4500),bass=(.24,.1,.5,34,2500)),ir=hall(2.1),wet=.27)
+def demon(b):
+    """Путь тьмы, «Багровая луна»: до фригийский, низкие струнные, туба, литавры-сердце"""
+    s=Song(b,72,4,16);ch=s.bars(0,'C5 C5 | Cm Db Cm Bbm Cm Db Ab G | Fm Cm Db G Cm Db Cm Cm | C5 C5')
+    s.mel('bsn',2,'C4:3 Db4:1 | F4:2 Db4:2 | Eb4:1 Db4:1 C4:2 | Bb3:2 Db4:2 || C4:2 G4:2 | Ab4:3 F4:1 | Eb4:2 C4:2 | B3:4',.8,1.03,.3)
+    s.mel('solo',10,'C5:2 Ab4:2 | G4:3 Eb5:1 | F5:2 Db5:2 | D5:1 B4:3 || C5:2 Eb5:2 | Db5:1 F5:1 Ab5:2 | G5:4 | C5:4',.8,1.05,.4,.08);s.mel('cello',10,'F3:4 | Eb3:4 | Db3:4 | B2:4 || C3:4 | Db3:4 | Eb3:4 | C3:4',.6,1.05,.6,.2)
+    for i,(t,d,(r,p,bb)) in enumerate(ch):
+        s.add('timp',t,near(bb,41),1.5,.75);s.add('timp',t+.6,near(bb,41),1.2,.42)
+        if i>1:s.add('timp',t+2,near(bb,41),1.5,.5);s.add('timp',t+2.6,near(bb,41),1.2,.3)
+        if i%4==0 and i<18:s.add('piano',t,near(bb,24),8,.9,3.);s.add('piano',t+.02,near(bb,36),8,.6,3.)
+        if i%4==2:s.add('piano',t+3,midi('Db5'),6,.42,3.);s.add('piano',t+3.5,midi('C5'),6,.5,3.)
+    s.pad('vlatr',ch[2:],53,.42,3,.8,1.);s.pad('tuba',ch,36,.4,1,.4,.7);s.bass('bass',ch,28,.55,[(0,0,4)],.6,.1);s.pad('vlntr',ch[10:18],72,.26,2,1.2,1.)
+    return s.render(dict(bsn=(.30,.15,.9,70,5500),solo=(.25,-.2,1,190,7000),cello=(.26,.3,.8,55,4500),timp=(.55,0,.7,38,3000),piano=(.36,-.25,1.2,28,5000),vlatr=(.13,.3,1,120,4500),tuba=(.20,-.2,.8,40,2500),bass=(.30,.1,.5,30,2500),vlntr=(.07,-.4,1.2,300,6000)),ir=hall(3.2,.03,dark=1.3),wet=.36)
+def svet(b):
+    """Путь света, «Лилия»: ля мажор, арфа, колокольчики, скрипки и флейта. Она же звучит в меню"""
+    s=Song(b,72,4,17);P='A E/G# F#m7 D A/C# D Bm7 E';ch=s.bars(0,'A Dmaj7 | '+P+' | '+P+' | D A')
+    s.arp('harp',ch[:-1],57,.52,[0,1,2,3,4,5,6,5,4,3,2,3,4,3,2,1],.25,1.6,2.2);s.arp('harp',ch[-1:],57,.6,[0,1,2,3,4,5,6,7,8,9]+[None]*6,.25,2.5,5)
+    m='C#5:1 E5:1 A5:2 | B5:2 G#5:2 | A5:1 E5:1 C#5:2 | F#5:4 || E5:1 A5:1 C#6:2 | D6:1 C#6:1 A5:2 | B5:1 A5:1 F#5:2 | E5:2 G#5:2'
+    s.mel('vln',2,m,.75,1.08,.5,.15,-12);s.mel('glock',2,m,.5,1.5,1.,tr=12);s.mel('flute',10,m,.8,1.04,.3);s.mel('vln',10,m,.5,1.08,.5,.15,-12)
+    s.mel('horn',10,'E4:4 | E4:4 | C#4:4 | A3:4 || E4:4 | F#4:4 | D4:4 | B3:4',.45,1.02,.5,.1);s.mel('flute',18,'F#5:2 D5:2 | E5:4',.7,1.04,.6)
+    s.pad('vla',ch[2:],57,.4,3,.7,1.);s.pad('cello',ch[10:],45,.4,2,.6,1.);s.bass('bass',ch[2:],33,.38,[(0,0,4)],.8,.25)
+    return s.render(dict(harp=(.42,-.25,.9,80,None),glock=(0.27,.35,1.3,500,None),flute=(.33,.12,1,200,9000),vln=(.28,-.3,1,170,8000),horn=(.18,.35,1,100,3500),vla=(.18,.25,1,130,5500),cello=(.20,.3,.8,60,4500),bass=(.20,.1,.5,34,2500)),ir=hall(2.8),wet=.34)
+ALL=dict(leto1=leto1,leto2=leto2,osen=osen,zima=zima,noch=noch,demon=demon,svet=svet)
+if __name__=='__main__':
+    root,out,*names=sys.argv[1:];b=Bank(root);os.makedirs(out,exist_ok=True)
+    for k in names or ALL:
+        import types
+        rr=Song.render
+        def keep(s,*a,**q):x=rr(s,*a,**q);keep.st=s.stem;return x
+        Song.render=keep;x=ALL[k](b);Song.render=rr
+        if isinstance(x,tuple):x=x[0]
+        w=os.path.join(out,k+'.wav');wavfile.write(w,SR,(x*32767).astype(np.int16))
+        subprocess.run(['ffmpeg','-y','-v','error','-i',w,'-c:a','libmp3lame','-q:a','6','-ar','44100',os.path.join(out,k+'.mp3')],check=True)
+        print(k,'%.1f с'%(len(x)/SR),'%d КБ'%(os.path.getsize(os.path.join(out,k+'.mp3'))//1024),{a:round(v) for a,v in sorted(keep.st.items(),key=lambda q:-q[1])},flush=True)

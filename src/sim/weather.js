@@ -38,7 +38,7 @@ const EVENTS={
     can:()=>G.season==='autumn',
     start:ev=>{
       ev.t=rnd(24,34);ev.R=64;ev.hit=1.5;ev.ang=rnd(0,6.283);ev.sp=rnd(22,32);
-      const W=COLS*S,H=ROWS*S,vx0=cam.x,vx1=cam.x+vw/cam.z,vy0=cam.y-PAD,vy1=cam.y+vh/cam.z-PAD;
+      const W=COLS*S,H=ROWS*S,R0=viewR(),vx0=R0.x0,vx1=R0.x1,vy0=R0.y0,vy1=R0.y1;
       let x=BELL.c*S+S/2,y=BELL.r*S+S/2;
       for(let i=0;i<30;i++){   /* стартуем в видимой, уже открытой области, не в тайге */
         const qx=rnd(Math.max(S*2,vx0),Math.min(W-S*2,vx1)),qy=rnd(Math.max(S*2,vy0),Math.min(H-S*2,vy1));
@@ -90,7 +90,7 @@ function breakIce(b){
 function lightning(){
   const W=COLS*S,H=ROWS*S;
   /* карта большая: большинство ударов целим в видимую область экрана, чтобы гроза была заметна */
-  const vx0=cam.x,vx1=cam.x+vw/cam.z,vy0=cam.y-PAD,vy1=cam.y+vh/cam.z-PAD;
+  const R0=viewR(),vx0=R0.x0,vx1=R0.x1,vy0=R0.y0,vy1=R0.y1;
   const inV=(a,b)=>a>=vx0&&a<=vx1&&b>=vy0&&b<=vy1;
   const rp=()=>Math.random()<0.75?[rnd(Math.max(S,vx0),Math.min(W-S,vx1)),rnd(Math.max(S,vy0),Math.min(H-S,vy1))]:[rnd(S,W-S),rnd(S,H-S)];
   let q=rp(),x=q[0],y=q[1];

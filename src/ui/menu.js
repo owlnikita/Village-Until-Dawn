@@ -44,7 +44,10 @@ function showMenu(){
   closeTrade(true);hideToast();$('over').hidden=true;$('intro').hidden=false;
   syncLocks();achMenuLabel();
 }
-function enterGame(){$('intro').hidden=true;running=true;live=true;hideToast();syncLocks();refreshUi(true);updateHud();}   /* замки зданий зависят от исследований: пересчитываем при каждом входе в игру */
+/* через полминуты игры просим service worker докачать музыку для игры без сети; в режиме экономии трафика не трогаем */
+let musicAsked=false;
+function askMusic(){if(musicAsked)return;musicAsked=true;setTimeout(()=>{try{const c=navigator.serviceWorker&&navigator.serviceWorker.controller;if(c&&AUD.cfg.music&&!AUD.cfg.mute&&!(navigator.connection&&navigator.connection.saveData))c.postMessage('music');}catch(e){}},30000);}
+function enterGame(){if(!live&&!camAnim&&Math.abs(cam.a)>.01)homeView();$('intro').hidden=true;running=true;live=true;askMusic();hideToast();syncLocks();refreshUi(true);updateHud();}   /* замки зданий зависят от исследований: пересчитываем при каждом входе в игру */
 $('bContinue').addEventListener('click',()=>{
   if(live){G.paused=false;$('bPause').textContent='II';enterGame();return;}
   if(loadGame())enterGame();else showMenu();

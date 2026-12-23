@@ -141,7 +141,7 @@ function collect(){
   for(const k in MODELS)if(MODELS[k].lod)MODELS[k].count=0;
   LIGHTS.length=VISQ.length=TRIS.length=TRIA.length=BARS.length=LABELQ.length=SPINS.length=0;
   const hits=[];
-  for(let i=0;i<chunks.length;i++){const c=chunks[i];c.vis=c.x+CK>CV.x0-.5&&c.x<CV.x1+.5&&c.z+CK>CV.z0-.5&&c.z<CV.z1+1.5;if(!c.vis)continue;for(const k in c.dec)putArr(MODELS[k],c.dec[k]);if(detailOn)for(const k in c.det)putArr(MODELS[k],c.det[k]);}
+  for(let i=0;i<chunks.length;i++){const c=chunks[i];c.vis=inFrame(c.x+CK/2,.8,c.z+CK/2,CK*.71+1.2);if(!c.vis)continue;for(const k in c.dec)putArr(MODELS[k],c.dec[k]);if(detailOn)for(const k in c.det)putArr(MODELS[k],c.det[k]);}
   /* удар топором: дерево вздрагивает */
   const now=performance.now();for(const k in G.hitFx)if(G.hitFx[k]>now-140){const r=DECREF.get(+k);if(r&&r[0].vis)hits.push([r,(G.hitFx[k]+140-now)/300]);}
   hits.forEach(h=>{const r=h[0],m=MODELS[r[1]],src=r[0].dec[r[1]];if(!src)return;const X=src[r[2]],Z=src[r[2]+2];for(let i=0;i<m.count;i++)if(m.data[i*16]===X&&m.data[i*16+2]===Z){m.data[i*16]+=Math.sin(now*.06)*.05*h[1];m.data[i*16+11]=.5*h[1];}});
@@ -186,12 +186,12 @@ function placeGrid(){
 function ribbon(A,p,q,w,c,a){const r=CV.right;quad3(A,[p[0]-r[0]*w,p[1],p[2]-r[2]*w],[q[0]-r[0]*w,q[1],q[2]-r[2]*w],[q[0]+r[0]*w,q[1],q[2]+r[2]*w],[p[0]+r[0]*w,p[1],p[2]+r[2]*w],c,a);}
 function boltGeo(b){
   const e=b.pts[b.pts.length-1],X=e[0]*U,Z=e[1]*U,h=heightAt(X,Z),k=clamp(b.life/.28,0,1);let p=null;
-  b.pts.forEach(q=>{const c=[X+(q[0]-e[0])*U*1.3,h+(e[1]-q[1])*U,Z];if(p){ribbon(TRIA,p,c,.13,[.45,.6,1],.35*k);ribbon(TRIA,p,c,.04,[1,1,1],k);}p=c;});
+  b.pts.forEach(q=>{const o=(q[0]-e[0])*U*1.3,c=[X+CV.right[0]*o,h+(e[1]-q[1])*U,Z+CV.right[2]*o];if(p){ribbon(TRIA,p,c,.13,[.45,.6,1],.35*k);ribbon(TRIA,p,c,.04,[1,1,1],k);}p=c;});
   light(X,Z,5,[.7,.8,1],1.2*k);if(!b._s){b._s=1;CV.shake=.8;}
 }
 function auroraGeo(){
   const L=AUR.L*U*1.6,ca=Math.cos(AUR.ang),sa=Math.sin(AUR.ang)*.4,n=40,X=AUR.x*U,Z=AUR.y*U,K=AUR.k*(1-.4*WIND.g)*.30;
-  const P=i=>{const t=i/n-.5,w=Math.sin(i*.33+AUR.tm*.5)*.55+Math.sin(i*.12-AUR.tm*.3)*.7;return [X+t*L*ca,Z+t*L*sa+w];};
+  const P=i=>{const t=i/n-.5,w=Math.sin(i*.33+AUR.tm*.5)*.55+Math.sin(i*.12-AUR.tm*.3)*.7;const u=t*L*ca,v=t*L*sa+w;return [X+u*cr+v*sr,Z+v*cr-u*sr];},cr=Math.cos(cam.a),sr=Math.sin(cam.a);
   for(let i=0;i<n;i++){const a=P(i),b=P(i+1),f=Math.sin((i+.5)/n*3.14),v=f*(.55+.45*Math.sin(i*.8+AUR.tm*1.7)),c0=mix3([.27,1,.62],[.36,.55,1],.5+.5*Math.sin(i*.17+AUR.tm*.2)),h0=2.2,h1=4.6+Math.sin(i*.5+AUR.tm)*.4;
     const A=[a[0],h0,a[1]],B=[b[0],h0,b[1]],C=[b[0],h1,b[1]-.4],D=[a[0],h1,a[1]-.4],al=K*v;
     for(const q of [[A,al],[B,al],[C,0],[A,al],[C,0],[D,0]])tri(TRIA,q[0][0],q[0][1],q[0][2],c0,q[1]);}

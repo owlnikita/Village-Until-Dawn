@@ -44,7 +44,7 @@ function updateDens(dt){
 }
 function hitLegion(u,d){
   if(ADM.god||u.dead)return;
-  d*=dmgIn();u.hp-=d;u.flash=0.12;popText(u.x,u.y-30,'-'+Math.round(d),'#ff8a7a');
+  d*=dmgIn();sfxAt('hit',u.x,u.y,.8);u.hp-=d;u.flash=0.12;popText(u.x,u.y-30,'-'+Math.round(d),'#ff8a7a');
   if(u.hp<=0)killLegion(u);
 }
 function killLegion(u,burn,silent){

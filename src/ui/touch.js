@@ -1,13 +1,14 @@
 /* ====================== УПРАВЛЕНИЕ ПАЛЬЦЕМ ====================== */
-const ptrs=new Map();let pinch=null,fling=null;
-function pinchState(){const a=Array.from(ptrs.values()),r=canvas.getBoundingClientRect();return {d:Math.max(10,hyp(a[0].x-a[1].x,a[0].y-a[1].y)),cx:(a[0].x+a[1].x)/2-r.left,cy:(a[0].y+a[1].y)/2-r.top};}
+const ptrs=new Map();let pinch=null,fling=null,twist=0,twistOn=false;
+const TWIST_MIN=.13;   /* около 7°: обычный щипок карту не вертит */
+function pinchState(){const a=Array.from(ptrs.values()),r=canvas.getBoundingClientRect();return {d:Math.max(10,hyp(a[0].x-a[1].x,a[0].y-a[1].y)),a:Math.atan2(a[1].y-a[0].y,a[1].x-a[0].x),cx:(a[0].x+a[1].x)/2-r.left,cy:(a[0].y+a[1].y)/2-r.top};}
 function panBy(x0,y0,x1,y1){const r=canvas.getBoundingClientRect(),a=rayGround(x0-r.left,y0-r.top,0),b=rayGround(x1-r.left,y1-r.top,0);let dx=(a[0]-b[0])*S,dy=(a[1]-b[1])*S;const m=Math.hypot(dx,dy),k=m>260?260/m:1;cam.x+=dx*k;cam.y+=dy*k;clampCam();updateCam();return [dx*k,dy*k];}
 function hoverAt(x,y){const w=toWorld(x,y),c=Math.floor(w.x*U),r=Math.floor(w.y*U);G.hover=(c>=0&&c<COLS&&r>=0&&r<ROWS)?{c:c,r:r}:null;}
 canvas.addEventListener('pointerdown',e=>{
   e.preventDefault();if(!running)return;camAnim=null;fling=null;
   try{canvas.setPointerCapture(e.pointerId);}catch(_){}
   const p={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:e.timeStamp,vx:0,vy:0,moved:false,used:false};ptrs.set(e.pointerId,p);
-  if(ptrs.size>1){ptrs.forEach(q=>{q.moved=true;});G.hover=null;pinch=pinchState();return;}
+  if(ptrs.size>1){ptrs.forEach(q=>{q.moved=true;});G.hover=null;pinch=pinchState();twist=0;twistOn=false;return;}
   if(G.over||G.paused||G.trade)return;
   updateCam();
   /* монстра бьём сразу по касанию, палец попадает в него с запасом */
@@ -20,14 +21,17 @@ canvas.addEventListener('pointerdown',e=>{
 canvas.addEventListener('pointermove',e=>{
   const p=ptrs.get(e.pointerId);if(!p)return;const ox=p.x,oy=p.y,dt=Math.max(1,e.timeStamp-p.t);p.x=e.clientX;p.y=e.clientY;p.t=e.timeStamp;
   if(ptrs.size>=2){
-    const s=pinchState();if(pinch){const r=canvas.getBoundingClientRect();panBy(pinch.cx+r.left,pinch.cy+r.top,s.cx+r.left,s.cy+r.top);zoomAt(s.cx,s.cy,cam.z*s.d/pinch.d);}
+    const s=pinchState();if(pinch){const r=canvas.getBoundingClientRect();panBy(pinch.cx+r.left,pinch.cy+r.top,s.cx+r.left,s.cy+r.top);zoomAt(s.cx,s.cy,cam.z*s.d/pinch.d);
+      let da=wrapA(s.a-pinch.a);if(!twistOn){twist+=da;da=0;if(Math.abs(twist)>TWIST_MIN&&s.d>60){twistOn=true;}}
+      if(twistOn&&!G.trade&&!G.cine)rotateAt(s.cx,s.cy,da);}
     pinch=s;return;
   }
   if(!p.moved&&hyp(p.x-p.sx,p.y-p.sy)>10){p.moved=true;if(G.mode)G.hover=null;}
   if(p.moved){const d=panBy(ox,oy,p.x,p.y),k=Math.min(1,dt/40);p.vx+=(d[0]/dt*1000-p.vx)*k;p.vy+=(d[1]/dt*1000-p.vy)*k;}
 });
 function endPtr(e,cancel){
-  const p=ptrs.get(e.pointerId);if(!p)return;ptrs.delete(e.pointerId);const was=pinch;pinch=null;
+  const p=ptrs.get(e.pointerId);if(!p)return;ptrs.delete(e.pointerId);const was=pinch;pinch=ptrs.size>1?pinchState():null;
+  if(was&&!pinch&&twistOn){twistOn=false;if(Math.abs(cam.a)<.1&&!camAnim)northView();}   /* почти север: доворачиваем сами */
   ptrs.forEach(q=>{q.moved=true;q.vx=q.vy=0;});
   if(!cancel&&p.moved&&!was&&!ptrs.size&&e.timeStamp-p.t<70&&Math.hypot(p.vx,p.vy)>60){const v=Math.hypot(p.vx,p.vy),k=Math.min(1,1500/cam.z/v);fling={x:p.vx*k,y:p.vy*k};}
   if(cancel||p.moved||p.used)return;tap(e.clientX,e.clientY);
@@ -54,6 +58,10 @@ function revealSel(b){
   const i=$('insp').getBoundingClientRect(),n=bs(b),p=project(b.c+n/2,heightAt(b.c+n/2,b.r+n/2)+.4,b.r+n/2),m=46;
   if(p.x<i.left-m||p.x>i.right+m||p.y<i.top-m)return;
   let dx=0,dy=0;if(i.width<vw*.6&&i.left>vw*.35)dx=p.x-(i.left-m-20);else dy=p.y-(i.top-m-20);
-  camAnim={z:cam.z,x:cam.x+dx/cam.z,y:cam.y+dy/cam.z/Math.sin(PITCH),t:.6};
+  const d=scr2map(dx/cam.z,dy/cam.z/Math.sin(PITCH));camAnim={z:cam.z,x:cam.x+d[0],y:cam.y+d[1],t:.6};
 }
 $('zHome').addEventListener('click',()=>{fling=null;homeView();});
+/* компас: виден, пока карта повёрнута; касание возвращает север наверх */
+const zNorth=$('zNorth'),needle=zNorth.firstElementChild;let compA=9;
+zNorth.addEventListener('click',()=>{fling=null;northView();AUD.play('tick');});
+function syncCompass(){if(Math.abs(cam.a-compA)<.002)return;compA=cam.a;zNorth.hidden=Math.abs(compA)<.02;needle.style.transform='rotate('+compA.toFixed(3)+'rad)';}

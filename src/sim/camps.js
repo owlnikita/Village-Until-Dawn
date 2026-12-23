@@ -117,7 +117,7 @@ function guardAI(m,dt){
 }
 function hitCamp(c,d){
   if(c.dead)return;
-  c.hp-=d;c.flash=0.1;popText(c.x+rnd(-8,8),c.y-40,String(Math.round(d)),'#ffffff');
+  c.hp-=d;c.flash=0.1;sfxAt('bhit',c.x,c.y);popText(c.x+rnd(-8,8),c.y-40,String(Math.round(d)),'#ffffff');
   if(c.hp<=0)destroyCamp(c);
 }
 function destroyCamp(c){

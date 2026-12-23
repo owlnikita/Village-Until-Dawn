@@ -16,6 +16,7 @@ function fxShot(s){
   if(s.life<=.1){part(x2,hPx(s.x2,s.y2)+.35,z2,0,0,0,.14,.34,hexc(s.col),.9,0,true);return;}   /* ближний бой: вспышка удара */
   const kind=s.col==='#ffe9a0'||s.col==='#ff8a2a'?'arrow':'orb',d=Math.hypot(x2-x1,z2-z1);
   const h1=s.h1>40?towerTop(s.x1,s.y1):hPx(s.x1,s.y1)+s.h1*.021;
+  sfxAt(kind,s.x1,s.y1);
   SHOTS.push({x1:x1,z1:z1,y1:h1,x2:x2,z2:z2,y2:hPx(s.x2,s.y2)+.3,t:0,T:clamp(d/(kind==='arrow'?13:9),.1,.5),k:kind,c:hexc(s.col),arc:d*.06});
 }
 function towerTop(x,y){const b=buildingAt(tcol(x),trow(y));return hPx(x,y)+(b&&b.type==='tower'?TOWER_H[b.lvl]+.4:1.8);}

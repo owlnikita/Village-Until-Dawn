@@ -79,7 +79,7 @@ function updateResearch(dt){
     AUD.play('upgrade');dust(ex(b),bcy(b),'#8ec5ff',14);
     syncLocks();
     if(q.k==='elixir'){G.transformDay=(G.t>=NSTART)?G.day+1:G.day;toast('Снадобье готово! '+(G.transformDay>G.day?'Следующей':'Этой')+' ночью все жители станут демонами. Нападений не будет.','good',6000);}
-    else if(q.k==='lilyburn'){G.blessed=true;applyNight();startCine('burn',ex(b),bcy(b));dust(ex(b),bcy(b),'#ffd24a',28);dust(ex(b),bcy(b),'#fff2a8',14);fogGridSync();if(!G.campsGen)genCamps();
+    else if(q.k==='lilyburn'){G.blessed=true;AUD.play('bless');applyNight();startCine('burn',ex(b),bcy(b));dust(ex(b),bcy(b),'#ffd24a',28);dust(ex(b),bcy(b),'#fff2a8',14);fogGridSync();if(!G.campsGen)genCamps();
       const burnMsg='Лилия сгорела в священном огне. День теперь на 20 с длиннее, а башни и герои бьют на 15% сильнее. В тумане проснулись логова тьмы: посылайте отряды днём.';
       if(G.cine&&G.cine.kind==='burn')G.cine.after=[burnMsg,'good',8000];   /* уведомление показывается после ролика */
       else toast(burnMsg,'good',8000);}
