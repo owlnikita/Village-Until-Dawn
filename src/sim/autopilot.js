@@ -118,6 +118,7 @@ function apThink(){
   const fishUp=upLv('fishing')>0,fishing=!G.demon&&!fishUp,plan={wood:0,stone:0,coin:0},pend=pendingOf('fishing')>0;
   const fishTime=fishing&&!pend&&(D>=3||cold)&&P>=7&&towers>=1;
   if(fishTime&&n('academy')){const a=G.buildings.find(b=>b.type==='academy'&&(b.queue||[]).length<QMAX),c=rsCost('fishing');if(a&&canAfford(c)){queueUpg('fishing',a);return;}Object.assign(plan,c);}
+  if(G.tur&&G.tur.w===2&&!turOn()&&!isEvening(G.t)&&canAfford(turCost())&&apKeep(turCost(),{food:60,coin:80})){turAuto();return;}
   {const q=(G.ruins||[]).find(q=>q.s===1),c=q&&{wood:30+5*D,stone:Math.round((30+5*D)*.7)};if(q&&D>=5&&canAfford(c)&&apKeep(c,{wood:160,stone:120})){pay(c);ruinLight(q);return;}}
   /* рабочие руки: зимой сначала люди у рыбаков, потом у дров; монеты и камень подождут */
   if(!hideTime()&&P>3){const jobs=t=>G.buildings.filter(b=>b.type===t&&jobFree(b)>0),from=l=>l.find(t=>G.buildings.some(b=>b.type===t&&jobWorkers(b).length));

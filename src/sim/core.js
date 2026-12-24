@@ -105,7 +105,7 @@ function seasonInfo(d){
   }
   return {id:SEASON_ORDER[0],left:1,year:0};
 }
-function seasonAt(d){if(G&&G.eternal)return 'winter';return seasonInfo(d).id;}   /* вечная зима: сезон не меняется */
+function seasonAt(d){const q=G&&G.tur?turSeason(d):'';if(q)return q;if(G&&G.eternal)return 'winter';return seasonInfo(d).id;}   /* вечная зима: сезон не меняется */
 function daysLeftInSeason(d){return seasonInfo(d).left;}
 const ADM_KEY='derevnya-admin',ADM_DEF={wood:45,stone:20,food:30,coin:0,vill:3,day:1,hp:1,dmg:1,spd:1,cnt:1,god:false,free:false,reveal:false,peace:false,ai:true,perf:false,atlas:true,skin:'mob',pskin:'human',rain:'auto',storm:'auto'};
 const ADM=Object.assign({},ADM_DEF);
@@ -117,7 +117,7 @@ const BIOME_TIP={stone:'В пустыне камня на 30% больше, в �
 const DES_FARM=0.55,SWAMP_SP=0.75;   /* по болоту пешие враги идут на 25% медленнее */
 function biomeMul(b){const q=BIOMES[biomeAt(b.c,b.r)];return (q&&q.mul[b.type])||1;}
 function curMod(k,b){ /* дождь: еда ×1.05; множители врагов из админ-панели */
-  let v=G.mods[k]*sagaMod(k);if(b)v*=biomeMul(b);
+  let v=G.mods[k]*sagaMod(k)*turMod(k);if(b)v*=biomeMul(b);
   if(k==='foodProd'&&!(b&&inTaiga(b.c,b.r)))v*=1+(b&&b.type==='fisher'?(1.4/1.3-1):0.05)*G.rain;   /* рыбакам дождь даёт 1,3 → 1,4 от фермы */else if(k==='mobHp')v*=ADM.hp;else if(k==='mobDmg')v*=ADM.dmg;else if(k==='mobSpeed')v*=ADM.spd;
   return v;
 }
@@ -142,6 +142,7 @@ function updateSeason(dt){
   applyNight();
 }
 function applyNight(){let e=G?curMod('nightExt'):0;
+  if(G&&G.tur)e+=turNight();
   if(!(G&&G.demon))e+=NIGHT_H;   /* обычная ночь людей длиннее на 10 с: 44 с вместо 34 */
   if(G&&G.demon)e-=DEMON_SUMMER_CUT*(1-clamp(e/40,0,1));   /* лето (e=0): −14 с, зима (e=40): без сокращения и +40 с */
  const bl=(G&&G.blessed&&!G.demon)?BLESS_DAY:0;   /* путь света: день длиннее, ночь прежней длины */

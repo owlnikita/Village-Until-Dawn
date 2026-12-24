@@ -178,3 +178,6 @@ body.menu #hud{display:none}
 @media (min-width:700px) and (min-height:521px){.fcard{max-width:760px;display:grid;grid-template-columns:270px 1fr;gap:18px;align-items:start}.fleft{position:sticky;top:0}}
 
 .apch{display:flex;flex-wrap:wrap;gap:6px}.apch .ab{flex:1 1 30%}.apch .ab.on{box-shadow:0 0 0 2px var(--accent)}
+
+@media (max-height:520px){#fateL:has(>:nth-child(5)){display:grid;grid-template-columns:repeat(3,1fr)}#fateL:has(>:nth-child(5)) .fopt{min-height:0!important;padding:7px 11px!important}#fateL:has(>:nth-child(5)) .fopt small{font-size:12px}}
+@media (max-height:900px) and (min-height:521px){#fateL:has(>:nth-child(5)) .fopt{min-height:0!important;padding:8px 13px!important}#fate:has(#fateL>:nth-child(5)) .card{gap:7px;padding:14px}#fate:has(#fateL>:nth-child(5)) h2{font-size:22px}}

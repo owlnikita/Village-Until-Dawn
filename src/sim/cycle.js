@@ -100,7 +100,7 @@ function update(dt){
   updateExpeditions(dt);
   updateDens(dt);
   updateLegion(dt);
-  updateMobs(dt);sagaUpdate(dt);updateWonder(dt);updateBell(dt);updateFate(dt);updatePlague(dt);updateLegacy(dt);
+  updateMobs(dt);sagaUpdate(dt);updateWonder(dt);updateBell(dt);updateFate(dt);updatePlague(dt);updateLegacy(dt);updateTurtle(dt);
   updateFauna(dt);
   updateTowers(dt);
   updateBurn(dt);

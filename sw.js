@@ -1,4 +1,4 @@
-const VERSION='v15';
+const VERSION='v16';
 const SHELL = `derevnya-shell-${VERSION}`;
 const RUNTIME = `derevnya-runtime-${VERSION}`;
 // музыка и фон природы: меняются редко, живут отдельно от версии игры

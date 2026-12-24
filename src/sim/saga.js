@@ -53,7 +53,7 @@ const OMENS={
   duel:{n:'Поединок',d:'Придёт только чемпион с парой слуг. Бейте его, когда он замахивается!',q:.3,from:6,w:2,ai:1}
 };
 function omen(id){return !!(G.omen&&G.omen.id===id&&G.omen.day===G.day);}
-function sagaQuota(){const o=G.omen&&G.omen.day===G.day?OMENS[G.omen.id].q:1;return o*(G.calmDay===G.day-1?1.25:1)*(1+.15*boon('greed'))*(isBossDay(G.day)?.8:1);}
+function sagaQuota(){const o=G.omen&&G.omen.day===G.day?OMENS[G.omen.id].q:1;return o*(G.calmDay===G.day-1?1.25:1)*(1+.15*boon('greed'))*((turOn()||{}).q||1)*(isBossDay(G.day)?.8:1);}
 function isBossDay(d){return d%5===0;}
 function omenRoll(){
   const d=G.day,h=G.omenH||(G.omenH=[]);G.omen=null;
@@ -94,7 +94,7 @@ function sagaKill(m,reward){
   if(reward&&omen('undead')&&!m.by&&!m.def.oneshot&&!m.def.boss&&!m.def.air&&Math.random()<.35){const s=spawnMob('skel',m);s.by=-1;dust(m.x,m.y,'#7cf0a0',8);}
   if(reward)taskEv('kill');
 }
-function sagaCoin(m){return Math.round(m.def.coin*(m.cm||1)*(m.cap?(boon('bounty')?6:2):1)*(1+boon('greed'))*(omen('blood')?2:1));}
+function sagaCoin(m){return Math.round(m.def.coin*(m.cm||1)*(m.cap?(boon('bounty')?6:2):1)*(1+boon('greed'))*(omen('blood')?2:1)*((turOn()||{}).loot||1));}
 /* ---------- боссы ---------- */
 const BOSSES=[
   {t:'brute',n:'Гнилобрюх',h:'Сэр Молот',a:['slam']},

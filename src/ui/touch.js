@@ -48,7 +48,7 @@ function tap(cx,cy){
   if(!running||G.over||G.trade||G.pick||G.ask)return;updateCam();
   if(G.mode){hoverAt(cx,cy);const h=G.hover;if(!h)return;tryBuild(h.c,h.r);return;}
   const cv=G.caravan;if(cv&&pickUnit([cv],cx,cy,46,.5,()=>true)&&tapCaravan({x:cv.x,y:cv.y}))return;
-  if(!G.msel&&pickRuin(cx,cy))return;
+  if(!G.msel&&(pickTurtle(cx,cy)||pickRuin(cx,cy)))return;
   if(G.lily&&pickUnit([G.lily],cx,cy,34,.3,()=>true)&&pickLily({x:G.lily.x,y:G.lily.y-10}))return;
   const cp=pickUnit(G.camps,cx,cy,Math.max(36,44*cam.z),.4,o=>!o.dead);if(cp&&tapCamp({x:cp.x,y:cp.y-14}))return;
   if(!G.msel&&!G.cine){
