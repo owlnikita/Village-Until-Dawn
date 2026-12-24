@@ -184,7 +184,7 @@ const CHAP=[[1,'Глава I. Первые огни'],[11,'Глава II. Дол
 function chapter(){if(G.won)return 'Бесконечная ночь';let s='';CHAP.forEach(c=>{if(G.day>=c[0])s=c[1];});return s;}
 function sagaBeforeDawn(){const t=G.task;if(t&&!t.done&&t.id==='safe'&&!(G.ai&&G.ai.lostB>0))taskEv('safe');}
 function sagaDawn(){
-  G.stars=[];G.starT=undefined;omenRoll();taskRoll();
+  G.stars=[];G.starT=undefined;omenRoll();taskRoll();wonderDawn();
   let s='';if(G.omen)s=' Знамение: «'+OMENS[G.omen.id].n+'». '+OMENS[G.omen.id].d;else if(isBossDay(G.day))s=' Сегодня придёт '+bossName(G.day)+'!';
   if(!G.won&&(G.day===11||G.day===21))s=' '+chapter()+'.'+s;
   if(G.won===1){G.won=2;setTimeout(sagaWin,900);}
@@ -209,4 +209,4 @@ function chainShot(b,m,d){
   if(!boon('chain')||(b.sc=(b.sc|0)+1)%4)return;let n=1+boon('chain'),x=m.x,y=m.y;
   G.mobs.slice().filter(o=>o!==m&&!o.dead&&dist(o.x,o.y,m.x,m.y)<80).slice(0,n).forEach(o=>{fxShot({x1:x,y1:y,h1:12,x2:o.x,y2:o.y,h2:12,life:.16,col:'#8fd0ff',a2:flyH(o)});hitMob(o,d*.6,'magic');});
 }
-const SAGA0=()=>({boons:{},omen:null,omenH:[],task:null,taskN:0,pick:null,boonNext:0,won:0,calmDay:0,goldDay:0,phx:0,stars:[],reroll:0,bellT:0});
+const SAGA0=()=>({boons:{},omen:null,omenH:[],task:null,taskN:0,pick:null,boonNext:0,won:0,calmDay:0,goldDay:0,phx:0,stars:[],reroll:0,bellT:0,wonder:null,wonP:null,wonD:0});

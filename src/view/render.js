@@ -156,6 +156,7 @@ function skyState(){
   if(G.blessed)sc=mix3(sc,[1,.86,.56],.22*(1-na));
   const c=G.cine;if(c&&c.kind==='transform'){const d=clamp(c.t/1.6,0,1)*(c.t<3.8?1:clamp(1-(c.t-3.8)/3,0,1));ss*=1-.75*d;sk=mix3(sk,[.10,.05,.20],d*.8);}
   if(c&&c.kind!=='transform'){const d=clamp(1-c.t/c.dur,0,1);ss*=1+.5*d;sc=mix3(sc,[1,.85,.5],d*.6);}
+  const ek=eclipseK();if(ek>0){ss*=1-.86*ek;sc=mix3(sc,[1,.62,.36],ek*.8);sk=mix3(sk,[.13,.13,.27],ek*.9);gd=mix3(gd,[.07,.06,.11],ek*.9);fg=mix3(fg,[.02,.02,.05],ek*.9);}
   if(flash>0){const f=flash*flash*2.2;sk=[sk[0]+f*.55,sk[1]+f*.6,sk[2]+f*.8];}
   return {sc:sc,ss:ss,sk:sk,gd:gd,fg:fg,na:na};
 }
@@ -204,6 +205,7 @@ function collect(){
   if(FFS.k>.02){const n=Math.ceil(FF_N*.8);for(let i=0;i<n;i++){const f=FF[i];if(!f.init||!FFA[f.a].ok)continue;const b=Math.max(0,Math.sin(NOW*f.sp+f.ph));wpart(f.x*U,hPx(f.x,f.y)+.35+.18*Math.sin(f.ph),f.y*U,.045+.05*b,f.w?[1,.92,.45]:[.62,1,.45],FFS.k*(.25+.75*b),true);}}
   if(AUR.k>.01)auroraGeo();
   for(const k in G.env.hp){const c=(+k)%COLS,r=Math.floor((+k)/COLS),d=decor[r][c],df=CHOP[d],rk=d===2?rockOf(c,r):null;if(!df)continue;const x=c+(rk?rk.w:1)/2,z=r+(rk?rk.h:1)/2;if(onView(x,z,1))bar3(x,heightAt(x,z)+(d===2?.55:1.25),z,24,G.env.hp[k]/(rk?rk.hits:df.hits),d===2?[.78,.82,.86]:[.95,.68,.25]);}
+  if(G.wonder)drawWonder();
   if(G.cine)cineScene();
 }
 const WPT=[];

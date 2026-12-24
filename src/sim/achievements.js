@@ -6,6 +6,14 @@
    Прогресс общий для всех игр (localStorage). */
 const ACH_KEY='derevnya-ach';
 const ACH={
+  wonder_first:{
+    name:'Своими глазами',desc:'Увидьте одно из редких чудес',on:['wonder'],test:()=>wonderCount()>=1,
+    reward:{text:'открыт «Дневник чудес» в летописи'}
+  },
+  wonder_all:{
+    name:'Летописец чудес',desc:'Увидьте все редкие чудеса',on:['wonder'],test:()=>wonderCount()>=Object.keys(WONDERS).length,
+    reward:{text:'дневник чудес заполнен'}
+  },
   night_lord:{
     name:'Рассвет наступил',desc:'Победите главного врага на 30-й день',on:['win'],test:g=>g.won>0,
     reward:{res:{coin:500},text:'+500 монет'}

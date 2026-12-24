@@ -55,7 +55,7 @@ const AUD=(function(){
     const combat=s[0]==='combat';if(voices>(combat?14:24))return;
     let v=s[1][Math.floor(Math.random()*s[1].length)];if(s[1].length>1&&v===s.prev)v=s[1][(s[1].indexOf(v)+1)%s[1].length];s.prev=v;
     const q=buf[v];if(!q)return;last[name]=now;
-    const t=ctx.currentTime+((a&&a.delay)||0),src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=q.b;src.playbackRate.value=1+(Math.random()*2-1)*s[3];
+    const t=ctx.currentTime+((a&&a.delay)||0),src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=q.b;src.playbackRate.value=((a&&a.rate)||1)*(1+(Math.random()*2-1)*s[3]);
     g.gain.value=s[2]*(a&&a.v!==undefined?a.v:1);src.connect(g);
     if(a&&a.pan&&ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=a.pan;g.connect(p);p.connect(bus[s[0]]);}else g.connect(bus[s[0]]);
     voices++;src.onended=()=>{voices--;g.disconnect();};src.start(t,q.at);
