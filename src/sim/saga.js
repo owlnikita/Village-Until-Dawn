@@ -28,10 +28,10 @@ function sagaMod(k){
   if(!G||!G.boons)return 1;const o=G.omen&&G.omen.day===G.day?G.omen.id:'';
   switch(k){
     case 'towerRange':return (1+.08*boon('keen'))*(o==='fog'&&!isDayFree()?.82:1);
-    case 'woodProd':case 'stoneProd':return (1+.2*boon('hands'))*(sickNow()?.5:1);
-    case 'foodProd':return (1+.25*boon('larder'))*(sickNow()?.6:1);
-    case 'coinProd':return (1+.3*boon('trade'))*(sickNow()?.5:1);
-    case 'arrival':return sickNow()?0:1+.25*boon('folk');
+    case 'woodProd':case 'stoneProd':return (1+.2*boon('hands'))*workMul(.5);
+    case 'foodProd':return (1+.25*boon('larder'))*workMul(.6);
+    case 'coinProd':return (1+.3*boon('trade'))*workMul(.5);
+    case 'arrival':return sickNow()||G.quar===G.day||G.plague?0:1+.25*boon('folk');
     case 'villSpeed':return (1+.25*boon('swift'))*(sickNow()?.8:1);
     case 'mobSpeed':return o==='fog'?.78:1;
     case 'mobHp':return o==='blood'?1.6:1;

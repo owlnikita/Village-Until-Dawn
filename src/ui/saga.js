@@ -20,7 +20,7 @@ $('winGo').addEventListener('click',()=>{$('win').hidden=true;G.paused=false;boo
 const sgG=$('saga'),sgB=$('sgB'),sgS=$('sgS'),bsEl=$('boss');
 function hudSaga(){
   let a,b;const t=G.task,o=G.omen&&G.omen.day===G.day?OMENS[G.omen.id]:null,l=5-G.day%5;a=t?(t.done?'✓ Поручение выполнено':taskText(t)):chapter();b=o?'Сегодня: '+o.n:l===5?'Сегодня: '+bossName(G.day):l===1?'Завтра: '+bossName(G.day+1):'';
-  if(sickNow())b='Лихорадка: работа вполсилы';else if(G.fate&&G.fate.hit)b=G.fate.look?'Разбейте упавшую звезду!':'Упала звезда: показать';else if(G.iron>=G.day&&!b)b='Звёздное железо: урон +25%';
+  if(G.plague)b='Чума! Больных: '+plagueSick().length+'. Показать';else if(G.quar===G.day)b='Карантин до рассвета';else if(sickNow())b='Лихорадка: работа вполсилы';else if(G.fate&&G.fate.hit)b=G.fate.look?'Разбейте упавшую звезду!':'Упала звезда: показать';else if(G.iron>=G.day&&!b)b='Звёздное железо: урон +25%';
   const wo=G.wonder;if(wo){a=WONDERS[wo.id].n;b=wo.look||!wo.p?'Редкое чудо':'Коснитесь, чтобы посмотреть';}
   if(sgB._v!==a){sgB._v=a;sgB.textContent=a;sgG.classList.toggle('ok',!!(t&&t.done));}if(sgS._v!==b){sgS._v=b;sgS.textContent=b;sgS.hidden=!b;}
   const m=G.mobs.find(x=>x.nm&&x.bk&&!x.dead&&(ADM.reveal||!inFog(x.x,x.y)));bsEl.hidden=!m;sgG.hidden=!!m;
@@ -33,6 +33,7 @@ function wonderLook(){
 }
 sgG.addEventListener('click',()=>{
   if(wonderLook())return;
+  if(G.plague){const v=plagueSick().sort((a,b)=>a.plg-b.plg).find(v=>v.state!=='hide'&&v.state!=='tower');if(v){const z=clamp(homeZ()*1.35,cam.minZ,cam.maxZ);camAnim={z:z,x:v.x-vw/2/z,y:v.y+uiShift(z)-vh/2/z,a:cam.a,t:0};AUD.play('select');return;}}
   const mt=G.fate;if(mt&&mt.id==='meteor'&&mt.hit&&!mt.look){mt.look=1;const z=clamp(homeZ(),cam.minZ,cam.maxZ);camAnim={z:z,x:mt.x-vw/2/z,y:mt.y+uiShift(z)-vh/2/z,a:cam.a,t:0};AUD.play('select');return;}
   const h=[],o=G.omen&&G.omen.day===G.day?OMENS[G.omen.id]:null,nb=G.day+(5-G.day%5)%5,row=(a,b)=>'<div class="lrow"><b>'+a+'</b><small>'+b+'</small></div>';
   h.push(row(chapter(),G.won?'Повелитель ночи повержен. Сколько ещё продержитесь?':'Цель: победить последнего босса. Это '+(G.demon?BFIN.h:BFIN.n)+', он придёт на '+Math.max(30,nb)+'-й день. Сейчас день '+G.day+'.'));
