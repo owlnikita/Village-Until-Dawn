@@ -145,6 +145,7 @@ function heroSkin(k,dm){
   return [(dm?'d':'')+k,k==='paladin'?(dm?[.62,.10,.26]:[.82,.20,.20]):k==='healer'?[.92,.95,.92]:STEEL];
 }
 function drawHero3(h){
+  if(h.in)return;
   const s=vst(h);if(!onView(s.x,s.z,1))return;if(h.exp&&!ADM.reveal&&inFog(h.x,h.y))return;po();
   const dm=demonTint()&&!h.tfw,hv=HEROV[h.kind],hd=HERO[h.kind],y=groundPx(s.x*S,s.z*S)+(hd.air?flyY(s,hd.air):0);
   if(struck(h,s))act(s,hv?hv.r+'.attack':h.kind==='paladin'?(s.alt=!s.alt)?'hum.slice':'hum.chop':'hum.cast',.6);
@@ -158,6 +159,7 @@ function drawHero3(h){
   if(h.tfw)play(s,'hum.raise',.3);else humAnim(s,'hum.idle');
   PO.fl=h.flash>0?.8:0;PO.sw=-2;const sk=heroSkin(h.kind,dm);if(!dm&&G.blessed)PO.gl=1.12;
   put(MODELS[sk[0]],s.x,y,s.z,s.ry,CHS*(h.kind==='paladin'?1.14:1.06),sk[1],PO);
+  if(h.exp&&G.heroes.find(o=>o.exp===h.exp&&!HERO[o.kind].air)===h)flagPole(s.x-Math.sin(s.ry)*.16,y,s.z-Math.cos(s.ry)*.16,.62,.46);
   if(h.kind==='mage')light(s.x,s.z,1.5,dm?VIO:WARM,.75);else if(h.kind==='healer')light(s.x,s.z,1.1,GREEN,.4);
   ring(s.x,s.z,.27,h.kind==='paladin'?[1,.80,.35]:h.kind==='healer'?[.5,1,.65]:[1,.5,.2],.6,.045);
   if(h.hp<h.maxHp)bar3(s.x,y+.9,s.z,22,h.hp/h.maxHp,[.48,.85,.40]);

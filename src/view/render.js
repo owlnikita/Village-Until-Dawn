@@ -15,23 +15,24 @@ function biomeOf(b){if(b._bmv!==terrVer||b._bm===undefined){b._bmv=terrVer;b._bm
 function buildingParts(b,put1,o){
   const t=b.type,l=b.lvl,dm=o.demon,bm=o.bm||0,Bs=BSFX[bm],roof=dm?DROOF:(o.roof||(bm?BROOF[bm]:ROOF)[(b.id*7)%4]);
   const orn=bm?(x,z,s)=>put1('orn'+Bs,x,0,z,(b.id%5)*.4,s||1,STEEL):()=>{};
+  const fc=flagRgb(flagOf().a);
   switch(t){
     case 'bell':{const rf=dm?DROOF:[STEEL,[.84,.30,.25],[.25,.46,.78],[.17,.52,.50],STEEL,STEEL][l]||STEEL;put1(l>1?'bell'+l:'bell',0,0,0,0,1,rf);put1('bell_swing',0,[0,1.1,1.24,1.56,1.62,1.92][l]||1.1,0,0,[0,1,1.05,.95,.9,.95][l]||1,l===3?[.80,.90,1]:STEEL,l===3?{ov:.75}:l===5?{gl:1.35}:null);
       if(l>4)put1('bellsun',0,2.86+.05*Math.sin(NOW*1.6),0,NOW*.7,1,STEEL,{gl:1.5});break;}
-    case 'house':put1((l>1?'house2':'house1')+Bs,0,0,-.04,HOUSE_ROT[b.id%5],l>2?1.06:1,roof);if(bm)orn(.40,.42);else if(l>1)put1('p_barrel',.36,0,.40,1,1.1,STEEL);if(l>2){put1('flag',-.38,0,.34,.3,.62,roof);put1('p_crates',-.36,0,.42,.4,.8,STEEL);}break;
+    case 'house':put1((l>1?'house2':'house1')+Bs,0,0,-.04,HOUSE_ROT[b.id%5],l>2?1.06:1,roof);if(bm)orn(.40,.42);else if(l>1)put1('p_barrel',.36,0,.40,1,1.1,STEEL);if(l>2){put1('flag',-.38,0,.34,.3,.62,fc);put1('p_crates',-.36,0,.42,.4,.8,STEEL);}break;
     case 'wood':put1('wood',0,0,-.04,0,.92+l*.03,roof);if(l>1)put1('p_lumber',.38,0,.36,.5,1.2,STEEL);if(l>2)put1('p_lumber',-.40,0,.34,-.3,1.25,STEEL);else orn(-.40,.40);break;
     case 'stone':put1('stone',0,0,-.06,0,.96+l*.03,roof);if(l>1)put1('p_stones',.36,0,.38,.5,1.15,STEEL);if(l>2)put1('p_wheelbarrow',-.36,0,.40,2.4,1.2,STEEL);else orn(-.40,.40);break;
     case 'farm':{put1('field',0,0,0,0,1,STEEL);const g=o.grow===undefined?1:o.grow;if(g>.05)put1('crop',0,.05,0,0,1,g>.72?[.95,.78,.28]:[.50,.72,.26],{sy:.25+.8*g,sw:.35});if(l>1)put1('scarecrow',.0,0,-.12,.2,.95,STEEL);if(l>2){put1('mill',.30,0,-.34,.3,.78,roof);put1('mill_part',.30+Math.sin(.3)*MODELS.mill_part_at[2]*.78,MODELS.mill_part_at[1]*.78,-.34+Math.cos(.3)*MODELS.mill_part_at[2]*.78,.3,.78,STEEL);}break;}
-    case 'market':put1('market',0,0,-.05,0,.9+l*.04,roof);if(l>1)put1('p_sack',.40,0,.40,0,1.4,STEEL);if(l>2)put1('flag',-.42,0,.32,.2,.8,roof);else orn(-.42,.40);break;
-    case 'tower':put1('tower1'+Bs,0,0,0,0,1,roof,{sy:TOWER_H[l]/1.36});if(l>1)put1('flag',-.30,TOWER_H[l]+.0,-.22,.2,.55,roof);if(l>2){put1('p_target',.40,0,.42,.3,1,STEEL);put1('flag',.30,TOWER_H[l],-.22,-.2,.55,roof);}else orn(.42,.42,.9);break;
+    case 'market':put1('market',0,0,-.05,0,.9+l*.04,roof);if(l>1)put1('p_sack',.40,0,.40,0,1.4,STEEL);if(l>2)put1('flag',-.42,0,.32,.2,.8,fc);else orn(-.42,.40);break;
+    case 'tower':put1('tower1'+Bs,0,0,0,0,1,roof,{sy:TOWER_H[l]/1.36});if(l>1)put1('flag',-.30,TOWER_H[l]+.0,-.22,.2,.55,fc);if(l>2){put1('p_target',.40,0,.42,.3,1,STEEL);put1('flag',.30,TOWER_H[l],-.22,-.2,.55,fc);}else orn(.42,.42,.9);break;
     case 'barracks':put1('barracks',0,0,-.05,0,1,dm?DROOF:[.26,.44,.80]);put1('p_rack',.42,0,.42,-.3,1.1,STEEL);orn(-.42,.42);break;
-    case 'ballista':put1('ball_base',0,0,0,0,1,STEEL);put1('ball_head',0,.43,0,o.aim===undefined?.5:o.aim,1+l*.04,STEEL);if(l>1)put1('flag',-.36,0,-.34,.2,.75,roof);if(l>2){put1('flag',.36,0,-.34,-.2,.75,roof);put1('p_crate',.34,0,.36,.4,1,STEEL);}break;
+    case 'ballista':put1('ball_base',0,0,0,0,1,STEEL);put1('ball_head',0,.43,0,o.aim===undefined?.5:o.aim,1+l*.04,STEEL);if(l>1)put1('flag',-.36,0,-.34,.2,.75,fc);if(l>2){put1('flag',.36,0,-.34,-.2,.75,fc);put1('p_crate',.34,0,.36,.4,1,STEEL);}break;
     case 'frost':{const g=.98+l*.05;put1('frost',0,0,0,0,1,STEEL,{sy:.94+l*.06});put1('frost_gem',0,1.18+l*.06+.04*Math.sin(NOW*1.7+b.id),0,NOW*.8,.85+l*.16,STEEL,{gl:1.6});void g;break;}
     case 'trap':put1('trap',0,0,0,(b.id%4)*1.5708,1,STEEL,{sy:(o.bite?1.5:.95)+l*.12});break;
     case 'roost':put1('roost',0,0,0,0,1,roof);orn(-.38,.40);break;
-    case 'kennel':put1('kennel',0,0,0,0,1,roof);if(l>1)put1('p_barrel',.38,0,.40,1,.9,STEEL);if(l>2)put1('flag',-.40,0,-.38,.2,.8,roof);if(bm)orn(-.42,.10,.8);break;
-    case 'academy':put1('church',0,0,-.15,0,1,dm?DROOF:[.26,.42,.74]);put1('p_crate',.75,0,.72,.3,1.4,STEEL);put1('flag',-.78,0,.70,.2,1.1,dm?DROOF:[.95,.75,.3]);orn(.4,.86,1.3);break;
-    case 'wall':{const st=o.stone,P=st?'stn_post':bm?'w'+Bs[1]+'_post':'pal_post',A=st?'stn_arm':bm?'w'+Bs[1]+'_arm':'pal_arm',sy=1+(l-1)*.14,mk=o.mask||0;put1(P,0,0,0,0,1,STEEL,{sy:sy});[[2,0],[1,1.5708],[8,3.1416],[4,-1.5708]].forEach(q=>{if(mk&q[0])put1(A,0,0,0,q[1],1,STEEL,{sy:sy});});if(l>2)put1('flag',0,st?.72*sy:.66*sy,0,.3,.4,roof);break;}
+    case 'kennel':put1('kennel',0,0,0,0,1,roof);if(l>1)put1('p_barrel',.38,0,.40,1,.9,STEEL);if(l>2)put1('flag',-.40,0,-.38,.2,.8,fc);if(bm)orn(-.42,.10,.8);break;
+    case 'academy':put1('church',0,0,-.15,0,1,dm?DROOF:[.26,.42,.74]);put1('p_crate',.75,0,.72,.3,1.4,STEEL);orn(.4,.86,1.3);break;
+    case 'wall':{const st=o.stone,P=st?'stn_post':bm?'w'+Bs[1]+'_post':'pal_post',A=st?'stn_arm':bm?'w'+Bs[1]+'_arm':'pal_arm',sy=1+(l-1)*.14,mk=o.mask||0;put1(P,0,0,0,0,1,STEEL,{sy:sy});[[2,0],[1,1.5708],[8,3.1416],[4,-1.5708]].forEach(q=>{if(mk&q[0])put1(A,0,0,0,q[1],1,STEEL,{sy:sy});});if(l>2)put1('flag',0,st?.72*sy:.66*sy,0,.3,.4,fc);break;}
     case 'statue':put1('plinth',0,0,0,0,1,STEEL);put1('statue',0,.34,0,0,.36,STEEL,{fa:CLIPS['hum.pose'][0],fb:CLIPS['hum.pose'][0]});break;
     case 'lookout':put1('lookout',0,0,0,.0,.96,roof);orn(.42,.42);break;
     case 'fisher':put1('fisher',0,0,-.02,0,.98,roof);put1('fisher_part',MODELS.fisher_part_at[0]*.98,MODELS.fisher_part_at[1]*.98,MODELS.fisher_part_at[2]*.98-.02,0,.98,STEEL);if(l>1)put1('shelffish',-.32,0,.44,.2,1.2,STEEL);if(l>2)put1('boat',.38,0,.46,.6,1.1,STEEL);break;
@@ -74,7 +75,11 @@ function drawBuildings(){
       put(MODELS[m],b._x+dx+wob,b._y+y*PO.sy/(o&&o.sy?o.sy:1),b._z+dz,r,s*pop,t,PO);};
     buildingParts(b,p1,{bm:bmt,demon:dm,stone:stone,mask:b._mask,grow:b.type==='farm'?farmGrow(b):1,aim:b._aim||0,bite:b.type==='trap'&&b.cd>TYPES.trap.rate-.3});
     const w=WARM,x=b._x,z=b._z;
-    if(b.type==='bell')bellGlow(b,x,z,nk);
+    if(b.type==='bell'){bellGlow(b,x,z,nk);flagPole(x+.43,b._y,z-.43,(1.05+.16*b.lvl)*rise,.86+.07*b.lvl);}
+    else if(b.type==='barracks')flagPole(x+.42,b._y,z-.40,.88*rise,.56);
+    else if(b.type==='academy')flagPole(x-.80,b._y,z+.72,1.02*rise,.62);
+    else if(b.type==='tower'&&b.lvl>2)addFlag(x+.30,b._y+TOWER_H[3]+.62,z-.22,.40,.29,b.id);
+    if(b.type==='bell'){}
     else if(b.type==='house'){if(lit)light(x,z+.35,2.1,w,.85*nk);else light(x,z+.35,1.4,w,.25*nk);}
     else if(b.type==='tower'){light(x,z+.1,2.3,w,.85*nk);const v=arch.get(b.id);if(v){const s=v._av||(v._av={ry:0,clip:null,t:0,bt:0,lcd:0,sp:0,x:x,z:z});s.x=x;s.z=z;
         if(struck(b,s))act(s,'hum.shoot',.5);let m2=null,bd=towerRange(b)*U*1.1;G.mobs.forEach(m=>{if(m.dead)return;const d=Math.hypot(m.x*U-x,m.y*U-z);if(d<bd){bd=d;m2=m;}});if(m2)turn(s,Math.atan2(m2.x*U-x,m2.y*U-z),FDT*10);else turn(s,Math.sin(NOW*.3+b.id)*1.4,FDT*2);
@@ -98,6 +103,7 @@ function drawBuildings(){
     if(b.hp<b.maxHp*.995&&((b.type!=='wall'&&b.type!=='trap')||b.hp<b.maxHp*.8||G.sel===b.id))bar3(x,b._y+pickH(b)+.28,z,n>1?46:30,b.hp/b.maxHp,b.hp/b.maxHp>.5?[.48,.80,.37]:b.hp/b.maxHp>.25?[.95,.66,.22]:[.90,.33,.28]);
     if(b.hp<b.maxHp*.35&&Math.random()<FDT*7)part(x+rnd(-.25,.25),b._y+rnd(.4,.8),z,rnd(-.1,.1)+WIND.w*.4,rnd(.4,.7),0,1.4,rnd(.16,.28),[.18,.17,.18],.5,-.1,false,.2);
     if((b.type==='barracks'||b.type==='roost')&&b.heroLost>0)LABELQ.push([x,b._y+1.35,z,'!',[1,.45,.38],20,1]);
+    if(b.type==='barracks'&&cam.z>.8){let q=0;G.heroes.forEach(h=>{if(h.home===b.id&&h.in)q++;});if(q)LABELQ.push([x,b._y+1.42,z,'×'+q,[1,.88,.52],15,1]);}
     if(b.type==='den'){const hn=hideTime()?legionHidden(b):0;if(hn>0)LABELQ.push([x,b._y+1.1,z,'×'+hn,[.85,.72,1],15,1]);}
   });
   /* звон колокола */
@@ -114,11 +120,11 @@ let SCENE_FRESH=true;
 
 /* ====================== КАДР ====================== */
 const Q={dpr:2,shadow:1536,soft:true,lvl:2,ema:0,n:0,cool:0};   /* уровень качества подстраивается под устройство */
-let PR=null,UBO=null,UB=new Float32Array(72),SMAP=null,LMAP=null,IBUF=null,IARR=new Float32Array(16*2048),DYN=null;
-const SUN={d:[.4,.8,.4]};
+let PR=null,UBO=null,UB=new Float32Array(76),SMAP=null,LMAP=null,IBUF=null,IARR=new Float32Array(16*2048),DYN=null;
+const SUN={d:[.4,.8,.4]},QK=[0,0,0,0];
 function initView(bin){
   if(!VIEW_OK)return;
-  PR={fogp:mkProg(VS_FOGP,FS_FOGP),model:mkProg(VS_MODEL,FS_MODEL,['SOFT']),skin:mkProg(VS_MODEL,FS_MODEL,['SKIN','SOFT']),depth:mkProg(VS_DEPTH,FS_NONE),depthS:mkProg(VS_DEPTH,FS_NONE,['SKIN']),terr:mkProg(VS_TERR,FS_TERR,['SOFT']),water:mkProg(VS_WATER,FS_WATER),lm:mkProg(VS_LM,FS_LM),pt:mkProg(VS_PT,FS_PT),tri:mkProg(VS_TRI,FS_TRI),lbl:mkProg(VS_LBL,FS_LBL),wx:mkProg(VS_WX,FS_WX),tw:mkProg(VS_TW,FS_TW)};
+  PR={fogp:mkProg(VS_FOGP,FS_FOGP),model:mkProg(VS_MODEL,FS_MODEL,['SOFT']),skin:mkProg(VS_MODEL,FS_MODEL,['SKIN','SOFT']),depth:mkProg(VS_DEPTH,FS_NONE),depthS:mkProg(VS_DEPTH,FS_NONE,['SKIN']),terr:mkProg(VS_TERR,FS_TERR,['SOFT']),water:mkProg(VS_WATER,FS_WATER),lm:mkProg(VS_LM,FS_LM),pt:mkProg(VS_PT,FS_PT),tri:mkProg(VS_TRI,FS_TRI),lbl:mkProg(VS_LBL,FS_LBL),wx:mkProg(VS_WX,FS_WX),flag:mkProg(VS_FLAG,FS_FLAG,['SOFT']),tw:mkProg(VS_TW,FS_TW)};
   UBO=gl.createBuffer();gl.bindBuffer(gl.UNIFORM_BUFFER,UBO);gl.bufferData(gl.UNIFORM_BUFFER,UB.byteLength,gl.DYNAMIC_DRAW);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,UBO);
   unpackModels(bin);['mill','fisher'].forEach(k=>{MODELS[k+'_part_at']=MODELS[k].at||MODELS[k+'_part'].at||[0,0,0];});
   mkNoise();buildGlyphs();
@@ -132,7 +138,7 @@ function initView(bin){
   mkShadow(Q.shadow);
   /* общие буферы динамической геометрии */
   const dyn=(at)=>{const v=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,b);let o=0;const st=at.reduce((a,c)=>a+c,0)*4;at.forEach((n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,st,o);o+=n*4;});return {v:v,b:b};};
-  DYN={tri:dyn([3,4]),pt:dyn([4,4]),lbl:dyn([4,4,4]),none:gl.createVertexArray()};gl.bindVertexArray(null);
+  DYN={flag:dyn([3,3,2]),tri:dyn([3,4]),pt:dyn([4,4]),lbl:dyn([4,4,4]),none:gl.createVertexArray()};gl.bindVertexArray(null);
   gl.enable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);
 }
 function mkShadow(n){
@@ -175,7 +181,7 @@ function collect(){
   const cb=clamp((G.buildings.length-40)/70,0,1),cu=clamp((G.villagers.length+G.mobs.length+G.legion.length+G.heroes.length-45)/70,0,1);
   LODC=ppu<86+44*cu||Q.lvl<1?1:0;LODB=ppu<62+44*cb||Q.lvl<1?1:0;detailOn=cam.z>.62&&Q.lvl>0;
   for(const k in MODELS)if(MODELS[k].lod)MODELS[k].count=0;
-  LIGHTS.length=VISQ.length=TRIS.length=TRIA.length=BARS.length=LABELQ.length=SPINS.length=0;
+  LIGHTS.length=VISQ.length=TRIS.length=TRIA.length=BARS.length=LABELQ.length=SPINS.length=FLAGS.length=0;QK[3]=0;
   const hits=[];
   for(let i=0;i<chunks.length;i++){const c=chunks[i];c.vis=inFrame(c.x+CK/2,.8,c.z+CK/2,CK*.71+1.2);if(!c.vis)continue;for(const k in c.dec)putArr(MODELS[k],c.dec[k]);if(detailOn)for(const k in c.det)putArr(MODELS[k],c.det[k]);}
   /* удар топором: дерево вздрагивает */
@@ -322,7 +328,7 @@ function render(){
   const sk=skyState(),SM=shadowMatrix();
   UB.set(CV.vp,0);UB.set(SM,16);
   UB.set([SUN.d[0],SUN.d[1],SUN.d[2],sk.ss, sk.sc[0],sk.sc[1],sk.sc[2],0, sk.sk[0],sk.sk[1],sk.sk[2],0, sk.gd[0],sk.gd[1],sk.gd[2],0, sk.fg[0],sk.fg[1],sk.fg[2],.94,
-    G.sv.summer||0,G.sv.autumn||0,G.sv.winter||0,G.snow, NOW%3600,WIND.w,G.rain,sk.na, CV.eye[0],CV.eye[1],CV.eye[2],ADM.reveal?1:0, .35,stormK,flash,RDPR*vh/2/Math.tan(FOV/2)],32);
+    G.sv.summer||0,G.sv.autumn||0,G.sv.winter||0,G.snow, NOW%3600,WIND.w,G.rain,sk.na, CV.eye[0],CV.eye[1],CV.eye[2],ADM.reveal?1:0, .35,stormK,flash,RDPR*vh/2/Math.tan(FOV/2),QK[0],QK[1],QK[2],QK[3]],32);
   gl.bindBuffer(gl.UNIFORM_BUFFER,UBO);gl.bufferSubData(gl.UNIFORM_BUFFER,0,UB);
   uploadInst();
   /* 1. свет и видимость */
@@ -343,7 +349,7 @@ function render(){
   /* 3. кадр */
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);
   gl.clearColor(Math.sqrt(sk.fg[0]),Math.sqrt(sk.fg[1]),Math.sqrt(sk.fg[2]),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  useProg(PR.model);drawModels(false,false);useProg(PR.skin);drawModels(true,false);
+  useProg(PR.model);drawModels(false,false);useProg(PR.skin);drawModels(true,false);drawFlags();
   useProg(PR.terr);const tl=terrLOD[cam.z*RDPR<.75?1:0];for(let i=0;i<chunks.length;i++)if(chunks[i].vis){gl.bindVertexArray(chunks[i].vao);gl.drawElements(gl.TRIANGLES,tl.n,gl.UNSIGNED_SHORT,tl.o);STAT.dc++;STAT.tri+=tl.n/3;}
   if(CV.x0<-7||CV.z0<-7||CV.x1>COLS+7||CV.z1>ROWS+7)drawFogRing();
   gl.enable(gl.BLEND);gl.depthMask(false);

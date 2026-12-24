@@ -126,7 +126,7 @@ function bossStep(m,dt){
 }
 function castDone(m,k){
   if(k==='slam'){dust(m.x,m.y,'#b59a72',26);fxPulse(m.x,m.y,95,'#ffb070');sfxAt('boom',m.x,m.y);const d=m.def.dmg*m.dm*1.3;
-    G.buildings.slice().forEach(b=>{if(b.type!=='trap'&&rectDist(b,m.x,m.y)<=95)hitBuilding(b,d*(b.type==='bell'?.6:1));});G.heroes.forEach(h=>{if(!h.dead&&!flyH(h)&&dist(h.x,h.y,m.x,m.y)<95)hitHero(h,d*.6);});}
+    G.buildings.slice().forEach(b=>{if(b.type!=='trap'&&rectDist(b,m.x,m.y)<=95)hitBuilding(b,d*(b.type==='bell'?.6:1));});G.heroes.forEach(h=>{if(!h.dead&&!h.in&&!flyH(h)&&dist(h.x,h.y,m.x,m.y)<95)hitHero(h,d*.6);});}
   else if(k==='swarm'){const n=2+Math.floor(G.day/10);for(let i=0;i<n;i++){const s=spawnMob(m.def.air?'bat':'gnaw',m);s.by=-1;}dust(m.x,m.y,'#9be04a',16);}
   else if(k==='fire'){fxPulse(m.x,m.y,130,'#ff8a3a');sfxAt('boom',m.x,m.y);G.buildings.filter(b=>b.type!=='trap').map(b=>[rectDist(b,m.x,m.y),b]).filter(q=>q[0]<150).sort((a,b)=>a[0]-b[0]).slice(0,4).forEach(q=>{const b=q[1];dust(ex(b),bcy(b),'#ff8a2a',12);hitBuilding(b,b.maxHp*(b.type==='bell'?.1:.24));});}
   else if(k==='raise'){for(let i=0;i<4;i++){const s=spawnMob('skel',m);s.by=-1;}dust(m.x,m.y,'#7cf0a0',20);}

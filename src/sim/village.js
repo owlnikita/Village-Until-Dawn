@@ -194,7 +194,7 @@ function explode(m){
   dust(m.x,m.y-8,'#8be04e',18);sfxAt('boom',m.x,m.y);
   G.buildings.slice().forEach(b=>{if(rectDist(b,m.x,m.y)<=R)hitBuilding(b,d);});
   G.villagers.slice().forEach(v=>{if(v.state!=='hide'&&v.state!=='tower'&&dist(v.x,v.y-6,m.x,m.y)<=R)hitVillager(v,d*0.6);});
-  G.heroes.forEach(h=>{if(!flyH(h)&&dist(h.x,h.y-6,m.x,m.y)<=R)hitHero(h,d*0.6);});
+  G.heroes.forEach(h=>{if(!h.in&&!flyH(h)&&dist(h.x,h.y-6,m.x,m.y)<=R)hitHero(h,d*0.6);});
   G.legion.slice().forEach(u=>{if(!flyH(u)&&u.state!=='hide'&&dist(u.x,u.y-6,m.x,m.y)<=R)hitLegion(u,d*0.6);});
 }
 function killMob(m,reward,boom){
@@ -239,7 +239,7 @@ function acquire(m){
     const d=dist(m.x,m.y,v.x,v.y-8);if(d<bdV){bdV=d;bestV=v;}
   });
   let bestH=null,bdH=1e9;
-  G.heroes.forEach(h=>{if(!canHit(def,h))return;const d=dist(m.x,m.y,h.x,h.y-8);if(d<bdH){bdH=d;bestH=h;}});
+  G.heroes.forEach(h=>{if(h.in||!canHit(def,h))return;const d=dist(m.x,m.y,h.x,h.y-8);if(d<bdH){bdH=d;bestH=h;}});
   let bestL=null,bdL=1e9;
   G.legion.forEach(u=>{if(u.dead||u.state==='hide'||!canHit(def,u))return;const d=dist(m.x,m.y,u.x,u.y-8);if(d<bdL){bdL=d;bestL=u;}});
   let wt=null;

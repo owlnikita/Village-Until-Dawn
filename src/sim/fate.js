@@ -14,6 +14,7 @@ const FATES={
     text:()=>'Жители слегли с жаром. Если ничего не делать, два дня они будут работать вполсилы, а новые люди обойдут деревню стороной.',
     opts(){const own=G.heroes.some(h=>h.kind==='healer');return [own?{t:'Поручить своему лекарю',s:'Он справится бесплатно',go(){fateCure();}}:{t:'Купить лекарства',c:G.demon?{coin:30+9*G.day}:{coin:20+7*G.day,food:15+2*G.day},s:'Все выздоровеют сразу',go(){fateCure();}},
       {t:'Перетерпеть',s:'Добыча вдвое меньше, шаг медленнее, до рассвета через день',go(){G.sick=G.day+2;toast('Деревня болеет. Станет легче через два рассвета.','bad',4200);}}];}},
+  quake:{n:'Землетрясение',from:6,start(f){quakeStart(f);},step(f,dt){quakeStep(f,dt);}},
   plague:{n:'Чума',from:9,ask:.5,
     text:()=>'В деревню пришла чума. Она переходит от одного жителя к другому, и заболевшие скоро умрут. Решайте быстро.',
     opts(){const own=G.heroes.some(h=>h.kind==='healer'),k=own?.5:1,c=G.demon?{coin:Math.round((60+14*G.day)*k)}:{coin:Math.round((45+11*G.day)*k),food:Math.round((25+3*G.day)*k)};
@@ -73,6 +74,7 @@ function sickNow(){return G.sick>G.day;}
 function workMul(k){return G.quar===G.day?.2:sickNow()?k:1;}
 /* раз на рассвете: не чаще раза в 4 дня, хорошие и плохие чередуются */
 function fateDawn(){
+  if(G.fate&&G.fate.id==='quake')G.fate=null;
   if(G.fate&&G.fate.id==='meteor'){G.fate=null;toast('Упавшая звезда остыла и рассыпалась.','',2400);}
   if(G.sick&&G.sick<=G.day){G.sick=0;toast('Лихорадка прошла: жители снова работают в полную силу.','good',3400);}
   const gone=G.heroes.filter(h=>h.till&&h.till<=G.day);if(gone.length){G.heroes=G.heroes.filter(h=>gone.indexOf(h)<0);gone.forEach(h=>dust(h.x,h.y-8,'#f2c94c',8));toast('Странствующие рыцари простились и ушли.','',3000);}

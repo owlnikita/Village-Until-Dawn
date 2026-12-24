@@ -114,8 +114,8 @@
     if(a==='perf'){perfSet(!PERF.on);perfBtns();say(PERF.on?'Окно производительности включено':'Окно производительности скрыто');return;}   /* работает и в меню, и в игре */
     if(a==='reset'){Object.assign(ADM,ADM_DEF);admSave();perfSet(false);perfBtns();fill();say('Настройки сброшены');return;}
     if(a==='startNew'){
-      try{localStorage.removeItem(SAVE_KEY);}catch(x){}
-      el.hidden=true;newGame((G&&G.diff)||'hard');enterGame();return;
+      if(slots.length>=SLOT_MAX){say('Все места для сохранений заняты');return;}if(live)saveGame();
+      el.hidden=true;newGame((G&&G.diff)||'hard');G.flag=flagRandom();G.vname=pickR(VNAMES);slotNew();enterGame();return;
     }
     if(!inGame())return;
     A[a](t);updateHud();refreshUi(true);

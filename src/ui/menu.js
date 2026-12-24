@@ -1,9 +1,24 @@
 /* ---------- меню и сохранения ---------- */
-const SAVE_KEY='derevnya-save-v1',SAVE_FIELDS=['rv','res','t','day','tt','uid','speed','arrive','quotaDay','quota','spawned','spTimer','boss','bossDone','kills','phase','assignCd','season','seasonShift','snow','sv','mods','rain','rainOn','rainT','event','evCd','golemToast','seen','buildings','villagers','heroes','seed','up','nights','foodBonus','ai','diff','env','eternal','fauna','lily','lilyRolled','lilyFound','boostDay','dqDay','blessed','bossDead','tfPending','camps','campsGen','campsKilled','demon','transformDay','devDay','devTotal','caravan','caravanT','caravanN','books','boons','omen','omenH','task','taskN','pick','boonNext','won','calmDay','goldDay','phx','wonP','wonD','fate','fateP','fateD','fateH','ask','sick','iron','drag','plague','quar','ringT','domeT','domeD'];
-let live=false,newArm=false,forgetting=false;
+const SAVE_KEY='derevnya-save-v1',SAVE_FIELDS=['flag','vname','rv','res','t','day','tt','uid','speed','arrive','quotaDay','quota','spawned','spTimer','boss','bossDone','kills','phase','assignCd','season','seasonShift','snow','sv','mods','rain','rainOn','rainT','event','evCd','golemToast','seen','buildings','villagers','heroes','seed','up','nights','foodBonus','ai','diff','env','eternal','fauna','lily','lilyRolled','lilyFound','boostDay','dqDay','blessed','bossDead','tfPending','camps','campsGen','campsKilled','demon','transformDay','devDay','devTotal','caravan','caravanT','caravanN','books','boons','omen','omenH','task','taskN','pick','boonNext','won','calmDay','goldDay','phx','wonP','wonD','fate','fateP','fateD','fateH','ask','sick','iron','drag','plague','quar','ringT','domeT','domeD'];
+let live=false,forgetting=false;
+/* ---------- слоты: у каждой деревни своя запись SAVE_KEY.номер, а короткий список с днём и знаменем лежит в SLOT_KEY ---------- */
+const SLOT_KEY='derevnya-slots',SLOT_MAX=8;let slots=[],slotCur=0,saveWarn=false;
+const slotKey=id=>SAVE_KEY+'.'+id;
+function slotsStore(){try{localStorage.setItem(SLOT_KEY,JSON.stringify(slots));}catch(e){}}
+function slotsByTime(){return slots.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));}
+function slotLast(){const l=slotsByTime();return l.length?l[0].id:0;}
+function slotDrop(id){try{localStorage.removeItem(slotKey(id));}catch(e){}slots=slots.filter(m=>m.id!==id);slotsStore();if(slotCur===id)slotCur=slotLast();}
+function slotNew(){let id=1;while(slots.some(m=>m.id===id))id++;slots.push({id:id,n:'',day:1,ts:Date.now()});slotCur=id;return id;}
+function slotMeta(o){return {n:o.vname||'Деревня',day:o.day,diff:o.diff,flag:flagOf(o),dm:o.demon?1:0,won:o.won?1:0,et:o.eternal?1:0};}
+(function(){
+  try{const l=JSON.parse(localStorage.getItem(SLOT_KEY)||'[]');if(Array.isArray(l))slots=l.filter(m=>m&&m.id>0&&localStorage.getItem(slotKey(m.id)));}catch(e){}
+  /* единственное сохранение прежних версий становится первой деревней в списке */
+  try{const raw=localStorage.getItem(SAVE_KEY);if(raw){const o=JSON.parse(raw);if(o&&Array.isArray(o.buildings)){slotNew();const m=slots[slots.length-1];Object.assign(m,slotMeta(o),{n:'Старая деревня',ts:Date.now()});localStorage.removeItem(SAVE_KEY);localStorage.setItem(slotKey(m.id),raw);slotsStore();}}}catch(e){}
+  slotCur=slotLast();
+})();
 function readSave(){
   try{
-    const raw=localStorage.getItem(SAVE_KEY);if(!raw)return null;
+    const raw=slotCur&&localStorage.getItem(slotKey(slotCur));if(!raw)return null;
     const o=JSON.parse(raw);
     if(!o||!Array.isArray(o.buildings)||!o.buildings.some(b=>b.type==='bell')||!Array.isArray(o.villagers)||!Array.isArray(o.mobs))return null;
     return o;
@@ -12,13 +27,14 @@ function readSave(){
 /* поля с подчёркиванием принадлежат рендеру, в сохранение не идут */
 const noView=(k,v)=>k[0]==='_'?undefined:v;
 function saveGame(){
-  if(!G||!running||G.over||forgetting)return;
+  if(!G||!running||G.over||forgetting||!slotCur)return;
   try{
     const o={};SAVE_FIELDS.forEach(k=>{o[k]=G[k];});
     o.legion=G.legion.map(u=>{const c=Object.assign({},u);delete c.def;return c;});
     o.mobs=G.mobs.filter(m=>!m.guard).map(m=>{const c=Object.assign({},m);delete c.def;return c;});   /* стража лагерей хранится в самих лагерях */
-    localStorage.setItem(SAVE_KEY,JSON.stringify(o,noView));
-  }catch(e){}
+    localStorage.setItem(slotKey(slotCur),JSON.stringify(o,noView));
+    const m=slots.find(q=>q.id===slotCur);if(m){Object.assign(m,slotMeta(G),{ts:Date.now()});slotsStore();}
+  }catch(e){if(!saveWarn&&e&&/quota/i.test(e.name+e.message)){saveWarn=true;toast('Память браузера заполнена: игра не сохраняется. Удалите ненужную деревню в меню.','bad',6000);}}
 }
 const saveSoon=window.requestIdleCallback?()=>requestIdleCallback(saveGame,{timeout:1500}):()=>setTimeout(saveGame,0);
 function loadGame(){
@@ -32,16 +48,17 @@ function loadGame(){
   else spawnFauna();   /* старое сохранение без зверей: создаём по зерну карты */
   (G.env.cut||[]).forEach(i=>cutDecor(i%COLS,Math.floor(i/COLS),true));
   ROCKS.slice().forEach(rk=>{if(G.buildings.some(b=>{const n=bs(b);return b.c<rk.c+rk.w&&b.c+n>rk.c&&b.r<rk.r+rk.h&&b.r+n>rk.r;}))cutDecor(rk.c,rk.r,true);});   /* старое сохранение: камень не должен лежать под зданием */
+  if(!G.vname){const m=slots.find(q=>q.id===slotCur);G.vname=m&&m.n||'Старая деревня';}
   applyNight();
   $('bPause').textContent='II';$('bSpeed').textContent='×'+G.speed;
   syncLocks();
   return true;
 }
 function showMenu(){
-  newArm=false;$('bNew').textContent='Новая игра';
-  const sv=readSave(),bc=$('bContinue');
-  bc.disabled=!(live||sv);
-  $('saveInfo').textContent=live?'Игра идёт: день '+G.day+', '+diffName(G.diff):(sv?'Сохранение: день '+sv.day+', '+diffName(sv.diff):'Сохранения нет');
+  const sv=slots.find(m=>m.id===slotCur),bc=$('bContinue'),fl=$('mFlag');
+  bc.disabled=!(live||sv);fl.hidden=bc.disabled;if(!bc.disabled)fl.src=flagUrl(flagOf(live?G:sv),180);
+  $('bSaves').textContent='Сохранения ('+slots.length+')';
+  $('saveInfo').textContent=live?(G.vname||'Деревня')+': день '+G.day+', '+diffName(G.diff):(sv?(sv.n||'Деревня')+': день '+sv.day+', '+diffName(sv.diff):'Сохранений нет');
   closeTrade(true);hideToast();$('over').hidden=true;$('intro').hidden=false;
   syncLocks();achMenuLabel();
 }
@@ -53,14 +70,17 @@ $('bContinue').addEventListener('click',()=>{
   if(live){G.paused=false;$('bPause').textContent='II';enterGame();return;}
   if(loadGame())enterGame();else showMenu();
 });
-$('bNew').addEventListener('click',()=>{
-  if((live||readSave())&&!newArm){newArm=true;$('bNew').textContent='Стереть сохранение? Нажмите ещё раз';return;}
+/* новая деревня: сложность, затем знамя и имя; прежние сохранения не трогаем */
+function newVillage(flag,name,back){
+  if(slots.length>=SLOT_MAX){savesShow('Все '+SLOT_MAX+' мест заняты. Удалите деревню, которая больше не нужна.');return;}
   askDiff((d,et)=>{
-    try{localStorage.removeItem(SAVE_KEY);}catch(e){}
-    newGame(d,et?true:undefined);enterGame();
-    toast((G.eternal?'Вечная зима. ':'')+'Сложность: '+diffName(d)+'. Постройте дом, а до заката башню. Лучнику нужен житель.','',4500);
+    flagEdit(flag||flagRandom(),name||pickR(VNAMES),(fl,n)=>{
+      if(live)saveGame();$('over').hidden=true;newGame(d,et?true:undefined);G.flag=fl;G.vname=n;slotNew();enterGame();saveGame();
+      toast((G.eternal?'Вечная зима. ':'')+'«'+n+'», сложность: '+diffName(d)+'. Постройте дом, а до заката башню. Лучнику нужен житель.','',4500);
+    },()=>newVillage(flag,name,back));
   });
-});
+}
+$('bNew').addEventListener('click',()=>newVillage());
 /* выбор сложности перед новой игрой */
 let pickCb=null,wantEternal=false;
 function syncEt(){$('dEt').textContent=wantEternal?'Карта: вечная зима ❄':'Карта: обычная (шанс вечной зимы 1 к 20)';$('dEt').classList.toggle('on',wantEternal);}
@@ -72,11 +92,11 @@ function askDiff(cb){
 $('diff').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='dEt'){wantEternal=!wantEternal;syncEt();AUD.play('select');return;}
-  if(b.id==='dNo'){$('diff').hidden=true;pickCb=null;newArm=false;$('bNew').textContent='Новая игра';return;}
+  if(b.id==='dNo'){$('diff').hidden=true;pickCb=null;return;}
   if(b.dataset.d){const cb=pickCb,et=wantEternal;$('diff').hidden=true;pickCb=null;if(cb)cb(b.dataset.d,et);}
 });
 $('bMenu').addEventListener('click',()=>{if(!running||G.over)return;saveGame();running=false;showMenu();});
-$('bAgain').addEventListener('click',()=>{askDiff((d,et)=>{$('over').hidden=true;newGame(d,et?true:undefined);enterGame();});});
+$('bAgain').addEventListener('click',()=>newVillage(G.flag,G.vname));
 $('bToMenu').addEventListener('click',showMenu);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame();});
 window.addEventListener('pagehide',saveGame);

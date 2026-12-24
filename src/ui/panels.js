@@ -69,7 +69,7 @@ function refreshUiCore(force){
   }
   else if(sb.type==='barracks'||sb.type==='roost'){
     const hs=G.heroes.filter(h=>h.home===sb.id);
-    info=(sb.type==='roost'?'Летуны ':'Герои ')+hs.length+'/'+heroCap(sb)+(hs.length?': '+hs.map(h=>HERO[h.kind].name+' '+Math.ceil(h.hp)+'/'+h.maxHp).join(', '):'. Создайте '+(sb.type==='roost'?'летуна':'героя')+' ниже.')+(heroKinds(sb.type).some(k=>!hasBook(HERO[k].book))?' Новых откроют книги каравана.':'');
+    info=(sb.type==='roost'?'Летуны ':'Герои ')+hs.length+'/'+heroCap(sb)+(hs.length?': '+hs.map(h=>HERO[h.kind].name+' '+Math.ceil(h.hp)+'/'+h.maxHp).join(', ')+(sb.type==='barracks'&&hs.every(h=>h.in)?'. Ждут внутри и выйдут, когда рядом появятся враги':''):'. Создайте '+(sb.type==='roost'?'летуна':'героя')+' ниже.')+(heroKinds(sb.type).some(k=>!hasBook(HERO[k].book))?' Новых откроют книги каравана.':'');
   }else{const p=BELLP[sb.lvl],q=BELLP[sb.lvl+1];info=(sb.lvl>1?p.n+': '+p.d+'. ':'')+'Укрытие на '+shelterCap(sb)+'. Если колокол разрушен, игра окончена.'+(q?' Дальше «'+q.n+'»: '+q.d+'. Ещё +2 жителя.':'');}
   if(sb.stun>0)info=sb.iced?'Покрыта льдом: коснитесь, чтобы разбить, или ещё '+Math.ceil(sb.stun)+' с':'Остановлена паразитом: ещё '+Math.ceil(sb.stun)+' с';
   $('sInfo').textContent=info;

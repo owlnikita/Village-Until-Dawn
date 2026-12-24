@@ -80,7 +80,8 @@ function apThink(){
     for(let i=0;i<cand.length;i++){const c=upCost(cand[i]);if(c&&canAfford(c)&&apKeep(c,{wood:50,stone:50,coin:hold})){upgradeB(cand[i]);return;}}
   }
   if(G.plague){const v=plagueSick().filter(v=>v.state!=='hide'&&v.state!=='tower').sort((a,b)=>a.plg-b.plg)[0];if(v&&G.res[G.demon?'coin':'food']>=plagueCost())plagueHeal(v);}
-  if(G.fate&&G.fate.hit)meteorHit(G.fate);
+  if(G.fate&&G.fate.id==='meteor'&&G.fate.hit)meteorHit(G.fate);
+  if(G.fate&&G.fate.id==='quake'&&G.fate.ore.length)oreHit(G.fate,G.fate.ore[0]);
   {const b=BELLB_();if(ringReady()&&ringNear()>=4)ringBell();if(b&&towers>=4&&b.lvl<BELL_MAX){const c=upCost(b);if(canAfford(c)&&apKeep(c,{wood:60,stone:60,coin:hold})){upgradeB(b);return;}}}
   /* 5. стройка: список нужд с приоритетами; сначала дерево и еда, потом жильё, камень и башни */
   const cnt={},list=[];

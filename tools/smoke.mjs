@@ -9,7 +9,7 @@ await Promise.all([[390,844],[844,390],[820,1180]].map(async([w,h])=>{
   await p.waitForFunction(()=>window.T_&&(!document.getElementById('boot')||document.getElementById('boot').className),null,{timeout:40000});
   const r=await p.evaluate(()=>{
     const run=n=>{for(let i=0;i<n;i++)T_.frame1(33);},ok={},$=i=>document.getElementById(i);
-    $('bNew').click();document.querySelector('[data-d=normal]').click();run(3);ok.start=T_.running;
+    $('bNew').click();document.querySelector('[data-d=normal]').click();ok.flag=!$('flag').hidden&&document.querySelectorAll('#flR .fth').length>25;$('flRnd').click();$('flGo').click();run(3);ok.start=T_.running;
     /* постройка касанием */
     document.querySelector('.bb[data-k=house]').click();ok.mode=T_.G.mode==='house';run(1);
     let cell=null;for(let r=24;r<30&&!cell;r++)for(let c=17;c<24;c++)if(T_.canPlace(c,r,1,'house')){const q=T_.project(c+.5,T_.heightAt(c+.5,r+.5),r+.5);if(document.elementFromPoint(q.x,q.y)===$('c')){cell=q;break;}}
@@ -18,7 +18,7 @@ await Promise.all([[390,844],[844,390],[820,1180]].map(async([w,h])=>{
     document.querySelector('.bb[data-k=house]').click();if(T_.G.mode)document.querySelector('.bb[data-k=house]').click();
     T_.setNA(130);T_.forceStep(60);['rot','skel','gnaw','shade','brute','golem','slime','para'].forEach(t=>T_.spawnMob(t));T_.ADM.reveal=true;run(4);ok.mobs=T_.G.mobs.length>=8;
     T_.G.sv={summer:0,autumn:0,winter:1};T_.G.snow=1;run(2);T_.G.demon=true;run(2);T_.G.demon=false;
-    T_.saveGame();const s=JSON.parse(localStorage.getItem('derevnya-save-v1'));ok.save=s.buildings.length===T_.G.buildings.length&&!JSON.stringify(s).includes('"_');
+    T_.saveGame();const s=JSON.parse(localStorage.getItem('derevnya-save-v1.1'));ok.save=s.buildings.length===T_.G.buildings.length&&!JSON.stringify(s).includes('"_');
     ok.fit=document.documentElement.scrollWidth<=innerWidth;return ok;
   });
   const f=Object.keys(r).filter(k=>!r[k]);if(f.length||err.length)bad++;console.log(w+'×'+h,f.length?'НЕ ПРОШЛО: '+f:'ок',err.join(' | '));

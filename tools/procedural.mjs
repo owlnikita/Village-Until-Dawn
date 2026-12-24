@@ -344,5 +344,6 @@ const bell45 = (g, h, top) => {
 };
 def('bell4', g => bell45(g, 1.0, (g, y) => { g.cyl(0, y, 0, .07, .05, .08, 8, GOLDD); g.cyl(0, y + .07, 0, .035, 0, .34, 6, GOLD); g.ball(0, y + .16, 0, .055, .055, .055, '#fff0b8', { sub: 1, f: GLOW }); }));
 def('bell5', g => { bell45(g, 1.3, (g, y) => { g.cyl(0, y, 0, .1, .06, .1, 8, GOLDD); }); ring8(g, .395, .62, (x, y, z, a, i) => { if (!(i % 2)) g.box(x * .95, y, z * .95, .05, .3, .05, '#7fe9ff', { f: GLOW, ry: -a }); }); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) g.box(s * (.46 + i * .035), .95 + i * .13, -.1 - i * .03, .05, .34 - i * .04, .16, i % 2 ? '#fff3cf' : WH, { rz: -s * (.35 + i * .12) }); });
+def('flagpole', g => { g.cyl(0, 0, 0, .085, .06, .07, 6, STONED, { top: STONE2 }); g.cyl(0, .05, 0, .024, .018, 1.9, 6, WOODD); g.cyl(0, .5, 0, .03, .03, .03, 6, GOLD); g.ball(0, 1.98, 0, .042, .055, .042, GOLD, { sub: 1 }); });
 def('bellsun', g => { g.ball(0, 0, 0, .15, .15, .15, '#ffd45a', { sub: 2, smooth: 1, f: GLOW }); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, l = i % 2 ? .13 : .2; g.cyl(Math.cos(a) * .18, Math.sin(a) * .18, 0, .035, 0, l, 4, '#ffe9a0', { f: GLOW, rz: a - 1.5708 }); } });
 export { S as statics, rigs, rigSkins, def, rig, rigSkin, two_, lumc, ramp3, hornsAt, log, blob };
