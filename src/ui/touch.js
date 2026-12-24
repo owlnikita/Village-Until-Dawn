@@ -16,7 +16,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(m){const d=tapDmg();sagaTap(m);if(boon('sky'))G.mobs.slice().forEach(o=>{if(o!==m&&!o.dead&&!o.guard&&dist(o.x,o.y,m.x,m.y)<34)hitMob(o,d*.5);});hitMob(m,d);if(m.dead)taskEv('tap');p.used=true;return;}
   if(pickStar(p.x,p.y)){p.used=true;return;}
   if(G.mode){hoverAt(p.x,p.y);return;}
-  if(pickMeteor(p.x,p.y)||pickWonder(p.x,p.y)){p.used=true;return;}
+  if(pickSick(p.x,p.y)||pickMeteor(p.x,p.y)||pickOre(p.x,p.y)||pickWonder(p.x,p.y)){p.used=true;return;}
   if(G.fauna){const a=pickUnit(G.fauna.animals,p.x,p.y,30,.25,o=>(o.sp==='pumpkin'||o.sp==='mimic')&&!o.away&&(ADM.reveal||!inFog(o.x,o.y)));
     if(a&&(a.sp==='mimic'?pokeMimic({x:a.x,y:a.y-18}):pokePumpkin({x:a.x+rnd(-5,5),y:a.y-9+rnd(-5,5)})))p.used=true;}
 });

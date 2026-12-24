@@ -113,6 +113,7 @@ function bellGlow(b,x,z,nk){
 }
 /* ---------- повороты судьбы ---------- */
 function drawFate(f){
+  if(f.id==='quake'){drawQuake(f);return;}
   if(f.id==='meteor'){
     const x=f.x*U,z=f.y*U,g=Math.max(WATER_Y,heightAt(x,z));VISQ.push(x,z,3,0,0,0,1);
     if(!f.hit){const k=1-Math.min(1,f.t/3),X=x+k*9,Y=g+.3+k*13,Z=z-k*7;put(MODELS.orb,X,Y,Z,NOW*9,7,[1,.62,.25],po({ov:.8,gl:1.8}));light(X,Z,4,[1,.55,.2],1.3);ring(x,z,.4+k*1.4,[1,.4,.2],.7,.07,TRIA);

@@ -39,7 +39,7 @@
   <span class="di" id="dayInfo"></span>
 </div>
 </div>
-<button class="saga" id="saga" type="button" aria-label="Летопись: цели и дары"><b id="sgB"></b><small id="sgS" hidden></small></button>
+<button class="saga" id="saga" type="button" aria-label="Летопись: цели и дары"><img id="sgF" alt=""><span><b id="sgB"></b><small id="sgS" hidden></small></span></button>
 <div class="bossb" id="boss" hidden><b id="bsN"></b><div class="hpbar"><i id="bsB"></i></div></div>
 <div class="rail"><button class="sb" id="zNorth" type="button" aria-label="Север наверх" hidden><img alt="" data-u="north"></button><button class="sb" id="zHome" type="button" aria-label="К колоколу"><img alt="" data-u="home"></button><button class="sb" id="bSnd" type="button" aria-label="Настройки"><img alt="" data-u="snd"></button><button class="sb" id="bAdm" type="button" aria-label="Админ-панель"><img alt="" data-u="gear"></button><button class="sb" id="zRing" type="button" aria-label="Ударить в набат" hidden><img alt=""><i></i></button></div>
 <div class="dock">
@@ -144,6 +144,7 @@
       <div class="asec">Графика</div>
       <div class="agrid g4" id="gfx"><button class="ab" data-g="a" type="button">Авто</button><button class="ab" data-g="0" type="button">Низкая</button><button class="ab" data-g="1" type="button">Средняя</button><button class="ab" data-g="2" type="button">Высокая</button></div>
       <div class="arow"><span id="sndSt" class="mt2"></span><button class="ab" id="sndTest" type="button">Проверить</button></div>
+      <div class="amsg" style="color:var(--mute)">Зимой звучит «Лунная соната» Бетховена. Рояль: Salamander Grand Piano V3, Alexander Holm, CC BY 3.0. Ноты: Mutopia Project.</div>
     </div>
   </div>
   <div class="overlay adm" id="trade" hidden>
@@ -168,13 +169,13 @@
   </div>
   <div class="overlay adm" id="log" hidden>
     <div class="card">
-      <div class="adm-h"><b>Летопись</b><button class="ab" id="logX" type="button" aria-label="Закрыть">✕</button></div>
+      <div class="adm-h"><b id="logN">Летопись</b><button class="ab" id="logX" type="button" aria-label="Закрыть">✕</button></div>
       <div id="sagaL"></div>
     </div>
   </div>
   <div class="overlay" id="win" hidden>
     <div class="card">
-      <h2>Рассвет наступил</h2><p>Главный враг повержен, и деревня выстояла. Можно продолжить: тьма за туманом ещё не кончилась.</p>
+      <h2>Рассвет наступил</h2><img class="mflag" id="wFlag" alt=""><p>Главный враг повержен, и деревня выстояла. Можно продолжить: тьма за туманом ещё не кончилась.</p>
       <div class="stat"><span>Пережито ночей</span><b id="wDay"></b></div><div class="stat"><span>Убито врагов</span><b id="wKills"></b></div><div class="stat"><span>Собрано даров</span><b id="wBoon"></b></div><div class="stat"><span>Выполнено поручений</span><b id="wTask"></b></div>
       <button class="big" id="winGo" type="button">Продолжить без конца</button>
     </div>
@@ -183,9 +184,11 @@
     <div class="mm">
       <h1>Деревня<span>до рассвета</span></h1>
       <p>Растите поселение днём и держите оборону ночью.</p>
+      <img class="mflag" id="mFlag" alt="Знамя деревни" hidden>
       <button class="big" id="bContinue" type="button">Продолжить</button>
       <div class="sub" id="saveInfo"></div>
       <button class="big alt" id="bNew" type="button">Новая игра</button>
+      <button class="lk" id="bSaves" type="button">Сохранения</button>
       <div class="mrow"><button class="lk" id="bHow" type="button">Как играть</button><button class="lk" id="bAchMenu" type="button">Достижения</button><button class="lk" id="bSndMenu" type="button">Настройки</button><button class="lk" id="bAdmMenu" type="button">Админ-панель</button></div>
       <button class="lk dim" id="bForget" type="button">Забыть меня</button>
     </div>
@@ -208,10 +211,26 @@
       <button class="big alt" id="dNo" type="button">Назад</button>
     </div>
   </div>
+  <div class="overlay" id="saves" hidden>
+    <div class="card">
+      <div class="adm-h"><b>Сохранения</b><button class="ab" id="svX" type="button" aria-label="Закрыть">✕</button></div>
+      <p id="svNote"></p><div id="svL"></div>
+      <button class="big alt" id="svNew" type="button">Новая деревня</button>
+    </div>
+  </div>
+  <div class="overlay" id="flag" hidden>
+    <div class="card fcard">
+      <div class="fleft"><h2>Знамя деревни</h2><canvas id="flC" width="300" height="236"></canvas>
+      <label class="fname"><span>Название</span><input id="flName" type="text" maxlength="18" autocomplete="off" spellcheck="false"></label>
+      <div class="fbtn"><button class="big alt" id="flRnd" type="button">Случайное</button><button class="big" id="flGo" type="button">Готово</button></div>
+      <button class="lk dim" id="flBack" type="button">Назад</button></div>
+      <div id="flR"></div>
+    </div>
+  </div>
   <div class="overlay" id="forget" hidden>
     <div class="card">
       <h2>Забыть вас?</h2>
-      <p>Будут стёрты сохранённая игра, достижения, рекорд, настройки звука и админ-панели. Это действие нельзя отменить.</p>
+      <p>Будут стёрты все сохранения, достижения, рекорд, настройки звука и админ-панели. Это действие нельзя отменить.</p>
       <button class="big dang" id="fYes" type="button">Да, стереть всё</button>
       <button class="big alt" id="fNo" type="button">Отмена</button>
     </div>
@@ -219,6 +238,7 @@
   <div class="overlay" id="over" hidden>
     <div class="card">
       <h2>Колокол разрушен</h2>
+      <div class="oflag"><img id="oFlag" alt=""><b id="oName"></b></div>
       <div class="stat"><span>Сложность</span><b id="oDiff"></b></div>
       <div class="stat"><span>Пережито ночей</span><b id="oNights">0</b></div>
       <div class="stat"><span>Рекорд</span><b id="oBest">0</b></div>

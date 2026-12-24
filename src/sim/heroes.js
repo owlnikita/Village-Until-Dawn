@@ -28,14 +28,28 @@ function hitHero(h,d){
   h.hp-=d;h.flash=0.12;popText(h.x,h.y-34,'-'+Math.round(d),'#ff8a7a',flyH(h));
   if(h.hp<=0){h.dead=true;fxDeath('h',h);{const hb=getB(h.home);if(hb)hb.heroLost=(hb.heroLost|0)+1;}dust(h.x,h.y-10,'#f2c94c',14);toast(h.kind==='wolf'?(h.name||'Волк')+' погиб, защищая деревню.':HERO[h.kind].name+' пал. '+(HERO[h.kind].home?'Новый ждёт в гнездовье.':'Создайте нового в казарме.'),'bad',2600);}
 }
+/* воины казармы сидят внутри, пока рядом нет врагов: их не нужно ни рисовать, ни двигать. b.al — сколько секунд ещё тревога */
+function barracksAlert(b,dt,engage){
+  b.alT=(b.alT||0)-dt;if(b.al>0)b.al-=dt;if(b.alT>0)return;b.alT=.3;if(!engage)return;const x=ex(b),y=bcy(b),R=LEASH+110;
+  for(let i=0;i<G.mobs.length;i++){const m=G.mobs[i];if(!m.dead&&!m.guard&&dist(m.x,m.y,x,y)<R){b.al=3;return;}}
+}
+/* true — герой внутри или идёт к двери */
+function heroInside(h,b,bx,by,def,dt){
+  if(b.al>0){if(h.in){h.in=0;h.x=bx+(h.slot?10:-10);h.y=by+S/2+4;h._px=h.x;h._py=h.y;dust(h.x,h.y,'#d8c8a0',4);}return false;}
+  if(h.in){h.x=bx;h.y=by;return true;}
+  const tx=bx+(h.slot?6:-6),ty=by+S/2+3;h.moving=true;moveTo(h,tx,ty,def.sp*.8,dt);if(dist(h.x,h.y,tx,ty)<5){h.in=1;h.moving=false;}
+  return true;
+}
 function updateHeroes(dt){
   const night=hideTime(),engage=night||G.demon;   /* патруль: у людей ночью, у демонов днём; врагов герои атакуют в любое время */
+  G.buildings.forEach(b=>{if(b.type==='barracks')barracksAlert(b,dt,engage);});
   G.heroes.forEach(h=>{
     const b=getB(h.home);if(!b){h.dead=true;if(h.kind==='wolf')toast('Псарни больше нет: '+(h.name||'волк')+' ушёл в лес','warn',2600);return;}
     const def=HERO[h.kind],bx=ex(b),by=bcy(b);
     if(def.hp&&h.maxHp<def.hp){h.hp+=def.hp-h.maxHp;h.maxHp=def.hp;}   /* старые герои из сохранений тоже получают новое здоровье */
     h.cd-=dt;h.flash-=dt;h.moving=false;
-    if(h.exp){raidHero(h,dt,def);return;}   /* герой в походе */
+    if(h.exp){h.in=0;raidHero(h,dt,def);return;}   /* герой в походе */
+    if(b.type==='barracks'&&heroInside(h,b,bx,by,def,dt))return;
     if(def.heal){healerAI(h,def,bx,by,dt);return;}
     let best=null,bd=1e9;
     if(engage)G.mobs.forEach(m=>{
@@ -74,7 +88,7 @@ function updateHeroes(dt){
 function healerAI(h,def,bx,by,dt){
   let hurt=null,hr=2,near=null,nd=1e9;
   G.heroes.forEach(o=>{
-    if(o===h||o.dead||o.exp||o.kind==='healer')return;
+    if(o===h||o.dead||o.exp||o.in||o.kind==='healer')return;
     if(dist(bx,by,o.x,o.y)>LEASH+80)return;
     const r=o.hp/o.maxHp;if(r<0.995&&r<hr){hr=r;hurt=o;}
     const d=dist(h.x,h.y,o.x,o.y);if(d<nd){nd=d;near=o;}

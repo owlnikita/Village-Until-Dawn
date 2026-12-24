@@ -86,8 +86,9 @@ function drawVillager(v){
     else humAnim(s,v.state==='idle'&&s.sp<.08&&(v.id*7+Math.floor(NOW/6))%5===0?'hum.sit':'hum.idle',null,'hum.run');
   }
   const y=groundPx(x*S,z*S),nm=demon?'demonv'+tool:(tool||v.id%5!==0?(v.id%2?'villA':'villB')+tool:'villC'),m=MODELS[nm],pal=demon?DCLOTH:CLOTH;
+  if(v.plg>0){const w=v.plg<15?.5+.5*Math.sin(NOW*9):1,c=[.45+.5*(1-w),1*w+.25*(1-w),.28];ring(x,z,.30+.03*Math.sin(NOW*5),c,.95,.07,TRIA);light(x,z,1.1,[.4,1,.3],.7);bar3(x,y+.86,z,22,v.plg/48,c);LABELQ.push([x,y+1.12,z,'+',w>.5?[.62,1,.42]:[1,.45,.32],30,1]);if(Math.random()<FDT*5)part(x+rnd(-.12,.12),y+.5,z,rnd(-.1,.1),.35,0,1.2,.10,[.45,.95,.25],.7,-.03,false);}
   if(v.tfw){PO.ov=.35+.25*Math.sin(NOW*9);}
-  PO.sw=-2;put(m,x,y,z,s.ry,CHS*(.94+(v.id%7)*.018),v.tfw?[.8,.6,1]:pal[v.id%pal.length],PO);
+  PO.sw=-2;put(m,x,y,z,s.ry,(v.plg>0?(PO.ov=.45,CHS):CHS)*(.94+(v.id%7)*.018),v.plg>0?[.50,.85,.38]:v.tfw?[.8,.6,1]:pal[v.id%pal.length],PO);
 }
 /* место, поворот и занятие работника относительно центра клетки */
 const WORKPOS={
@@ -144,6 +145,7 @@ function heroSkin(k,dm){
   return [(dm?'d':'')+k,k==='paladin'?(dm?[.62,.10,.26]:[.82,.20,.20]):k==='healer'?[.92,.95,.92]:STEEL];
 }
 function drawHero3(h){
+  if(h.in)return;
   const s=vst(h);if(!onView(s.x,s.z,1))return;if(h.exp&&!ADM.reveal&&inFog(h.x,h.y))return;po();
   const dm=demonTint()&&!h.tfw,hv=HEROV[h.kind],hd=HERO[h.kind],y=groundPx(s.x*S,s.z*S)+(hd.air?flyY(s,hd.air):0);
   if(struck(h,s))act(s,hv?hv.r+'.attack':h.kind==='paladin'?(s.alt=!s.alt)?'hum.slice':'hum.chop':'hum.cast',.6);
@@ -157,6 +159,7 @@ function drawHero3(h){
   if(h.tfw)play(s,'hum.raise',.3);else humAnim(s,'hum.idle');
   PO.fl=h.flash>0?.8:0;PO.sw=-2;const sk=heroSkin(h.kind,dm);if(!dm&&G.blessed)PO.gl=1.12;
   put(MODELS[sk[0]],s.x,y,s.z,s.ry,CHS*(h.kind==='paladin'?1.14:1.06),sk[1],PO);
+  if(h.exp&&G.heroes.find(o=>o.exp===h.exp&&!HERO[o.kind].air)===h)flagPole(s.x-Math.sin(s.ry)*.16,y,s.z-Math.cos(s.ry)*.16,.62,.46);
   if(h.kind==='mage')light(s.x,s.z,1.5,dm?VIO:WARM,.75);else if(h.kind==='healer')light(s.x,s.z,1.1,GREEN,.4);
   ring(s.x,s.z,.27,h.kind==='paladin'?[1,.80,.35]:h.kind==='healer'?[.5,1,.65]:[1,.5,.2],.6,.045);
   if(h.hp<h.maxHp)bar3(s.x,y+.9,s.z,22,h.hp/h.maxHp,[.48,.85,.40]);

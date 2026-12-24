@@ -1,9 +1,9 @@
-const VERSION='v11';
+const VERSION='v14';
 const SHELL = `derevnya-shell-${VERSION}`;
 const RUNTIME = `derevnya-runtime-${VERSION}`;
 // музыка и фон природы: меняются редко, живут отдельно от версии игры
 const AUDIO = 'derevnya-music-v1';
-const TRACKS = ['leto1', 'leto2', 'osen', 'zima', 'noch', 'demon', 'svet', 'pustynya', 'boloto', 'taiga', 'amb-rain', 'amb-wind', 'amb-blizzard', 'amb-birds', 'amb-crickets']
+const TRACKS = ['leto1', 'leto2', 'osen', 'zima', 'lunnaya1', 'lunnaya2', 'lunnaya3', 'lunnaya4', 'lunnaya5', 'noch', 'demon', 'svet', 'pustynya', 'boloto', 'taiga', 'amb-rain', 'amb-wind', 'amb-blizzard', 'amb-birds', 'amb-crickets']
   .map(n => `audio/${n}.mp3`);
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'favicon.svg', 'favicon.ico', 'favicon-32.png',
   'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];

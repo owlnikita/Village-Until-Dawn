@@ -13,15 +13,16 @@ $('boonL').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(
 $('boonR').addEventListener('click',()=>{const c=boonCost();if(!G.pick||G.res.coin<c)return;G.res.coin-=c;G.reroll=(G.reroll|0)+1;G.pick=null;boonOffer(false);});
 function sagaWin(){
   if(!running)return;$('wDay').textContent=G.day-1;$('wKills').textContent=G.kills;$('wBoon').textContent=Object.keys(G.boons).reduce((a,k)=>a+G.boons[k],0);$('wTask').textContent=G.taskN|0;
-  G.paused=true;$('win').hidden=false;AUD.play('hero');achEvent('win');saveSoon();
+  $('wFlag').src=flagUrl(flagOf(),180);G.paused=true;$('win').hidden=false;AUD.play('hero');achEvent('win');saveSoon();
 }
 $('winGo').addEventListener('click',()=>{$('win').hidden=true;G.paused=false;boonOffer(true);});
 /* строка под часами: главное на сегодня. Касание открывает летопись */
 const sgG=$('saga'),sgB=$('sgB'),sgS=$('sgS'),bsEl=$('boss');
 function hudSaga(){
   let a,b;const t=G.task,o=G.omen&&G.omen.day===G.day?OMENS[G.omen.id]:null,l=5-G.day%5;a=t?(t.done?'✓ Поручение выполнено':taskText(t)):chapter();b=o?'Сегодня: '+o.n:l===5?'Сегодня: '+bossName(G.day):l===1?'Завтра: '+bossName(G.day+1):'';
-  if(sickNow())b='Лихорадка: работа вполсилы';else if(G.fate&&G.fate.hit)b=G.fate.look?'Разбейте упавшую звезду!':'Упала звезда: показать';else if(G.iron>=G.day&&!b)b='Звёздное железо: урон +25%';
+  if(G.plague)b='Чума! Больных: '+plagueSick().length+'. Показать';else if(G.quar===G.day)b='Карантин до рассвета';else if(sickNow())b='Лихорадка: работа вполсилы';else if(G.fate&&G.fate.id==='quake')b=!G.fate.told?'Землетрясение!':G.fate.ore.length?'Руда в трещинах: показать':'Магнитуда '+magText(G.fate.m);else if(G.fate&&G.fate.hit)b=G.fate.look?'Разбейте упавшую звезду!':'Упала звезда: показать';else if(G.iron>=G.day&&!b)b='Звёздное железо: урон +25%';
   const wo=G.wonder;if(wo){a=WONDERS[wo.id].n;b=wo.look||!wo.p?'Редкое чудо':'Коснитесь, чтобы посмотреть';}
+  {const f=$('sgF'),k=flagSig(flagOf());if(f._k!==k){f._k=k;f.src=flagUrl(flagOf(),84);}}
   if(sgB._v!==a){sgB._v=a;sgB.textContent=a;sgG.classList.toggle('ok',!!(t&&t.done));}if(sgS._v!==b){sgS._v=b;sgS.textContent=b;sgS.hidden=!b;}
   const m=G.mobs.find(x=>x.nm&&x.bk&&!x.dead&&(ADM.reveal||!inFog(x.x,x.y)));bsEl.hidden=!m;sgG.hidden=!!m;
   if(m){const s=m.cast>0?'Замах: '+CASTS[m.castK]+'! Бейте!':m.dizzy>0?m.nm+' оглушён':m.nm;if(bsEl._v!==s){bsEl._v=s;$('bsN').textContent=s;bsEl.classList.toggle('cast',m.cast>0);}$('bsB').style.width=(100*Math.max(0,m.hp)/m.maxHp).toFixed(1)+'%';}
@@ -33,6 +34,8 @@ function wonderLook(){
 }
 sgG.addEventListener('click',()=>{
   if(wonderLook())return;
+  if(G.plague){const v=plagueSick().sort((a,b)=>a.plg-b.plg).find(v=>v.state!=='hide'&&v.state!=='tower');if(v){const z=clamp(homeZ()*1.35,cam.minZ,cam.maxZ);camAnim={z:z,x:v.x-vw/2/z,y:v.y+uiShift(z)-vh/2/z,a:cam.a,t:0};AUD.play('select');return;}}
+  const ok=G.fate;if(ok&&ok.id==='quake'&&ok.ore.length&&!ok.look){ok.look=1;const o=ok.ore[0],z=clamp(homeZ(),cam.minZ,cam.maxZ);camAnim={z:z,x:o.x-vw/2/z,y:o.y+uiShift(z)-vh/2/z,a:cam.a,t:0};AUD.play('select');return;}
   const mt=G.fate;if(mt&&mt.id==='meteor'&&mt.hit&&!mt.look){mt.look=1;const z=clamp(homeZ(),cam.minZ,cam.maxZ);camAnim={z:z,x:mt.x-vw/2/z,y:mt.y+uiShift(z)-vh/2/z,a:cam.a,t:0};AUD.play('select');return;}
   const h=[],o=G.omen&&G.omen.day===G.day?OMENS[G.omen.id]:null,nb=G.day+(5-G.day%5)%5,row=(a,b)=>'<div class="lrow"><b>'+a+'</b><small>'+b+'</small></div>';
   h.push(row(chapter(),G.won?'Повелитель ночи повержен. Сколько ещё продержитесь?':'Цель: победить последнего босса. Это '+(G.demon?BFIN.h:BFIN.n)+', он придёт на '+Math.max(30,nb)+'-й день. Сейчас день '+G.day+'.'));
@@ -41,8 +44,10 @@ sgG.addEventListener('click',()=>{
   if(G.task)h.push(row('Поручение: '+taskText(G.task),G.task.done?'Выполнено.':'Награда: монеты, дерево и камень. До дара за поручения: '+(4-(G.taskN|0)%4)+'.'));
   const b=Object.keys(G.boons).filter(k=>BOONS[k]&&boon(k));h.push('<div class="asec">Ваши дары</div>'+(b.length?b.map(k=>'<div class="boon own">'+boonCard(k,1)+'</div>').join(''):'<small>Пока нет. Первый выбор на рассвете 4-го дня, потом каждые три дня.</small>'));
   const wk=Object.keys(WONDERS),ws=wk.filter(k=>WSEEN[k]);h.push('<div class="asec">Дневник чудес: '+ws.length+' из '+wk.length+'</div><small>'+(ws.length?'Записи остаются и в новых играх.':'Изредка здесь случается необычное. Всё, что увидите, попадёт сюда.')+'</small>'+ws.map(k=>row(WONDERS[k].n,WONDERS[k].d)).join(''));
+  $('logN').textContent=G.vname||'Летопись';h.unshift('<div class="lflag"><img alt="" src="'+flagUrl(flagOf(),180)+'"><button class="ab" type="button" id="lgFlag">Изменить знамя</button></div>');
   $('sagaL').innerHTML=h.join('');$('log').hidden=false;AUD.play('select');
 });
+$('sagaL').addEventListener('click',e=>{if(!e.target.closest('#lgFlag'))return;$('log').hidden=true;const p=G.paused;G.paused=true;flagEdit(flagOf(),G.vname||pickR(VNAMES),(f,n)=>{G.flag=f;G.vname=n;G.paused=p;saveSoon();updateHud();toast('Над деревней поднято новое знамя.','good',2600);},()=>{G.paused=p;});});
 $('logX').addEventListener('click',()=>{$('log').hidden=true;});
 /* ---------- повороты судьбы: окно выбора ---------- */
 function fateShow(){

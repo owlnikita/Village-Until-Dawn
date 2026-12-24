@@ -8,6 +8,7 @@
 - `src/view` — рендер на чистом WebGL 2: инстансинг, тени, свет ночью, снег, туман неизведанного
 - `src/ui`, `src/index.html`, `src/style.css` — интерфейс и управление пальцем
 - `tools/build-assets.mjs` — собирает модели в `assets/models.bin`; `tools/procedural.mjs` — модели, сделанные кодом; `tools/biomes.mjs` — постройки для пустыни, болота и тайги, псарня, призраки
+- `tools/sound/lunnaya.py` + `lunnaya.json`: «Лунная соната», пять частей для `audio/`
 - `tools/sound/music.py` — ноты и сведение музыки, `tools/sound/sfx.py` — эффекты и фон природы (Python, numpy, scipy, ffmpeg)
 - `assets/sfx/` — эффекты, встраиваются в `index.html`; `audio/` — музыка и фон, лежат рядом с `index.html` и подгружаются по ходу игры
 - `index.html` в корне — готовая сборка, руками её не правят
@@ -25,11 +26,12 @@ npm run assets -- <папка с паками KayKit>   # только если 
 - Командир врага: `src/sim/ai.js` (16 тактик, память о прошлых ночах, выбор стороны)
 - Летопись: `src/sim/saga.js` (капитаны отрядов, знамения `OMENS`, боссы `BOSSES`, дары `BOONS`, поручения `TASKS`, финал 30-го дня), окна в `src/ui/saga.js`
 - Чудеса: `src/sim/wonder.js` (12 редких событий `WONDERS`, когда и где они случаются), рисунок в `src/view/wonder.js`, дневник в летописи; вызвать для проверки можно из админ-панели
-- Колокол: `src/sim/bell.js` (5 уровней, цены `BELL_COST`, способности `BELLP`); повороты судьбы: `src/sim/fate.js` (`FATES`)
+- Колокол: `src/sim/bell.js` (5 уровней, цены `BELL_COST`, способности `BELLP`); повороты судьбы, в том числе чума: `src/sim/fate.js` (`FATES`), землетрясение: `src/sim/quake.js`
+- Знамя: `src/sim/banner.js` (рисунки `FIELDS`, гербы `EMBL`), полотнище в 3D `src/view/flag.js`; слоты сохранений в `src/ui/menu.js`, список и редактор в `src/ui/saves.js`
 - Волки и псарня: `src/sim/wolves.js`
 - Длина ночи: `NIGHT_H` в `src/sim/core.js`; запрет стройки в тумане: `fogCells` в `src/sim/map.js`
 - Скорость: у моделей есть лёгкая версия для дали и силуэт для теней (`tools/build-assets.mjs`), качество подстраивается под телефон в `watchQuality` (`src/view/render.js`)
 
 ## Модели и шрифты
 
-Здания, персонажи и часть реквизита: [KayKit](https://kaylousberg.com) (Kay Lousberg), лицензия CC0. Музыка написана для игры и исполнена записями [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) (Versilian Studios, CC0); эффекты собраны из VSCO 2 CE и SFX Kit by Wyzowl (npm `@fastmotion/sfx`, CC0). Звери, часть монстров, растения и мелочи созданы кодом. Шрифты Philosopher и Manrope: SIL Open Font License.
+Здания, персонажи и часть реквизита: [KayKit](https://kaylousberg.com) (Kay Lousberg), лицензия CC0. Музыка написана для игры и исполнена записями [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) (Versilian Studios, CC0). «Лунная соната» Бетховена (1-я часть) сыграна кодом `tools/sound/lunnaya.py`: ноты в общественном достоянии, сверены по набору [Mutopia](https://www.mutopiaproject.org) (2007/02/11-276, Stewart Holmes, CC BY-SA 2.5), рояль [Salamander Grand Piano V3](https://archive.org/details/SalamanderGrandPianoV3) (Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)), звук изменён; эффекты собраны из VSCO 2 CE и SFX Kit by Wyzowl (npm `@fastmotion/sfx`, CC0). Звери, часть монстров, растения и мелочи созданы кодом. Шрифты Philosopher и Manrope: SIL Open Font License.

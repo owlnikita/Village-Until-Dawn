@@ -81,3 +81,4 @@ body.wc.demon{--stone:url(ui/stone-d.webp);--frame:url(ui/frame-d.webp);--cell:u
 .wc .saga b{text-shadow:0 1px 2px #000}.wc .bossb{padding:9px 16px 13px}
 .wc .boon b{color:var(--gold)}.wc .boon.risk b{color:#ff9d86}.wc .boon small{color:#ddd5c0}.wc .boon.own small{color:var(--mute)}.wc .lrow b{color:var(--gold)}
 .wc .fopt b{color:var(--gold)}.wc .fopt small{color:#ddd5c0}
+.wc .fname input,.wc .fth{background:#0a0d12;box-shadow:inset 0 0 0 1px #6f5a2c}.wc .fth.on,.wc .fsw.on{box-shadow:0 0 0 3px var(--gold)}.wc .svg b{color:var(--gold)}.wc .svg small{color:#ddd5c0}

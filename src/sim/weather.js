@@ -115,7 +115,7 @@ function lightning(){
   G.buildings.forEach(b=>{const d=dist(ex(b),ey(b),x,y);if(d<=hd){hd=d;hb=b;}});
   if(hb)hitBuilding(hb,hb.maxHp*0.25);
   G.villagers.slice().forEach(v=>{if(dist(v.x,v.y,x,y)<=R*0.6)hitVillager(v,12);});
-  G.heroes.forEach(h=>{if(dist(h.x,h.y,x,y)<=R*0.6)hitHero(h,12);});
+  G.heroes.forEach(h=>{if(!h.in&&dist(h.x,h.y,x,y)<=R*0.6)hitHero(h,12);});
 }
 /* ---------- тепло ----------
    Зимой здания вне тепла работают хуже (добыча ×(1−0,4·снег)) и могут покрыться льдом; зажжённый очаг (HEAT_R) и колокол (BELL_R) греют.

@@ -17,7 +17,9 @@ function m4look(e,t,up){const z=v3norm([e[0]-t[0],e[1]-t[1],e[2]-t[2]]),x=v3norm
 const LM_M=8,LM_W=COLS+LM_M*2,LM_H=ROWS+LM_M*2;
 /* ---------- шейдеры ---------- */
 const GLSL_HEAD='#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DShadow;\n'+
-'layout(std140) uniform Frame{mat4 uVP;mat4 uSM;vec4 uSun;vec4 uSunC;vec4 uSky;vec4 uGnd;vec4 uFog;vec4 uSeason;vec4 uTime;vec4 uCam;vec4 uFx;};\n'+
+'layout(std140) uniform Frame{mat4 uVP;mat4 uSM;vec4 uSun;vec4 uSunC;vec4 uSky;vec4 uGnd;vec4 uFog;vec4 uSeason;vec4 uTime;vec4 uCam;vec4 uFx;vec4 uQk;};\n'+
+/* землетрясение: uQk — эпицентр xz, секунды, сила. Все вершины мира качает одна и та же волна, поэтому дома едут вместе с землёй */
+'vec3 quake(vec3 p){if(uQk.w<.0005)return p;vec2 d=p.xz-uQk.xy;float r=length(d),k=uQk.w*exp(-r*.055)*smoothstep(0.,2.,uQk.z*6.-r);p.y+=k*(sin(r*1.7-uQk.z*8.5)+.35*sin(p.x*3.1+uQk.z*17.));p.xz+=(d/max(r,.3))*k*.35*cos(r*1.7-uQk.z*8.5);return p;}\n'+
 '#define LMAPV vec4('+LM_M.toFixed(1)+','+(1/LM_W).toFixed(8)+','+(1/LM_H).toFixed(8)+',0.)\n'+
 '#define MAPSZ vec2('+COLS.toFixed(1)+','+ROWS.toFixed(1)+')\n';
 /* uSun: xyz направление, w сила; uSeason: лето, осень, зима, снег; uTime: секунды, ветер, дождь, ночь; uCam: xyz, w=без тумана; uFx: обморожение, гроза, вспышка, масштаб */
@@ -89,7 +91,7 @@ void place(out vec3 w,out vec3 n){
 const VS_MODEL=GLSL_HEAD+GLSL_INST+`
 uniform sampler2D uZone;out vec3 vW;out vec3 vN;out vec4 vS;out vec3 vC;flat out vec4 vI;out float vF;flat out float vH;
 void main(){
-  vec3 w,n;place(w,n);vW=w;vN=n;vS=uSM*vec4(w+n*.02,1.);vF=aBF.y;vec3 c=aCol.rgb;
+  vec3 w,n;place(w,n);w=quake(w);vW=w;vN=n;vS=uSM*vec4(w+n*.02,1.);vF=aBF.y;vec3 c=aCol.rgb;
   vec4 zz=texture(uZone,(iA.xz+LMAPV.x)*LMAPV.yz);float tz=zz.r,sn=max(tz,uSeason.w*(1.-smoothstep(.62,.85,zz.a)));
   if(aBF.y>.5&&aBF.y<1.5){
     vec3 t=iC.rgb;
@@ -117,11 +119,11 @@ void main(){
   else{glow=max(vI.x-1.,0.);float sn=vI.y*smoothstep(.45,.8,n.y+(texture(uNoise,vW.xz*.6).r-.5)*.5); if(vI.z>-1.5)c=mix(c,vec3(.84,.89,.95),sn*.9);}
   o=vec4(finish(lit(c,n,glow,0.)),1.);
 }`;
-const VS_DEPTH=GLSL_HEAD+GLSL_INST+`void main(){vec3 w,n;place(w,n);vec4 p=uSM*vec4(w,1.);gl_Position=vec4(p.xyz*2.-1.,1.);}`;
+const VS_DEPTH=GLSL_HEAD+GLSL_INST+`void main(){vec3 w,n;place(w,n);w=quake(w);vec4 p=uSM*vec4(w,1.);gl_Position=vec4(p.xyz*2.-1.,1.);}`;
 const FS_NONE=GLSL_HEAD+`void main(){}`;
 const VS_TERR=GLSL_HEAD+`
 layout(location=0) in vec3 aP;layout(location=1) in vec4 aNr;out vec3 vW;out vec3 vN;out vec4 vS;
-void main(){vW=aP;vN=aNr.xyz;vS=uSM*vec4(aP+aNr.xyz*.03,1.);gl_Position=uVP*vec4(aP,1.);}`;
+void main(){vec3 q=quake(aP);vW=aP;vN=aNr.xyz;vS=uSM*vec4(q+aNr.xyz*.03,1.);gl_Position=uVP*vec4(q,1.);}   /* цвет земли берём по высоте без волны: иначе просевший луг красится как берег */`;
 /* земля: трава, тропы, берег, склоны, площадь у колокола, снег */
 const FS_TERR=GLSL_HEAD+GLSL_LIGHT+`
 uniform sampler2D uDirt;out vec4 o;
@@ -158,7 +160,7 @@ float sl=smoothstep(.93,.78,n.y)*(1.-z.b),st=smoothstep(.76,.60,n.y+(n3.g-.5)*.2
   c*=c;
   o=vec4(finish(lit(c,n,0.,0.)),1.);
 }`;
-const VS_WATER=GLSL_HEAD+`layout(location=0) in vec4 aP;out vec3 vW;out vec3 vN;out vec4 vS;out float vD;void main(){vW=aP.xyz;vW.y+=sin(uTime.x*1.3+aP.x*2.+aP.z*1.4)*.008;vD=aP.w;vN=vec3(0,1,0);vS=uSM*vec4(vW,1.);gl_Position=uVP*vec4(vW,1.);}`;
+const VS_WATER=GLSL_HEAD+`layout(location=0) in vec4 aP;out vec3 vW;out vec3 vN;out vec4 vS;out float vD;void main(){vW=aP.xyz;vW.y+=sin(uTime.x*1.3+aP.x*2.+aP.z*1.4)*.008;vW=quake(vW);vD=aP.w;vN=vec3(0,1,0);vS=uSM*vec4(vW,1.);gl_Position=uVP*vec4(vW,1.);}`;
 const FS_WATER=GLSL_HEAD+GLSL_LIGHT+`in float vD;out vec4 o;
 void main(){
   vec2 p=vW.xz;float t=uTime.x;vec3 a=texture(uNoise,p*.16+vec2(t*.013,t*.021)).rgb,b=texture(uNoise,p*.27-vec2(t*.017,-t*.012)).rgb;
@@ -178,7 +180,7 @@ const FS_LM=GLSL_HEAD+`in vec2 vQ;in vec4 vK;out vec4 o;void main(){float d=leng
 /* частицы, линии, подписи */
 const VS_PT=GLSL_HEAD+`layout(location=0) in vec4 aP;layout(location=1) in vec4 aC;out vec4 vC;void main(){gl_Position=uVP*vec4(aP.xyz,1.);gl_PointSize=min(aP.w*uFx.w/gl_Position.w,220.);vC=aC;}`;
 const FS_PT=GLSL_HEAD+`in vec4 vC;out vec4 o;void main(){vec2 q=gl_PointCoord*2.-1.;float d=dot(q,q);if(d>1.)discard;float a=vC.a;o=vec4(vC.rgb*a,a)*(1.-smoothstep(uFx.x,1.,d));}`;
-const VS_TRI=GLSL_HEAD+`layout(location=0) in vec3 aP;layout(location=1) in vec4 aC;out vec4 vC;void main(){gl_Position=uVP*vec4(aP,1.);vC=aC;}`;
+const VS_TRI=GLSL_HEAD+`layout(location=0) in vec3 aP;layout(location=1) in vec4 aC;out vec4 vC;void main(){gl_Position=uVP*vec4(quake(aP),1.);vC=aC;}`;
 const FS_TRI=GLSL_HEAD+`in vec4 vC;out vec4 o;void main(){o=vec4(vC.rgb*vC.a,vC.a);}`;
 const VS_LBL=GLSL_HEAD+`layout(location=0) in vec4 aP;layout(location=1) in vec4 aT;layout(location=2) in vec4 aC;uniform vec2 uPx;out vec2 vT;out vec4 vC;void main(){vec4 q=uVP*vec4(aP.xyz,1.);q.xy+=aT.xy*uPx*q.w;gl_Position=q;vT=aT.zw;vC=aC;}`;
 const FS_LBL=GLSL_HEAD+`uniform sampler2D uAt;in vec2 vT;in vec4 vC;out vec4 o;void main(){vec4 t=texture(uAt,vT);o=vec4(mix(vec3(.04,.05,.08),vC.rgb,t.r)*t.g*vC.a,t.g*vC.a);}`;
@@ -224,7 +226,7 @@ function mkProg(vs,fs,defs){
   return {p:p,a:a,b:b,u:null};
 }
 /* проверку отложили: драйвер успевает собрать все программы параллельно */
-const TEX_UNIT={uLM:0,uZone:1,uNoise:2,uShadow:3,uBones:4,uDirt:5,uAt:6};
+const TEX_UNIT={uLM:0,uZone:1,uNoise:2,uShadow:3,uBones:4,uDirt:5,uAt:6,uFlag:7};
 function useProg(q){
   gl.useProgram(q.p);
   if(!q.u){

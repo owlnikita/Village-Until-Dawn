@@ -93,7 +93,7 @@ const AUD=(function(){
 
   /* ---------- музыка ----------
      Пьесы сменяют друг друга с тишиной между ними; при смене времени суток, сезона или пути текущая плавно уходит. */
-  const SETS={menu:['svet'],summer:['leto1','leto2'],light:['svet','leto1','leto2'],autumn:['osen'],winter:['zima'],night:['noch'],demon:['demon'],desert:['pustynya'],swamp:['boloto'],taiga:['taiga']};
+  const SETS={menu:['svet'],summer:['leto1','leto2'],light:['svet','leto1','leto2'],autumn:['osen'],winter:['zima','lunnaya'],night:['noch'],demon:['demon'],desert:['pustynya'],swamp:['boloto'],taiga:['taiga']};
   let cur=null,want='',idx={},gapT=0,muT=0,lvl=-1;
   function moodOf(st){
     if(st.theme==='off')return st.menu?'menu':'';
@@ -103,10 +103,24 @@ const AUD=(function(){
     if(st.winter)return 'winter';if(st.autumn)return 'autumn';
     return st.theme==='light'?'light':'summer';
   }
-  function drop(sec){if(!cur)return;const c=cur,t=ctx.currentTime;cur=null;c.g.gain.cancelScheduledValues(t);c.g.gain.setTargetAtTime(0,t,sec/4);try{c.s.stop(t+sec*1.3);}catch(e){}}
+  /* длинная пьеса лежит частями: следующая вступает поверх затихающих хвостов прежней через SEQ секунд. Так в памяти не больше двух частей */
+  const SEQ={lunnaya:[63.103,58.634,61.841,62.613]};
+  function drop(sec){if(!cur)return;const c=cur,t=ctx.currentTime;cur=null;c.g.gain.cancelScheduledValues(t);c.g.gain.setTargetAtTime(0,t,sec/4);c.ss.forEach(s=>{try{s.stop(t+sec*1.3);}catch(e){}});}
+  function ended(me){me.g.disconnect();if(cur===me){cur=null;gapT=performance.now()+(want==='night'||want==='demon'?1500:5000+Math.random()*7000);}}
+  function part(me,b,at){
+    const s=ctx.createBufferSource(),q=SEQ[me.name];s.buffer=b;s.connect(me.g);s.start(at);me.ss.push(s);me.next=q&&me.i<q.length?at+q[me.i]:0;me.i++;const last=!me.next;
+    s.onended=()=>{me.ss=me.ss.filter(x=>x!==s);if(last)ended(me);};
+  }
   function start(name,b){
-    const s=ctx.createBufferSource(),g=ctx.createGain(),t=ctx.currentTime;s.buffer=b;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.6);s.connect(g);g.connect(muLv);s.start(t+.05);
-    const me={s:s,g:g,name:name};cur=me;s.onended=()=>{g.disconnect();if(cur===me){cur=null;gapT=performance.now()+(want==='night'||want==='demon'?1500:5000+Math.random()*7000);}};
+    const g=ctx.createGain(),t=ctx.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+(SEQ[name]?.05:.6));g.connect(muLv);
+    cur={g:g,name:name,ss:[],i:0,next:0,ld:0};part(cur,b,t+.05);
+  }
+  /* за 25 с до стыка подгружаем следующую часть; не пришла вовремя — пьеса заканчивается */
+  function follow(){
+    const me=cur;if(!me||!me.next)return;const t=ctx.currentTime;
+    if(t>me.next+6){me.next=0;const k=me;drop(.4);void k;gapT=performance.now()+6000;return;}
+    if(me.ld===me.i||t<me.next-25)return;
+    track(me.name+(me.i+1),b=>{if(cur!==me||!me.next)return;me.ld=me.i;part(me,b,Math.max(me.next,ctx.currentTime+.02));});
   }
   let muLv=null;
   /* st: {theme:'human'|'light'|'demon'|'off', menu, night, biome:''|'desert'|'swamp'|'taiga', winter, autumn, level:0..1}; вызывается каждый кадр */
@@ -115,12 +129,16 @@ const AUD=(function(){
     if(!muLv){muLv=ctx.createGain();muLv.gain.value=1;muLv.connect(bus.music);}
     if(st.level!==lvl){lvl=st.level;muLv.gain.setTargetAtTime(lvl,ctx.currentTime,lvl<.05?.5:.8);}
     const silent=cfg.mute||!cfg.music||!cfg.master,m=silent?'':moodOf(st);
-    if(m!==want){want=m;gapT=now+(m==='night'?1800:900);if(cur&&!(SETS[m]||[]).includes(cur.name))drop(m?3:1.2);}
+    /* соната длиннее дня: начавшись зимой, она доигрывает и ночью */
+    const stay=cur&&SEQ[cur.name]&&st.winter&&(m==='night'||m==='winter');
+    if(m!==want){want=m;gapT=now+(m==='night'?1800:900);}
+    if(cur&&!stay&&!(SETS[m]||[]).includes(cur.name))drop(m?3:1.2);
+    follow();
     if(!want||cur||now<gapT)return;
     const set=SETS[want];if(idx[want]===undefined)idx[want]=Math.floor(Math.random()*set.length);
     const name=set[idx[want]%set.length],w=want;
-    track(name,b=>{if(cur||want!==w)return;idx[w]++;start(name,b);});
+    track(SEQ[name]?name+'1':name,b=>{if(cur||want!==w)return;idx[w]++;start(name,b);});
   }
   function set(k,v){cfg[k]=v;save();apply();}
-  return {cats:CATS,cfg:cfg,play:play,unlock:unlock,set:set,state:state,ambient:ambient,music:music,dbg:()=>({ctx:ctx,buf:buf,amb:amb,cur:cur&&cur.name,want:want,master:master,voices:voices,names:Object.keys(SND),files:SND})};
+  return {cats:CATS,cfg:cfg,play:play,unlock:unlock,set:set,state:state,ambient:ambient,music:music,dbg:()=>({parts:cur?cur.i+':'+cur.ss.length:'',ctx:ctx,buf:buf,amb:amb,cur:cur&&cur.name,want:want,master:master,voices:voices,names:Object.keys(SND),files:SND})};
 })();

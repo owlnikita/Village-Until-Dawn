@@ -36,7 +36,7 @@ function mmDraw(){
   G.buildings.forEach(b=>{const n=bs(b);if(b.type==='wall'){x.fillStyle=own;x.fillRect(b.c*k+1,b.r*k+1,k-2,k-2);}else dot(b.c+n/2,b.r+n/2,b.type==='bell'?8:n*k-1,b.type==='bell'?'#ffd23c':own);});
   G.camps.forEach(c=>{if(!c.dead&&(ADM.reveal||!inFog(c.x,c.y)))dot(c.x*U,c.y*U,7,'#ff8a2a');});
   x.fillStyle='#eafff0';G.villagers.forEach(v=>x.fillRect(v.x*U*k-1,v.y*U*k-1,2,2));
-  G.heroes.forEach(h=>{if(!h.dead)dot(h.x*U,h.y*U,4,'#59c8ff');});
+  G.heroes.forEach(h=>{if(!h.dead&&!h.in)dot(h.x*U,h.y*U,4,'#59c8ff');});
   G.mobs.forEach(m=>{if(!m.dead&&!m.guard&&(ADM.reveal||!inFog(m.x,m.y)))dot(m.x*U,m.y*U,3,'#ff3b30');});
   if(G.caravan)dot(G.caravan.x*U,G.caravan.y*U,5,'#ffe9a8');
   /* что сейчас на экране */
