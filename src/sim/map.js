@@ -334,6 +334,7 @@ function fogDynSync(){
   for(let i=0;i<Hh.length;i++){const hh=Hh[i];if(hh.exp&&!hh.dead)FOGDYN.push(hh.x,hh.y,110);}
 }
 function inFog(x,y){
+  if(G.dark)return false;
   if(x<0||y<0||x>=W||y>=H){if(!inFogSlow(x,y))return false;}
   else if(fogGrid[((y/FOGC)|0)*FGW+((x/FOGC)|0)]!==0)return false;
   for(let i=0;i<FOGDYN.length;i+=3){const dx=x-FOGDYN[i],dy=y-FOGDYN[i+1],R=FOGDYN[i+2]*0.92;if(dx*dx+dy*dy<R*R)return false;}

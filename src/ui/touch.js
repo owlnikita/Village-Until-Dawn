@@ -9,7 +9,7 @@ canvas.addEventListener('pointerdown',e=>{
   try{canvas.setPointerCapture(e.pointerId);}catch(_){}
   const p={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:e.timeStamp,vx:0,vy:0,moved:false,used:false};ptrs.set(e.pointerId,p);
   if(ptrs.size>1){ptrs.forEach(q=>{q.moved=true;});G.hover=null;pinch=pinchState();twist=0;twistOn=false;return;}
-  if(G.over||G.paused||G.trade||G.pick||G.ask)return;
+  if(G.over||G.paused||G.trade||G.pick||G.ask||G.dark)return;
   updateCam();
   /* монстра бьём сразу по касанию, палец попадает в него с запасом */
   const m=pickUnit(G.mobs,p.x,p.y,34,.35,o=>!o.guard&&!o.dead&&(ADM.reveal||!inFog(o.x,o.y)));
@@ -45,7 +45,7 @@ canvas.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault());
 function stepFling(dt){if(!fling)return;cam.x+=fling.x*dt;cam.y+=fling.y*dt;clampCam();const k=Math.exp(-dt*5);fling.x*=k;fling.y*=k;if(Math.hypot(fling.x,fling.y)<12)fling=null;}
 function tap(cx,cy){
-  if(!running||G.over||G.trade||G.pick||G.ask)return;updateCam();
+  if(!running||G.over||G.trade||G.pick||G.ask)return;updateCam();if(G.dark){darkTap(cx,cy);return;}
   if(G.mode){hoverAt(cx,cy);const h=G.hover;if(!h)return;tryBuild(h.c,h.r);return;}
   const cv=G.caravan;if(cv&&pickUnit([cv],cx,cy,46,.5,()=>true)&&tapCaravan({x:cv.x,y:cv.y}))return;
   if(!G.msel&&(pickTurtle(cx,cy)||pickRuin(cx,cy)))return;

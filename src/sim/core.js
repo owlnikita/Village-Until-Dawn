@@ -151,12 +151,12 @@ function applyNight(){let e=G?curMod('nightExt'):0;
 function isTw(b){return !!TYPES[b.type].shooter;}   /* постройка со стрелком: башня или баллиста */
 const LOOK_R=140,LOOK_K=1.15;   /* вышка рядом наводит стрелков: дальность +15% */
 function watched(c,r){for(let i=0;i<G.buildings.length;i++){const b=G.buildings[i];if(b.type==='lookout'&&dist(c,r,b.c,b.r)*S<=LOOK_R)return true;}return false;}
-function rangeAt(type,c,r,lvl){return TYPES[type].range*(1+0.1*(lvl-1))*(type==='frost'?1:curMod('towerRange')*(isHill(c,r)?HILL_RANGE:1)*(watched(c,r)?LOOK_K:1));}
+function rangeAt(type,c,r,lvl){return (G.dark&&G.dark.veil>0?.5:1)*TYPES[type].range*(1+0.1*(lvl-1))*(type==='frost'?1:curMod('towerRange')*(isHill(c,r)?HILL_RANGE:1)*(watched(c,r)?LOOK_K:1));}
 function towerRange(b){return rangeAt(b.type,b.c,b.r,b.lvl);}
 /* высота полёта существа (0 — ходит по земле) и может ли a достать до b */
 function flyH(o){const d=o.def||HERO[o.kind];return (d&&d.air)||0;}
 function canHit(d,o){return !flyH(o)||!!(d.range||d.ranged||d.air);}
-function mobSp(m){return m.def.sp*sagaSp(m)*curMod('mobSpeed')*(m.slow>0?0.55:1)*(!m.def.air&&biomePx(m.x,m.y)===2?SWAMP_SP:1);}
+function mobSp(m){return m.def.sp*(G.dark&&G.dark.rage>0?1.45:1)*sagaSp(m)*curMod('mobSpeed')*(m.slow>0?0.55:1)*(!m.def.air&&biomePx(m.x,m.y)===2?SWAMP_SP:1);}
 /* ветер и метель: g — сила порыва 0..1 (плавно), w — итоговый ветер 0.12..1; порывы идут циклами, «Мороз» держит метель сильнее */
 const WIND={g:0,tg:0,cd:rnd(8,18),w:0.12};
 function updateWind(dt){
@@ -201,7 +201,7 @@ function updateFireflies(dt){
    Живёт 60–100 с, плавно появляется и гаснет, привязан к карте (при сдвиге камеры уезжает вместе с ней). */
 const AUR={on:false,x:0,y:0,ang:0,vx:0,vy:0,L:380,k:0,tm:0,life:0,cd:rnd(3,8)},AUR_COL=[[70,255,160],[60,215,235],[175,115,255]],aurSpr=[];
 function updateAurora(dt){
-  const sw=G.sv.winter||0,na=Math.min(1,nightAlpha(G.t)/0.6),can=sw>0.3&&na>0.4;
+  const sw=G.sv.winter||0,na=Math.min(1,nightAlpha(G.t)/0.6),can=(sw>0.3||(turOn()&&G.tur.dir==='north'))&&na>0.4;
   AUR.tm+=dt;
   if(AUR.on){
     AUR.life-=dt;AUR.x+=AUR.vx*dt;AUR.y+=AUR.vy*dt;AUR.ang+=dt*0.015;

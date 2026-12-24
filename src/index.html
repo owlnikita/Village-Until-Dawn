@@ -22,6 +22,7 @@
 </div>
 <div id="hud">
 <div class="top">
+<div class="dkh" id="dkH"><img id="dkF" alt=""><div class="dkc"><div class="dkr"><b id="dkN"></b><span id="dkT"></span></div><div class="hpbar"><i id="dkB"></i></div></div><div class="dkc"><div class="dkr"><span class="dkq"><i class="dkd"></i><b id="dkE">0</b></span><span>руины <b id="dkP">0%</b></span></div><div class="hpbar"><i id="dkEb"></i></div></div></div>
 <div class="res" id="res">
   <div class="chip" id="chip-wood" title="Дерево"><i class="ico" data-i="wood"></i><b id="r-wood">0</b></div>
   <div class="chip" id="chip-stone" title="Камень"><i class="ico" data-i="stone"></i><b id="r-stone">0</b></div>
@@ -42,6 +43,7 @@
 <button class="saga" id="saga" type="button" aria-label="Летопись: цели и дары"><img id="sgF" alt=""><span><b id="sgB"></b><small id="sgS" hidden></small></span></button>
 <div class="bossb" id="boss" hidden><b id="bsN"></b><div class="hpbar"><i id="bsB"></i></div></div>
 <div class="rail"><button class="sb" id="zNorth" type="button" aria-label="Север наверх" hidden><img alt="" data-u="north"></button><button class="sb" id="zHome" type="button" aria-label="К колоколу"><img alt="" data-u="home"></button><button class="sb" id="bSnd" type="button" aria-label="Настройки"><img alt="" data-u="snd"></button><button class="sb" id="bAdm" type="button" aria-label="Админ-панель"><img alt="" data-u="gear"></button><button class="sb" id="zRing" type="button" aria-label="Ударить в набат" hidden><img alt=""><i></i></button></div>
+<div class="dksp" id="dkSp"></div>
 <div class="dock">
 <div class="mini" id="mini"><canvas id="mapC" width="160" height="208" role="img" aria-label="Мини-карта: коснитесь, чтобы перейти"></canvas></div>
 <div class="insp" id="insp">
@@ -108,6 +110,7 @@
   </div>
 </div>
 <div class="bar" id="bar"></div>
+<div class="bar" id="dkBar"></div>
 </div>
 </div>
 <div id="layer">
@@ -188,7 +191,7 @@
       <button class="big" id="bContinue" type="button">Продолжить</button>
       <div class="sub" id="saveInfo"></div>
       <button class="big alt" id="bNew" type="button">Новая игра</button>
-      <button class="lk" id="bSaves" type="button">Сохранения</button>
+      <div class="mrow m2"><button class="lk" id="bSaves" type="button">Сохранения</button><button class="lk" id="bDark" type="button">Игра за тьму</button></div>
       <div class="mrow"><button class="lk" id="bHow" type="button">Как играть</button><button class="lk" id="bAchMenu" type="button">Достижения</button><button class="lk" id="bSndMenu" type="button">Настройки</button><button class="lk" id="bAdmMenu" type="button">Админ-панель</button></div>
       <button class="lk dim" id="bForget" type="button">Забыть меня</button>
     </div>
@@ -215,9 +218,35 @@
     <div class="card">
       <div class="adm-h"><b>Сохранения</b><button class="ab" id="svX" type="button" aria-label="Закрыть">✕</button></div>
       <p id="svNote"></p><div id="svL"></div>
-      <button class="big alt" id="svNew" type="button">Новая деревня</button>
+      <div class="mrow"><button class="lk" id="svNew" type="button">Новая деревня</button><button class="lk" id="svImp" type="button">Деревня по коду</button></div>
     </div>
   </div>
+  <div class="overlay" id="share" hidden><div class="card">
+    <div class="adm-h"><b>Поделиться деревней</b><button class="ab" id="shX" type="button" aria-label="Закрыть">✕</button></div>
+    <div class="oflag"><img id="shF" alt=""><span><b id="shN"></b><small id="shI"></small></span></div>
+    <div class="asec">Кто будет защищать</div><div class="apch" id="shCh"></div>
+    <textarea id="shT" rows="2" readonly aria-label="Ссылка с кодом деревни"></textarea><p id="shNote"></p>
+    <div class="mrow"><button class="big" id="shCopy" type="button">Копировать</button><button class="big alt" id="shGo" type="button">Отправить</button></div>
+  </div></div>
+  <div class="overlay" id="dkM" hidden><div class="card">
+    <div class="adm-h"><b>Игра за тьму</b><button class="ab" id="dkX" type="button" aria-label="Закрыть">✕</button></div>
+    <p>Призывайте монстров и разрушьте чужой колокол до рассвета. Деревню держит автопилот.</p>
+    <button class="big alt" id="dkCode" type="button">Напасть по коду</button>
+    <div class="asec">Кто защищает</div><div class="apch" id="dkCh"></div>
+    <div id="dkL"></div>
+  </div></div>
+  <div class="overlay" id="imp" hidden><div class="card">
+    <div class="adm-h"><b>Деревня по коду</b><button class="ab" id="imX" type="button" aria-label="Закрыть">✕</button></div>
+    <textarea id="imT" rows="3" placeholder="Ссылка или код" spellcheck="false" autocapitalize="off" aria-label="Ссылка или код деревни"></textarea>
+    <button class="lk" id="imPaste" type="button">Вставить из буфера</button><p id="imMsg"></p>
+    <div class="oflag" id="imP" hidden><img id="imF" alt=""><span><b id="imN"></b><small id="imI"></small></span></div>
+    <div class="mrow"><button class="big alt" id="imOpen" type="button">Поселиться</button><button class="big" id="imAtk" type="button">Напасть</button></div>
+  </div></div>
+  <div class="overlay" id="dkEnd" hidden><div class="card">
+    <h2 id="dkRt"></h2><div class="dkst" id="dkRs"></div><div class="oflag"><img id="dkRf" alt=""><b id="dkRn"></b></div>
+    <div class="stat"><span>Разрушено</span><b id="dkRp"></b></div><div class="stat"><span>Осталось до рассвета</span><b id="dkRl"></b></div><div class="stat"><span>Призвано существ</span><b id="dkRm"></b></div><div class="stat"><span>Защищал</span><b id="dkRd"></b></div><p id="dkRh"></p>
+    <button class="big" id="dkRe" type="button">Ещё раз</button><div class="mrow"><button class="lk" id="dkRo" type="button">Другая цель</button><button class="lk" id="dkRsnd" type="button">Рассказать другу</button></div><button class="lk dim" id="dkRq" type="button">В меню</button>
+  </div></div>
   <div class="overlay" id="flag" hidden>
     <div class="card fcard">
       <div class="fleft"><h2>Знамя деревни</h2><canvas id="flC" width="300" height="236"></canvas>

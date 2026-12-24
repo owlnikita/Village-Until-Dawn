@@ -84,6 +84,7 @@ function sagaSp(m){if(m.gold)return 1;let k=m.cap?.92:1;const c=capOf(m);if(c&&c
 /* сколько урона дойдёт до врага */
 function sagaHit(m,d){if(m.fear>0)d*=1.5;const c=capOf(m);if(c&&c!==m&&c.cap==='banner')d*=.65;if(m.cast>0)d*=1.25;return d*bloodMul();}
 function sagaKill(m,reward){
+  if(G.dark){darkKill(m);return;}
   if(m.cap){
     delete SQ[m.sq];let n=0;G.mobs.forEach(o=>{if(o!==m&&!o.dead&&o.sq===m.sq){n++;o.fear=4.5;o.sq=0;if(m.cap==='fury')o.dm/=1.35;}});
     if(n)popText(m.x,m.y-46,'Отряд дрогнул!','#ffe08a',flyH(m));if(reward){taskEv('cap');if(running)AUD.play('coins');}

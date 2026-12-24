@@ -77,6 +77,7 @@ function economy(dt){
 }
 function update(dt){
   fogGridSync();fogDynSync();
+  if(G.dark){updateDark(dt);return;}
   G.tt+=dt;G.t+=dt;
   updateSeason(dt);updateWeather(dt);updateEvents(dt);updateHearths(dt);
   if(G.t>=T){G.t-=T;dawn();}
@@ -90,6 +91,7 @@ function update(dt){
   }
   if((G.demon||G.blessed)&&!G.campsGen)genCamps();
   if(G.tfPending&&!G.cine&&!G.demon)startCine('transform');   /* сохранились посреди обряда: запускаем заново */
+  G.buildings.forEach(b=>{if(b.stun>0){b.stun-=dt;if(b.stun<=0){b.stun=0;if(b.iced){b.iced=false;dust(ex(b),bcy(b),'#e8f6ff',10);}}}});   /* лёд тает, паралич проходит */
   ensureGuards();
   nightLogic(dt);
   economy(dt);

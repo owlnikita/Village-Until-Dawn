@@ -13,10 +13,11 @@ function savesList(){
     const im=document.createElement('img');im.alt='';im.src=flagUrl(flagOf(m));const t=document.createElement('span'),b=document.createElement('b'),s=document.createElement('small');
     b.textContent=m.n||'Деревня';s.textContent='День '+m.day+' · '+diffName(m.diff)+(m.dm?' · демоны':'')+(m.won?' · победа':'')+(m.et?' · вечная зима':'')+(m.id===slotCur&&live?' · идёт сейчас':m.ts?' · '+agoText(m.ts):'');
     t.append(b,s);go.append(im,t);const d=document.createElement('button');d.type='button';d.className='ab svd'+(svArm===m.id?' arm':'');d.dataset.del=m.id;d.textContent=svArm===m.id?'Стереть?':'✕';d.setAttribute('aria-label','Удалить '+(m.n||'сохранение'));
-    r.append(go,d);el.appendChild(r);
+    const q=document.createElement('button');q.type='button';q.className='ab svd';q.dataset.sh=m.id;q.textContent='⤴';q.setAttribute('aria-label','Поделиться деревней '+(m.n||''));r.append(go,q,d);el.appendChild(r);
   });
 }
 $('svL').addEventListener('click',e=>{
+  const sh=e.target.closest('[data-sh]');if(sh){try{shareShow(JSON.parse(localStorage.getItem(slotKey(+sh.dataset.sh))));}catch(x){}return;}
   const g=e.target.closest('[data-go]'),d=e.target.closest('[data-del]');
   if(d){const id=+d.dataset.del;if(svArm!==id){svArm=id;AUD.play('deny');savesList();return;}
     svArm=0;if(id===slotCur&&live){live=false;running=false;}slotDrop(id);AUD.play('demolish');savesShow();showMenu();return;}

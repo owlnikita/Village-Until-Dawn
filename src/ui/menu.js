@@ -27,7 +27,7 @@ function readSave(){
 /* поля с подчёркиванием принадлежат рендеру, в сохранение не идут */
 const noView=(k,v)=>k[0]==='_'?undefined:v;
 function saveGame(){
-  if(!G||!running||G.over||forgetting||!slotCur)return;
+  if(!G||!running||G.over||G.dark||forgetting||!slotCur)return;
   try{
     const o={};SAVE_FIELDS.forEach(k=>{o[k]=G[k];});
     o.legion=G.legion.map(u=>{const c=Object.assign({},u);delete c.def;return c;});
@@ -96,7 +96,7 @@ $('diff').addEventListener('click',e=>{
   if(b.id==='dNo'){$('diff').hidden=true;pickCb=null;return;}
   if(b.dataset.d){const cb=pickCb,et=wantEternal;$('diff').hidden=true;pickCb=null;if(cb)cb(b.dataset.d,et);}
 });
-$('bMenu').addEventListener('click',()=>{if(!running||G.over)return;saveGame();running=false;showMenu();});
+$('bMenu').addEventListener('click',()=>{if(!running||G.over)return;if(G.dark){darkQuit();return;}saveGame();running=false;showMenu();});
 $('bAgain').addEventListener('click',()=>newVillage(G.flag,G.vname));
 $('bToMenu').addEventListener('click',showMenu);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame();});

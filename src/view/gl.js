@@ -100,7 +100,8 @@ void main(){
   if(aBF.y>.5&&aBF.y<1.5){
     vec3 t=iC.rgb;
     if(iD.w>0.){float h=fract(sin(dot(floor(iA.xz*7.),vec2(12.99,78.23)))*43758.5);   /* листва: осенью желтеет и краснеет вразнобой */
-      vec3 a=h<.33?vec3(.93,.62,.12):(h<.66?vec3(.85,.30,.13):vec3(.93,.78,.25));t=mix(t,a,clamp(uSeason.y*1.5-h*.5,0.,1.)*(1.-tz)*(1.-uSeason.z));}
+      vec3 a=h<.33?vec3(.93,.62,.12):(h<.66?vec3(.85,.30,.13):vec3(.93,.78,.25));t=mix(t,a,clamp(uSeason.y*1.5-h*.5,0.,1.)*(1.-tz)*(1.-uSeason.z));
+      if(uDr.w>.01){vec3 d=uDr.z<1.5?mix(vec3(.42,.74,.24),vec3(.62,.86,.30),h):uDr.z<2.5?mix(vec3(.62,.80,.92),vec3(.80,.92,1.),h):uDr.z<3.5?(h<.3?vec3(1.,.90,.93):h<.65?vec3(.97,.66,.78):vec3(.90,.52,.68)):mix(vec3(.86,.34,.14),vec3(.95,.60,.20),h);t=mix(t,d,clamp(uDr.w*1.7-h*.7,0.,1.)*(uDr.z>1.5&&uDr.z<2.5?.55:.9));}}
     c*=t;
   }
   float L=dot(c,vec3(.33));
@@ -160,6 +161,7 @@ float sl=smoothstep(.93,.78,n.y)*(1.-z.b),st=smoothstep(.76,.60,n.y+(n3.g-.5)*.2
   /* снег */
   float sn=max(uSeason.w*(1.-ds),tz);float sk=smoothstep(1.02,.55,(1.-sn)*1.25+.28*(n2.r-.5)+dk*.33+sl*.55+bk*.8);
   vec3 snow=mix(vec3(.78,.84,.91),vec3(.87,.91,.95),a);snow*=.97+.05*n3.r;c=mix(c,snow,sk*step(.02,sn));
+  if(uDr.w>.01){vec3 d=uDr.z<1.5?vec3(.96,1.10,.82):uDr.z<2.5?vec3(.90,1.,1.12):uDr.z<3.5?vec3(1.10,.97,.98):vec3(1.22,.92,.66);c*=mix(vec3(1.),d,uDr.w*(1.-dk*.6));if(uDr.z>2.5&&uDr.z<3.5)c=mix(c,vec3(.98,.76,.84),uDr.w*.75*smoothstep(.66,.74,n3.g*.55+n2.r*.45)*(1.-sk*step(.02,sn)));}
   c*=1.-.35*uTime.z*(1.-tz)*(1.-uSeason.w)*(1.-ds);
   c*=c;
   o=vec4(finish(lit(c,n,0.,0.)),1.);

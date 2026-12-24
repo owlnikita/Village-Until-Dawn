@@ -1,5 +1,6 @@
 let trackW=0;const TRACKW=()=>trackW||(trackW=document.querySelector('.track').clientWidth);
 function updateHud(){
+  if(G.dark){hudDark();if(UITH.wc)hudFort();return;}
   updUpgPanel();
   ['wood','stone','food','coin'].forEach(k=>{
     const el=$('r-'+k),v=Math.floor(k==='food'&&G.demon?G.devDay:G.res[k]);

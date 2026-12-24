@@ -130,11 +130,12 @@ function destroyB(b){
   const wasBell=b.type==='bell';
   if(G.ai&&!wasBell&&b.type!=='wall'&&b.type!=='trap')G.ai.lostB++;
   sfxAt('collapse',ex(b),bcy(b));removeB(b,true);
+  if(G.dark){if(wasBell){darkEnd(true);return;}darkRazed(b);}
   if(wasBell){gameOver();return;}
   toast('Разрушено: '+TYPES[b.type].name,'bad',2200);
 }
 function hitBuilding(b,d){
-  if(ADM.god||inDome(b))return;
+  if(ADM.god||inDome(b))return;if(G.dark&&G.dark.rage>0)d*=1.4;
   d*=(1-0.05*upLv('armor'))*dmgIn()*(1+.15*boon('blood'));
   b.hp-=d;b.flash=0.12;sfxAt('bhit',ex(b),bcy(b));
   popText(ex(b),b.r*S,'-'+Math.round(d),'#ff8a7a');
@@ -204,7 +205,7 @@ function killMob(m,reward,boom){
   if(m.att){const o=getB(m.att);if(o&&!G.mobs.some(x=>x!==m&&!x.dead&&x.att===m.att))o.stun=0;}
   dust(m.x,m.y-10,m.type==='shade'?'#3d3160':'#7a6b58',10,flyH(m));
   if(m.nid&&m.def.raise)G.mobs.forEach(s=>{if(!s.dead&&s.by===m.nid)killMob(s,false);});   /* без некроманта его скелеты рассыпаются */
-  if(reward){if(G.demon){G.devDay++;G.devTotal++;popText(m.x,m.y-38,'поглощён','#c9a0ff');}G.kills++;achEvent('kill');if(!m.by){const cn=sagaCoin(m);G.res.coin+=cn;popText(m.x,m.y-24,'+'+cn,'#f2c94c',flyH(m));}}
+  if(reward&&!G.dark){if(G.demon){G.devDay++;G.devTotal++;popText(m.x,m.y-38,'поглощён','#c9a0ff');}G.kills++;achEvent('kill');if(!m.by){const cn=sagaCoin(m);G.res.coin+=cn;popText(m.x,m.y-24,'+'+cn,'#f2c94c',flyH(m));}}
   if(m.def.boom&&(reward||boom))explode(m);
 }
 /* src: вид урона (arrow, magic, spike, frost); щиты и каменная шкура часть его гасят */
@@ -243,7 +244,7 @@ function acquire(m){
   let bestL=null,bdL=1e9;
   G.legion.forEach(u=>{if(u.dead||u.state==='hide'||!canHit(def,u))return;const d=dist(m.x,m.y,u.x,u.y-8);if(d<bdL){bdL=d;bestL=u;}});
   let wt=null;
-  const vr=def.prefV?200:(def.boss?0:65),gb=((m.goal||def.hunt)&&!def.boss)?aiGoalB(m,m.goal||def.hunt):null,near=def.hunt?55:85;
+  const vr=def.prefV?200:(def.boss?0:65),gb=G.dark&&G.dark.tgt?darkGoal(m):((m.goal||def.hunt)&&!def.boss)?aiGoalB(m,m.goal||def.hunt):null,near=def.hunt?55:85;
   if(bestH&&bdH<(def.boss?120:near))m.target={k:'h',id:bestH.id};
   else if(bestL&&bdL<(def.boss?120:near))m.target={k:'l',id:bestL.id};
   else if(bestV&&bdV<(gb?30:vr))m.target={k:'v',id:bestV.id};
