@@ -187,6 +187,7 @@ function collect(){
   G.camps.forEach(drawCamp3);if(G.caravan)drawCaravan3(G.caravan);
   if(G.lily&&lilyVisible(G.lily)){const x=G.lily.x*U,z=G.lily.y*U;put(MODELS.lily,x,heightAt(x,z),z,NOW*.4,1.25,STEEL,po({sw:.05}));light(x,z,1.8,COLD,1.1);if(Math.random()<FDT*8)part(x+rnd(-.2,.2),heightAt(x,z)+.2,z+rnd(-.2,.2),0,.35,0,1.2,.05,[.6,.8,1],.9,-.05,true);ring(x,z,.4+.05*Math.sin(NOW*3),[.5,.7,1],.6,.04,TRIA);}
   CORPSES.forEach(drawCorpse);
+  if(G.stars)G.stars.forEach(s=>{const x=s.x*U,z=s.y*U,g=heightAt(x,z),a=Math.min(1,s.t/1.5),f=Math.max(0,s.t-8.4)*9;put(MODELS.orb,x+f*.5,g+.3+.06*Math.sin(NOW*4+x)+f,z-f*.3,NOW*2,2.6*a,[1,.93,.6],po({ov:.9,gl:1.8}));light(x,z,1.7,[1,.88,.5],1.1*a);ring(x,z,.32+.05*Math.sin(NOW*5),[1,.9,.5],.8*a,.05,TRIA);if(Math.random()<FDT*7)part(x+rnd(-.2,.2),g+.2,z+rnd(-.2,.2),0,.5,0,.9,.06,[1,.93,.6],.9,-.05,true);});
   drawBirds3();
   SHOTS.forEach(s=>{const p=shotPos(s),q=shotPos({x1:s.x1,x2:s.x2,y1:s.y1,y2:s.y2,z1:s.z1,z2:s.z2,arc:s.arc,T:s.T,t:Math.min(s.T,s.t+.02)});if(s.k==='arrow'){put(MODELS.arrow,p[0],p[1],p[2],Math.atan2(s.x2-s.x1,s.z2-s.z1),s.big?2:1,STEEL,po({gl:s.c[1]<.6?1.8:1.15,sw:-2}));}else put(MODELS.orb,p[0],p[1],p[2],0,1.5,s.c,po({ov:.9,gl:1.5}));light(p[0],p[2],s.k==='arrow'?.7:1.6,s.c,.8);void q;});
   for(let i=0;i<FOGDYN.length;i+=3)VISQ.push(FOGDYN[i]*U,FOGDYN[i+1]*U,FOGDYN[i+2]*U*1.12,0,0,0,1);

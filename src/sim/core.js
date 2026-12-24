@@ -117,7 +117,7 @@ const BIOME_TIP={stone:'В пустыне камня на 30% больше, в �
 const DES_FARM=0.55,SWAMP_SP=0.75;   /* по болоту пешие враги идут на 25% медленнее */
 function biomeMul(b){const q=BIOMES[biomeAt(b.c,b.r)];return (q&&q.mul[b.type])||1;}
 function curMod(k,b){ /* дождь: еда ×1.05; множители врагов из админ-панели */
-  let v=G.mods[k];if(b)v*=biomeMul(b);
+  let v=G.mods[k]*sagaMod(k);if(b)v*=biomeMul(b);
   if(k==='foodProd'&&!(b&&inTaiga(b.c,b.r)))v*=1+(b&&b.type==='fisher'?(1.4/1.3-1):0.05)*G.rain;   /* рыбакам дождь даёт 1,3 → 1,4 от фермы */else if(k==='mobHp')v*=ADM.hp;else if(k==='mobDmg')v*=ADM.dmg;else if(k==='mobSpeed')v*=ADM.spd;
   return v;
 }
@@ -155,7 +155,7 @@ function towerRange(b){return rangeAt(b.type,b.c,b.r,b.lvl);}
 /* высота полёта существа (0 — ходит по земле) и может ли a достать до b */
 function flyH(o){const d=o.def||HERO[o.kind];return (d&&d.air)||0;}
 function canHit(d,o){return !flyH(o)||!!(d.range||d.ranged||d.air);}
-function mobSp(m){return m.def.sp*curMod('mobSpeed')*(m.slow>0?0.55:1)*(!m.def.air&&biomePx(m.x,m.y)===2?SWAMP_SP:1);}
+function mobSp(m){return m.def.sp*sagaSp(m)*curMod('mobSpeed')*(m.slow>0?0.55:1)*(!m.def.air&&biomePx(m.x,m.y)===2?SWAMP_SP:1);}
 /* ветер и метель: g — сила порыва 0..1 (плавно), w — итоговый ветер 0.12..1; порывы идут циклами, «Мороз» держит метель сильнее */
 const WIND={g:0,tg:0,cd:rnd(8,18),w:0.12};
 function updateWind(dt){

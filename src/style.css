@@ -145,3 +145,17 @@ body.menu #hud{display:none}
 @media (prefers-reduced-motion:reduce){.achbn,#boot{transition:none}}
 
 .wh{color:#5b4c4c;letter-spacing:1px;font-size:15px}.wh i{color:#ff7d95;font-style:normal}
+
+/* летопись, босс, дары */
+.saga{position:absolute;left:calc(var(--sl) + 8px);top:calc(var(--st) + 112px);max-width:calc(100% - 84px);min-height:40px;padding:6px 12px;border-radius:13px;background:var(--panel);text-align:left;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.saga b{font:700 13px/1.2 var(--f-body)}.saga small{font:600 11.500px/1.2 var(--f-body);color:var(--accent)}.saga.ok b{color:var(--good)}.saga:active{filter:brightness(1.3)}
+.bossb{position:absolute;left:calc(var(--sl) + 8px);right:calc(var(--sr) + 62px);top:calc(var(--st) + 112px);padding:7px 12px 9px;border-radius:13px;background:var(--panel);text-align:center;max-width:420px;margin:0 auto}
+.bossb b{font:700 16px/1.2 var(--f-display);color:#ff9d86}.bossb .hpbar{margin:5px 0 0;height:8px}.bossb .hpbar i{background:#e0483a}.bossb.cast b{color:#ffe08a}
+.toast{top:calc(var(--st) + 166px)}#perf{top:calc(var(--st) + 166px)}
+#boon{z-index:6}#win{z-index:7}#boonL{display:flex;flex-direction:column;gap:8px}
+.boon{flex-direction:row!important;justify-content:flex-start!important;gap:12px!important;text-align:left!important;padding:10px 14px!important;width:100%;min-height:78px!important;align-items:center}
+.boon img{width:52px;height:52px;object-fit:contain;flex:none}.boon span{min-width:0}.boon b{display:block;font:700 17px/1.2 var(--f-display)}.boon em{font:700 12px var(--f-body);color:var(--accent)}.boon small{display:block;margin-top:3px;font:500 13px/1.35 var(--f-body);color:var(--mute)}
+.boon.rare b{color:#ffd25a}.boon.risk b{color:#ff9d86}.boon.own{display:flex;padding:7px 0!important;min-height:0!important}.boon.own img{width:40px;height:40px}
+.lrow{padding:6px 0}.lrow b{display:block;font-size:15px}.lrow small,#sagaL>small{display:block;margin-top:2px;font-size:13px;line-height:1.4;color:var(--mute)}
+@media (max-height:520px){.saga,.bossb{top:calc(var(--st) + 60px)}.saga{max-width:210px}.bossb{max-width:360px}.toast,#perf{top:calc(var(--st) + 112px)}#boon .card{max-width:760px;gap:8px}#boonL{flex-direction:row}.boon{min-height:0!important;padding:8px 10px!important;gap:8px!important}.boon img{width:38px;height:38px}}
+@media (min-width:700px) and (min-height:521px){.saga,.bossb{top:calc(var(--st) + 80px)}.saga{left:calc(var(--sl) + 14px)}.toast,#perf{top:calc(var(--st) + 140px)}}

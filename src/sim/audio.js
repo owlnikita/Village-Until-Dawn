@@ -77,7 +77,7 @@ const AUD=(function(){
     fetch('audio/'+name+'.mp3').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).then(b=>ctx.decodeAudioData(b)).then(b=>{wait[name]=false;cb(b);},()=>{wait[name]=false;failT[name]=performance.now();});
   }
   /* фон природы: в файле четверть секунды запаса с каждой стороны, петля идёт по внутренней части без щелчка */
-  const AMB={rain:['world',.85],wind:['world',.34],blizzard:['world',.8],birds:['life',.5],crickets:['life',.34]},amb={};let ambT=0;
+  const AMB={rain:['world',.85],wind:['world',.34],blizzard:['world',.8],birds:['life',.2],crickets:['life',.34]},amb={};let ambT=0;
   function ambient(lv){
     if(!ctx||ctx.state!=='running')return;
     const now=performance.now();if(now-ambT<150)return;ambT=now;const t=ctx.currentTime;
@@ -87,7 +87,7 @@ const AUD=(function(){
         const s=ctx.createBufferSource(),g=ctx.createGain(),P={rain:9,wind:16,blizzard:16,birds:24,crickets:8}[k];
         s.buffer=b;s.loop=true;s.loopStart=Math.min(.2,b.duration-P);s.loopEnd=s.loopStart+P;g.gain.value=0;s.connect(g);g.connect(bus[c[0]]);s.start(0,s.loopStart+Math.random()*P);amb[k]={s:s,g:g,off:0};});continue;}
       a.g.gain.setTargetAtTime(v*c[1],t,v>0?1.2:.7);
-      if(v>.005)a.off=0;else if(!a.off)a.off=now;else if(now-a.off>45000){a.s.stop();a.g.disconnect();delete amb[k];}   /* давно молчит — освобождаем память */
+      if(v>.005)a.off=0;else if(!a.off)a.off=now;else if(now-a.off>(k==='birds'?240000:45000)){a.s.stop();a.g.disconnect();delete amb[k];}   /* давно молчит — освобождаем память */
     }
   }
 

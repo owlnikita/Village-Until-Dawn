@@ -135,10 +135,10 @@ function destroyB(b){
 }
 function hitBuilding(b,d){
   if(ADM.god)return;
-  d*=(1-0.05*upLv('armor'))*dmgIn();
+  d*=(1-0.05*upLv('armor'))*dmgIn()*(1+.15*boon('blood'));
   b.hp-=d;b.flash=0.12;sfxAt('bhit',ex(b),bcy(b));
   popText(ex(b),b.r*S,'-'+Math.round(d),'#ff8a7a');
-  if(b.hp<=0)destroyB(b);
+  if(b.hp<=0&&!phoenix(b))destroyB(b);
 }
 function hitVillager(v,d){
   if(ADM.god)return;
@@ -199,19 +199,19 @@ function explode(m){
 }
 function killMob(m,reward,boom){
   if(m.dead)return;
-  m.dead=true;fxDeath('m',m);sfxAt('mobdie',m.x,m.y);
+  m.dead=true;sagaKill(m,reward);fxDeath('m',m);sfxAt('mobdie',m.x,m.y);
   if(m.guard){const gc=getCamp(m.camp);if(gc){const gi=gc.g.indexOf(m.ge);if(gi>=0)gc.g.splice(gi,1);}}
   if(m.att){const o=getB(m.att);if(o&&!G.mobs.some(x=>x!==m&&!x.dead&&x.att===m.att))o.stun=0;}
   dust(m.x,m.y-10,m.type==='shade'?'#3d3160':'#7a6b58',10,flyH(m));
   if(m.nid&&m.def.raise)G.mobs.forEach(s=>{if(!s.dead&&s.by===m.nid)killMob(s,false);});   /* без некроманта его скелеты рассыпаются */
-  if(reward){if(G.demon){G.devDay++;G.devTotal++;popText(m.x,m.y-38,'поглощён','#c9a0ff');}G.kills++;achEvent('kill');if(!m.by){G.res.coin+=m.def.coin;popText(m.x,m.y-24,'+'+m.def.coin,'#f2c94c',flyH(m));}}
+  if(reward){if(G.demon){G.devDay++;G.devTotal++;popText(m.x,m.y-38,'поглощён','#c9a0ff');}G.kills++;achEvent('kill');if(!m.by){const cn=sagaCoin(m);G.res.coin+=cn;popText(m.x,m.y-24,'+'+cn,'#f2c94c',flyH(m));}}
   if(m.def.boom&&(reward||boom))explode(m);
 }
 /* src: вид урона (arrow, magic, spike, frost); щиты и каменная шкура часть его гасят */
 function hitMob(m,d,src){
   if(m.dead)return;
   const rs=src&&m.def.res&&m.def.res[src]||1;d*=rs;
-  m.hp-=d;m.flash=0.1;if(m.hp>0)sfxAt('hit',m.x,m.y);
+  d=sagaHit(m,d);m.hp-=d;m.flash=0.1;if(m.hp>0)sfxAt('hit',m.x,m.y);
   popText(m.x+rnd(-4,4),m.y-26,String(Math.max(1,Math.round(d))),rs<0.7?'#93a7b8':'#ffffff',flyH(m));
   if(m.hp<=0)killMob(m,true);
 }
@@ -364,7 +364,7 @@ function updateMobs(dt){
     /* цель переоцениваем раз в 0,4–0,6 с, а её живость проверяем раз в 0,12–0,2 с (раньше каждый шаг у каждого монстра) */
     m.vcd=(m.vcd||0)-dt;
     if(m.tcd<=0||(m.target&&m.vcd<=0&&(m.vcd=0.12+Math.random()*0.08,!validTarget(m.target)))){acquire(m);m.tcd=0.4+Math.random()*0.2;}   /* без цели ждём tcd: у только что созданных он случайный, поиск целей размазан по времени */
-    actMob(m,dt);
+    if(!sagaMob(m,dt))actMob(m,dt);
   }
   /* расталкивание: сортировка по x и сравнение только с соседями ближе 9 px, почти линейно вместо перебора всех пар */
   const A=MOBSORT;A.length=0;
@@ -416,22 +416,22 @@ function shootFrom(b){
   const fire=best&&upLv('fire')>0,air=best?flyH(best):0;
   fxShot({x1:cx,y1:cy,h1:58,x2:o.x,y2:o.y,h2:10,life:0.12,col:fire?'#ff8a2a':'#ffe9a0',a2:air,big:bal});
   if(bestA){hitAnimal(bestA,lvlDmg(b));return;}
-  hitMob(best,lvlDmg(b)*(fire?1.25:1)*(bal&&air?1.5:1)*dmgOut(),bal?'bolt':'arrow');
+  const dm=lvlDmg(b)*(1+.15*boon('sharp'))*(fire?1.25:1)*(bal&&air?1.5:1)*dmgOut();hitMob(best,dm,bal?'bolt':'arrow');chainShot(b,best,dm);
   if(fire){best.burn=3;dust(best.x,best.y-10,'#ff8a2a',4,air);}
 }
 /* ледяной шпиль: волна холода по всем врагам вокруг */
 function frostPulse(b){
   const R=towerRange(b),cx=ex(b),cy=bcy(b);let n=0;
-  G.mobs.slice().forEach(m=>{if(m.dead||dist(cx,cy,m.x,m.y)>R)return;n++;m.slow=2;hitMob(m,lvlDmg(b)*dmgOut(),'frost');});
+  G.mobs.slice().forEach(m=>{if(m.dead||dist(cx,cy,m.x,m.y)>R)return;n++;m.slow=2;hitMob(m,lvlDmg(b)*(1+.4*boon('cold'))*dmgOut(),'frost');});
   if(!n){b.cd=0.25;return;}
   b.cd=TYPES.frost.rate;fxPulse(cx,cy,R,'#8fdcff');sfxAt('orb',cx,cy,0.7);
 }
 /* шипы: кусают всех, кто идёт по клетке; каждый укус их немного тупит. true — шипы сломались */
 function trapBite(b){
   const x0=b.c*S-3,y0=b.r*S-3;let n=0;
-  G.mobs.slice().forEach(m=>{if(m.dead||m.def.air||m.att||m.guard||m.x<x0||m.y<y0||m.x>x0+S+6||m.y>y0+S+6)return;n++;m.slow=Math.max(m.slow||0,0.9);hitMob(m,lvlDmg(b)*dmgOut(),'spike');});
+  G.mobs.slice().forEach(m=>{if(m.dead||m.def.air||m.att||m.guard||m.x<x0||m.y<y0||m.x>x0+S+6||m.y>y0+S+6)return;n++;m.slow=Math.max(m.slow||0,0.9);hitMob(m,lvlDmg(b)*(1+.5*boon('thorn'))*dmgOut(),'spike');});
   if(!n){b.cd=0.12;return false;}
-  b.cd=TYPES.trap.rate;b.hp-=1.5+n*1.5;
+  b.cd=TYPES.trap.rate;b.hp-=(1.5+n*1.5)/(1+boon('thorn'));
   if(b.hp<=0){popText(ex(b),b.r*S,'Сломаны','#ff8a7a');removeB(b,true);return true;}
   return false;
 }

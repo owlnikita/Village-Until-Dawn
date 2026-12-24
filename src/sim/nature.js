@@ -35,7 +35,7 @@ function chop(c,r,p){
   G.res[df.res]+=df.get;
   popText(wx,wy-18,'+'+df.get+' '+({wood:'дерева',stone:'камня',food:'еды'})[df.res],({wood:'#d9b27a',stone:'#cfd6de',food:'#9be04a'})[df.res]);
   dust(wx,wy,df.col,12);
-  cutDecor(tc,tr);AUD.play('felled');refreshUi(true);
+  cutDecor(tc,tr);AUD.play('felled');taskEv('chop');refreshUi(true);
   return true;
 }
 /* ---------- синяя паучья лилия ----------

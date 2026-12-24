@@ -171,7 +171,7 @@ function updateHeroActs(sb){
   const full=heroCount(sb)>=heroCap(sb);
   box.querySelectorAll('[data-h]').forEach(b=>{const d=HERO[b.dataset.h];b.hidden=(d.home||'barracks')!==sb.type||!hasBook(d.book);b.disabled=full||!canAfford(d.cost);setHtml(b.lastElementChild,full?'мест нет':costHtml(d.cost));});
 }
-function lvlUp(b){b.lvl++;b.maxHp=calcMaxHp(b);b.hp=b.maxHp;dust(ex(b),bcy(b),'#f2c94c',8);popText(ex(b),b.r*S,'ур. '+b.lvl,'#f2c94c');}
+function lvlUp(b){b.lvl++;taskEv('upg');b.maxHp=calcMaxHp(b);b.hp=b.maxHp;dust(ex(b),bcy(b),'#f2c94c',8);popText(ex(b),b.r*S,'ур. '+b.lvl,'#f2c94c');}
 function upgradeB(b){
   if(!b||b.lvl>=3||noUp(b))return;
   const c=upCost(b);

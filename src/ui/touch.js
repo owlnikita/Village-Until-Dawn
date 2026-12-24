@@ -9,11 +9,12 @@ canvas.addEventListener('pointerdown',e=>{
   try{canvas.setPointerCapture(e.pointerId);}catch(_){}
   const p={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:e.timeStamp,vx:0,vy:0,moved:false,used:false};ptrs.set(e.pointerId,p);
   if(ptrs.size>1){ptrs.forEach(q=>{q.moved=true;});G.hover=null;pinch=pinchState();twist=0;twistOn=false;return;}
-  if(G.over||G.paused||G.trade)return;
+  if(G.over||G.paused||G.trade||G.pick)return;
   updateCam();
   /* монстра бьём сразу по касанию, палец попадает в него с запасом */
   const m=pickUnit(G.mobs,p.x,p.y,34,.35,o=>!o.guard&&!o.dead&&(ADM.reveal||!inFog(o.x,o.y)));
-  if(m){hitMob(m,8);p.used=true;return;}
+  if(m){const d=tapDmg();sagaTap(m);if(boon('sky'))G.mobs.slice().forEach(o=>{if(o!==m&&!o.dead&&!o.guard&&dist(o.x,o.y,m.x,m.y)<34)hitMob(o,d*.5);});hitMob(m,d);if(m.dead)taskEv('tap');p.used=true;return;}
+  if(pickStar(p.x,p.y)){p.used=true;return;}
   if(G.mode){hoverAt(p.x,p.y);return;}
   if(G.fauna){const a=pickUnit(G.fauna.animals,p.x,p.y,30,.25,o=>(o.sp==='pumpkin'||o.sp==='mimic')&&!o.away&&(ADM.reveal||!inFog(o.x,o.y)));
     if(a&&(a.sp==='mimic'?pokeMimic({x:a.x,y:a.y-18}):pokePumpkin({x:a.x+rnd(-5,5),y:a.y-9+rnd(-5,5)})))p.used=true;}
@@ -41,7 +42,7 @@ canvas.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault());
 function stepFling(dt){if(!fling)return;cam.x+=fling.x*dt;cam.y+=fling.y*dt;clampCam();const k=Math.exp(-dt*5);fling.x*=k;fling.y*=k;if(Math.hypot(fling.x,fling.y)<12)fling=null;}
 function tap(cx,cy){
-  if(!running||G.over||G.trade)return;updateCam();
+  if(!running||G.over||G.trade||G.pick)return;updateCam();
   if(G.mode){hoverAt(cx,cy);const h=G.hover;if(!h)return;tryBuild(h.c,h.r);return;}
   const cv=G.caravan;if(cv&&pickUnit([cv],cx,cy,46,.5,()=>true)&&tapCaravan({x:cv.x,y:cv.y}))return;
   if(G.lily&&pickUnit([G.lily],cx,cy,34,.3,()=>true)&&pickLily({x:G.lily.x,y:G.lily.y-10}))return;

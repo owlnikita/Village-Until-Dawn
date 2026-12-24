@@ -25,10 +25,10 @@ function updateHud(){
   const fr=!!(G.event&&G.event.id==='frost'),wh=!!(G.event&&G.event.id==='whirl');$('wthr').hidden=!fr&&!wh&&G.rain<0.3;$('wthr').textContent=fr?'мороз':(wh?'вихрь':((G.event&&G.event.id==='storm')?'гроза':'дождь'));
   const sn=SEASONS[G.season],se=$('ssn'),sk=G.season+(G.eternal?'*':'');
   if(se._v!==sk){se._v=sk;se.textContent=G.eternal?'зима ∞':sn.name;se.className='ssn '+sn.cls;}
-  syncSkinUi();
+  se.hidden=UITH.wc&&vw<500&&ph!=='day';syncSkinUi();
   const tk=Math.round(T)+(G.demon?1000:0)+(G.blessed?500:0);
   if(updateHud._tk!==tk){updateHud._tk=tk;const pc=x=>(x/T*100).toFixed(2);document.querySelector('.track').style.background='linear-gradient(90deg,#ffc65a 0 '+pc(DUSK)+'%,#e0703f 0 '+pc(NSTART)+'%,#35477f 0 '+pc(BURN)+'%,#d99a6a 0 100%)';}
-  if(UITH.wc)hudFort();
+  hudSaga();if(UITH.wc)hudFort();
   refreshUi(false);
 }
 

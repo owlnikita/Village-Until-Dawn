@@ -39,6 +39,8 @@
   <span class="di" id="dayInfo"></span>
 </div>
 </div>
+<button class="saga" id="saga" type="button" aria-label="Летопись: цели и дары"><b id="sgB"></b><small id="sgS" hidden></small></button>
+<div class="bossb" id="boss" hidden><b id="bsN"></b><div class="hpbar"><i id="bsB"></i></div></div>
 <div class="rail"><button class="sb" id="zNorth" type="button" aria-label="Север наверх" hidden><img alt="" data-u="north"></button><button class="sb" id="zHome" type="button" aria-label="К колоколу"><img alt="" data-u="home"></button><button class="sb" id="bSnd" type="button" aria-label="Настройки"><img alt="" data-u="snd"></button><button class="sb" id="bAdm" type="button" aria-label="Админ-панель"><img alt="" data-u="gear"></button></div>
 <div class="dock">
 <div class="mini" id="mini"><canvas id="mapC" width="160" height="208" role="img" aria-label="Мини-карта: коснитесь, чтобы перейти"></canvas></div>
@@ -151,6 +153,26 @@
       <div class="trtabs"><button class="ab on" data-t="buy" type="button">Купить</button><button class="ab" data-t="sell" type="button">Продать</button><button class="ab" data-t="book" type="button">Книги</button></div>
       <div id="trRows"></div>
       <div class="amsg" id="trMsg"></div>
+    </div>
+  </div>
+  <div class="overlay" id="boon" hidden>
+    <div class="card">
+      <h2>Дар рассвета</h2><p>Выберите один. Он останется с деревней до конца игры.</p>
+      <div id="boonL"></div>
+      <button class="ab" id="boonR" type="button"></button>
+    </div>
+  </div>
+  <div class="overlay adm" id="log" hidden>
+    <div class="card">
+      <div class="adm-h"><b>Летопись</b><button class="ab" id="logX" type="button" aria-label="Закрыть">✕</button></div>
+      <div id="sagaL"></div>
+    </div>
+  </div>
+  <div class="overlay" id="win" hidden>
+    <div class="card">
+      <h2>Рассвет наступил</h2><p>Главный враг повержен, и деревня выстояла. Можно продолжить: тьма за туманом ещё не кончилась.</p>
+      <div class="stat"><span>Пережито ночей</span><b id="wDay"></b></div><div class="stat"><span>Убито врагов</span><b id="wKills"></b></div><div class="stat"><span>Собрано даров</span><b id="wBoon"></b></div><div class="stat"><span>Выполнено поручений</span><b id="wTask"></b></div>
+      <button class="big" id="winGo" type="button">Продолжить без конца</button>
     </div>
   </div>
   <div class="overlay" id="intro">

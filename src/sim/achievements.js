@@ -6,6 +6,10 @@
    Прогресс общий для всех игр (localStorage). */
 const ACH_KEY='derevnya-ach';
 const ACH={
+  night_lord:{
+    name:'Рассвет наступил',desc:'Победите главного врага на 30-й день',on:['win'],test:g=>g.won>0,
+    reward:{res:{coin:500},text:'+500 монет'}
+  },
   first_dawn:{
     name:'Первый рассвет',desc:'Переживите первую ночь',on:['dawn'],test:g=>g.nights>=1,
     reward:{res:{coin:30},text:'+30 монет, открыта постройка «Академия»'}

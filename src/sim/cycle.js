@@ -1,5 +1,5 @@
 function dawn(){
-  aiDawn();faunaDawn();wolfDawn();G.day++;G.nights=(G.nights||0)+1;
+  sagaBeforeDawn();aiDawn();faunaDawn();wolfDawn();G.day++;G.nights=(G.nights||0)+1;
   if(G.boostDay&&G.boostDay<G.day)G.boostDay=0;
   if(G.transformDay&&G.transformDay<G.day)G.transformDay=0;
   G.devDay=0;
@@ -8,8 +8,8 @@ function dawn(){
   G.buildings.forEach(b=>{b.hp=Math.min(b.maxHp,b.hp+b.maxHp*0.3);});
   G.phase='day';G.quotaDay=0;G.dqDay=0;G.heroes.forEach(h=>{h.hp=h.maxHp;});
   const sc=checkSeason(true);
-  const wv=(G.day-1)%7===0;
-  toast('Рассвет. Ночь пережита: +'+bonus+' монет, постройки подлатаны.'+(sc?' '+SEASONS[G.season].msg:'')+(wv?' Из тумана придёт на 15% больше врагов.':''),'good',(sc||wv)?5600:4200);
+  const wv=(G.day-1)%7===0,sg=sagaDawn();
+  toast('Рассвет. Ночь пережита: +'+bonus+' монет, постройки подлатаны.'+(sc?' '+SEASONS[G.season].msg:'')+(sg||(wv?' Из тумана придёт на 15% больше врагов.':'')),'good',(sc||wv||sg)?6400:4200);
   achEvent('dawn');
 }
 /* трансформация: все люди становятся демонами, фермы рушатся, еда заменяется поглощёнными людьми */
@@ -26,10 +26,10 @@ function transformAll(){
 const DEMON_OUT=1.2,DEMON_IN=1;   /* множители урона: наносимого демонами и получаемого ими */
 function dmgOut(){return G?(G.demon?DEMON_OUT:(G.blessed?BLESS_DMG:1)):1;}
 function dmgIn(){return G&&G.demon?DEMON_IN:1;}
-function baseQuota(){return ((G.demon||G.blessed)?campFactor():1)*Math.min(46,3+2.2*G.day)*Math.pow(1.15,Math.floor((G.day-1)/7))*ADM.cnt*diffD().q*(ADM.peace?0:1);}
+function baseQuota(){return ((G.demon||G.blessed)?campFactor():1)*Math.min(46,3+2.2*G.day)*Math.pow(1.15,Math.floor((G.day-1)/7))*ADM.cnt*diffD().q*(ADM.peace?0:1)*sagaQuota();}
 function spawnStep(dt,w0,w1){
   const ai=aiActive();
-  if(G.boss&&!G.bossDone&&G.spawned>=G.quota/2){spawnMob(G.day%10===0?'wyv':'brute',ai?aiPoint(G.ai.plan.main):undefined);G.bossDone=true;}
+  if(G.boss&&!G.bossDone&&G.spawned>=G.quota/2){spawnBoss(ai?aiPoint(G.ai.plan.main):undefined);G.bossDone=true;}
   if(ai)aiSpawn();
   else if(G.spawned<G.quota){
     G.spTimer-=dt;
@@ -100,7 +100,7 @@ function update(dt){
   updateExpeditions(dt);
   updateDens(dt);
   updateLegion(dt);
-  updateMobs(dt);
+  updateMobs(dt);sagaUpdate(dt);
   updateFauna(dt);
   updateTowers(dt);
   updateBurn(dt);

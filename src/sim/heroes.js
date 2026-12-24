@@ -23,7 +23,7 @@ function addHero(b,kind){
   G.heroes.push(h);dust(h.x,h.y-8,'#f2c94c',10);return h;
 }
 function hitHero(h,d){
-  if(ADM.god||h.dead)return;
+  if(ADM.god||h.dead)return;d/=heroMul();
   d*=(1-(HERO[h.kind].armor||0))*dmgIn();   /* броня паладина */
   h.hp-=d;h.flash=0.12;popText(h.x,h.y-34,'-'+Math.round(d),'#ff8a7a',flyH(h));
   if(h.hp<=0){h.dead=true;fxDeath('h',h);{const hb=getB(h.home);if(hb)hb.heroLost=(hb.heroLost|0)+1;}dust(h.x,h.y-10,'#f2c94c',14);toast(h.kind==='wolf'?(h.name||'Волк')+' погиб, защищая деревню.':HERO[h.kind].name+' пал. '+(HERO[h.kind].home?'Новый ждёт в гнездовье.':'Создайте нового в казарме.'),'bad',2600);}
@@ -51,10 +51,10 @@ function updateHeroes(dt){
         if(def.ranged){
           fxShot({x1:h.x+7,y1:h.y,h1:24,x2:best.x,y2:best.y,h2:10,life:0.16,col:'#ff7a2a',a1:def.air,a2:flyH(best)});
           dust(best.x,best.y-10,'#ff9a3a',8,flyH(best));
-          G.mobs.slice().forEach(m=>{if(!m.dead&&dist(m.x,m.y,best.x,best.y)<=def.splash)hitMob(m,(m===best?def.dmg:def.dmg*0.6)*dmgOut(),'magic');});
+          G.mobs.slice().forEach(m=>{if(!m.dead&&dist(m.x,m.y,best.x,best.y)<=def.splash)hitMob(m,(m===best?def.dmg:def.dmg*0.6)*heroMul()*dmgOut(),'magic');});
         }else{
           fxShot({x1:h.x+6,y1:h.y,h1:14,x2:best.x,y2:best.y,h2:10,life:0.1,col:'#fff2b0',a2:flyH(best)});
-          hitMob(best,def.dmg*(def.vsAir&&flyH(best)?def.vsAir:1)*(h.kind==='wolf'?wolfMul(h):1)*dmgOut());
+          hitMob(best,def.dmg*(def.vsAir&&flyH(best)?def.vsAir:1)*(h.kind==='wolf'?wolfMul(h):1)*heroMul()*dmgOut());
         }
       }
     }else if(def.air){   /* летуны всегда в воздухе: ночью широкий круг, днём тесный над гнездом */

@@ -11,7 +11,7 @@ function frame(ts){
   let dt=(ts-last)/1000;const raw=ts-last;last=ts;if(!(dt>0))dt=0;if(dt>.1)dt=.1;
   const t0=performance.now();let sdt=0;
   if(running&&G.cine&&!G.paused)updateCine(dt);
-  const go=running&&!G.paused&&!G.over&&!(G.cine&&G.cine.freeze)&&!G.trade;
+  const go=running&&!G.paused&&!G.over&&!(G.cine&&G.cine.freeze)&&!G.trade&&!G.pick;
   if(go){
     acc+=dt*G.speed;sdt=dt*G.speed;let ns=0;
     while(acc>=STEP){if(acc<STEP*2)snapUnits();update(STEP);acc-=STEP;if(G.over)break;if(++ns>=12){acc=0;break;}}
@@ -26,8 +26,8 @@ function frame(ts){
   if(!running){   /* в меню камера медленно плывёт над деревней, кадров вдвое меньше */
     menuT+=dt;if(menuT<.033)return;menuA+=menuT;FDT=menuT;menuT=0;NOW+=FDT;
     if(!G.over&&!live){const z=homeZ()*1.25;cam.z=z;cam.a=Math.sin(menuA*.045)*.6;cam.x=BELL.c*S+S/2+Math.sin(menuA*.07)*70-vw/2/z;cam.y=BELL.r*S+S/2+Math.cos(menuA*.05)*40-vh/2/z;clampCam();}
-  }else{FDT=go||(G.cine&&!G.paused)?dt*(G.speed>2?2:G.speed):0;NOW+=G.paused||G.trade?0:dt;}
-  if(!G.paused&&!G.trade){stepFx(FDT);ambientFx(FDT);}
+  }else{FDT=go||(G.cine&&!G.paused)?dt*(G.speed>2?2:G.speed):0;NOW+=G.paused||G.trade||G.pick?0:dt;}
+  if(!G.paused&&!G.trade&&!G.pick){stepFx(FDT);ambientFx(FDT);}
   render();
   const ms=performance.now()-t0;perfFrame(ts,ms);watchQuality(raw);
 }
@@ -46,4 +46,4 @@ function boot(){
   requestAnimationFrame(frame);
 }
 setTimeout(boot,30);
-if(__TEST__)window.T_={mmDraw,watchQuality,qApply,RSI:()=>[rsI,Q.lvl,qCap,RDPR],applyNight,nightTimes:()=>({T,DUSK,NSTART,NSPAWN_END,BURN,ночь:T-NSTART}),lureWolves,feedWolf,wolfGroup,wolfPack,wolfFed,aiStartNight,AI_SIDES,fogCells,tryBuild,whirl,inFog,AUD,heroSkin,rotateAt,NOCAST,get DL(){return DL;},SMAP_:()=>SMAP,px(x,y){const q=new Uint8Array(4);gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,q);return [...q];},sm:()=>shadowMatrix(),get cam(){return cam;},frame1(dt){window.HOLD=0;last=0;const r=window.requestAnimationFrame;window.requestAnimationFrame=()=>0;frame(dt);window.requestAnimationFrame=r;window.HOLD=1;},finish(){gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));},get G(){return G;},CV,ADM,STAT,Q,PARTS,MODELS,project,update,setQuality,startCine,spawnMob,render,iconRender,saveGame,get running(){return running;},addB,homeView,SEASONS,seasonAt,checkSeason,clampCam,isFree,canPlace,spawnVillager,refreshUi,updateHud,BELL,S,heightAt,waterT,spawnCaravan,transformAll,groundPx,vw:()=>vw,EVENTS,rayGround,buildingAt,pickCell,genCamps,apSet,forceStep(n){for(let i=0;i<n;i++)update(STEP);},addHero,hitMob,cvDeal,cvOffers,BOOKS,MOBS,TYPES,HERO,aiPlan,AI_PLANS,spawnLegion,G_:()=>G,mselOpen,fenceOf,biome,taiga,oasis,hill,decor,genMap,farmFactor,curMod,biomeAt,loadGame,iconOf,get CLIPS(){return CLIPS;},setNA:t=>{G.t=t;}};
+if(__TEST__)window.T_={uiTheme,BOONS,OMENS,TASKS,boonOffer,boonTake,boonShow,spawnBoss,sagaTap,sagaWin,sagaDawn,taskRoll,birdGate,saveGame,loadGame,phoenix,aiPoint,baseQuota,sagaRelease,mmDraw,watchQuality,qApply,RSI:()=>[rsI,Q.lvl,qCap,RDPR],applyNight,nightTimes:()=>({T,DUSK,NSTART,NSPAWN_END,BURN,ночь:T-NSTART}),lureWolves,feedWolf,wolfGroup,wolfPack,wolfFed,aiStartNight,AI_SIDES,fogCells,tryBuild,whirl,inFog,AUD,heroSkin,rotateAt,NOCAST,get DL(){return DL;},SMAP_:()=>SMAP,px(x,y){const q=new Uint8Array(4);gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,q);return [...q];},sm:()=>shadowMatrix(),get cam(){return cam;},frame1(dt){window.HOLD=0;last=0;const r=window.requestAnimationFrame;window.requestAnimationFrame=()=>0;frame(dt);window.requestAnimationFrame=r;window.HOLD=1;},finish(){gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));},get G(){return G;},CV,ADM,STAT,Q,PARTS,MODELS,project,update,setQuality,startCine,spawnMob,render,iconRender,saveGame,get running(){return running;},addB,homeView,SEASONS,seasonAt,checkSeason,clampCam,isFree,canPlace,spawnVillager,refreshUi,updateHud,BELL,S,heightAt,waterT,spawnCaravan,transformAll,groundPx,vw:()=>vw,EVENTS,rayGround,buildingAt,pickCell,genCamps,apSet,forceStep(n){for(let i=0;i<n;i++)update(STEP);},addHero,hitMob,cvDeal,cvOffers,BOOKS,MOBS,TYPES,HERO,aiPlan,AI_PLANS,spawnLegion,G_:()=>G,mselOpen,fenceOf,biome,taiga,oasis,hill,decor,genMap,farmFactor,curMod,biomeAt,loadGame,iconOf,get CLIPS(){return CLIPS;},setNA:t=>{G.t=t;}};

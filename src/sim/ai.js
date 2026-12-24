@@ -117,6 +117,7 @@ function aiStartNight(w0,w1){
   if(!ADM.ai||G.quota<=0){A.plan=null;return;}
   G.quota=Math.max(1,Math.round(G.quota*A.pressure*aiEase()));
   const p=aiPlan(G.quota);p.w0=w0;p.w1=w1;A.plan=p;
+  if(omen('duel')){const hp=MOBS.brute.hp;p.name='Поединок';p.id='swarm';p.groups=[{type:'rot',n:Math.max(2,Math.round(G.quota*.5)),sec:p.main,at:0,goal:''},{type:'brute',n:1,sec:p.main,at:.12,goal:'',champ:Math.max(1,G.quota/.3*22*.55/hp)}];}
   const hint=AI_PLANS[p.id].hint;
   toast((G.demon&&G.t<DUSK?'День ':'Ночь ')+G.day+': '+(G.demon?'командир людей':'командир тьмы')+' выбрал «'+p.name+'». '+(p.id==='ring'?'Удар '+hint+'!':'Удар с '+AI_SIDES[p.say]+(hint?', '+hint:'')+'!'),'bad',4600);
 }
@@ -139,7 +140,7 @@ function aiSeason(t){
 }
 function aiRelease(g){
   const pt=aiPoint(g.sec);
-  for(let i=0;i<g.n;i++){const m=spawnMob(aiSeason(g.type),pt);if(g.goal)m.goal=g.goal;}
+  sagaRelease(g,pt);
   G.spawned+=Math.ceil(g.n*mobCost(g.type));
 }
 function aiSpawn(){
