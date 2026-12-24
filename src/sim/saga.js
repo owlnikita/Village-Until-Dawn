@@ -31,7 +31,7 @@ function sagaMod(k){
     case 'woodProd':case 'stoneProd':return (1+.2*boon('hands'))*workMul(.5);
     case 'foodProd':return (1+.25*boon('larder'))*workMul(.6);
     case 'coinProd':return (1+.3*boon('trade'))*workMul(.5);
-    case 'arrival':return sickNow()||G.quar===G.day||G.plague?0:1+.25*boon('folk');
+    case 'arrival':return sickNow()||G.quar===G.day?0:(G.plague?.4:1)+.25*boon('folk');
     case 'villSpeed':return (1+.25*boon('swift'))*(sickNow()?.8:1);
     case 'mobSpeed':return o==='fog'?.78:1;
     case 'mobHp':return o==='blood'?1.6:1;

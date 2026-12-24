@@ -57,7 +57,7 @@ function refreshUiCore(force){
     const a=G.villagers.some(v=>v.job===sb.id&&v.state==='tower');
     info='Стрелок: '+(a?'есть':'нет')+' · урон '+Math.round(lvlDmg(sb))+(sb.type==='ballista'?' (по летунам ×1,5)':'')+' · дальность '+Math.round(towerRange(sb))+(isHill(sb.c,sb.r)?' (высота)':'')+(watched(sb.c,sb.r)?' (вышка рядом)':'');
   }else if(sb.type==='frost')info='Урон '+(+lvlDmg(sb).toFixed(1)+'').replace('.',',')+' всем вокруг каждые '+(d.rate+'').replace('.',',')+' с · дальность '+Math.round(towerRange(sb))+' · враги идут вдвое медленнее';
-  else if(sb.type==='trap')info='Урон '+Math.round(lvlDmg(sb))+' каждому, кто идёт по шипам. С каждым укусом тупятся: чините днём.';else if(sb.type==='wall')info='Принимает удары вместо построек';
+  else if(sb.type==='trap')info='Урон '+Math.round(lvlDmg(sb))+' каждому, кто идёт по шипам. С каждым укусом тупятся: чините днём.';else if(sb.type==='totem')info='Герои, летуны и волки в круге лечатся и бьют на '+Math.round((.10+.05*sb.lvl)*100)+'% сильнее.';else if(sb.type==='forge')info='Башни и баллисты в круге бьют на '+Math.round((.14+.06*sb.lvl)*100)+'% сильнее.';else if(sb.type==='lantern')info='Враги в круге идут на '+Math.round((.14+.05*sb.lvl)*100)+'% медленнее, больные выздоравливают, скверна отступает.';else if(sb.type==='obelisk')info='Молния: урон '+Math.round(lvlDmg(sb))+' по '+(2+sb.lvl)+' целям · дальность '+Math.round(towerRange(sb));else if(sb.type==='wall')info='Принимает удары вместо построек';
   else if(sb.type==='hearth')info=G.snow<=0.05?'Греет зимой в радиусе 4 клеток. Летом не горит и не тратит дерево.':(sb.lit===false?'Погас: нет дерева. ':'Горит, греет в радиусе 4 клеток. ')+'Расход: '+Math.round(hearthBurn()*60)+' дерева в минуту.';
   else if(sb.type==='lookout')info='Обзор в тумане ×1,5 от башни · стрелки рядом бьют на 15% дальше · приоритетная цель для слаймов и стрелков';
   else if(sb.type==='statue')info='Трофей за грозу монстров. Ничего не делает';
@@ -65,12 +65,12 @@ function refreshUiCore(force){
   else if(sb.type==='den'){const dn=legionCount(sb),dq=sb.dq||[];info='Монстров '+dn+'/'+LEGION_CAP+(hideTime()&&legionHidden(sb)?' (внутри: '+legionHidden(sb)+', днём сидят в логове)':'')+(dq.length?' · в очереди '+dq.length+', растёт: '+MOBS[dq[0].t].n+' ('+Math.max(0,Math.ceil(LEGION[dq[0].t].time-dq[0].p))+' с)':'')+(dn+dq.length>=LEGION_CAP?' · логово полно':'. Выберите монстра ниже.');}
   else if(sb.type==='kennel'){
     const hs=G.heroes.filter(h=>h.home===sb.id);
-    info='Волки '+hs.length+'/'+heroCap(sb)+(hs.length?': '+hs.map(h=>(h.name||'Волк')+' '+Math.ceil(h.hp)+'/'+h.maxHp+' (урон '+Math.round(HERO.wolf.dmg*(1+.05*(h.xp||0)))+')').join(', ')+'. Утром приносят еду, с каждой ночью крепнут.':'. Приманите стаю, коснитесь волка и бросайте ему мясо, пока не заполнятся сердца.');
+    info='Волки '+hs.length+'/'+heroCap(sb)+(hs.length?': '+hs.map(h=>(h.name||'Волк')+' '+(h.down?'ранен, встанет на рассвете':Math.ceil(h.hp)+'/'+h.maxHp+' (урон '+Math.round(HERO.wolf.dmg*(1+.05*(h.xp||0)))+')')).join(', ')+'. Не погибают, пока стоит псарня. Утром приносят еду и находки, с каждой ночью крепнут.':'. Приманите стаю, коснитесь волка и бросайте ему мясо, пока не заполнятся сердца.');
   }
   else if(sb.type==='barracks'||sb.type==='roost'){
     const hs=G.heroes.filter(h=>h.home===sb.id);
     info=(sb.type==='roost'?'Летуны ':'Герои ')+hs.length+'/'+heroCap(sb)+(hs.length?': '+hs.map(h=>HERO[h.kind].name+' '+Math.ceil(h.hp)+'/'+h.maxHp).join(', ')+(sb.type==='barracks'&&hs.every(h=>h.in)?'. Ждут внутри и выйдут, когда рядом появятся враги':''):'. Создайте '+(sb.type==='roost'?'летуна':'героя')+' ниже.')+(heroKinds(sb.type).some(k=>!hasBook(HERO[k].book))?' Новых откроют книги каравана.':'');
-  }else{const p=BELLP[sb.lvl],q=BELLP[sb.lvl+1];info=(sb.lvl>1?p.n+': '+p.d+'. ':'')+'Укрытие на '+shelterCap(sb)+'. Если колокол разрушен, игра окончена.'+(q?' Дальше «'+q.n+'»: '+q.d+'. Ещё +2 жителя.':'');}
+  }else{const p=BELLP[sb.lvl],q=BELLP[sb.lvl+1];info=(sb.lvl>1?p.n+': '+p.d+'. ':'')+'Укрытие на '+shelterCap(sb)+'. Если колокол разрушен, игра окончена.'+(G.bellRep?' Починка сегодня дороже в '+bellRepK().toFixed(1).replace('.',',')+' раза, на рассвете цена вернётся.':'')+(q?' Дальше «'+q.n+'»: '+q.d+'. Ещё +2 жителя.':'');}
   if(sb.stun>0)info=sb.iced?'Покрыта льдом: коснитесь, чтобы разбить, или ещё '+Math.ceil(sb.stun)+' с':sb.spr?'Усыплена спорами: ещё '+Math.ceil(sb.stun)+' с':sb.web?'Опутана паутиной: ещё '+Math.ceil(sb.stun)+' с':'Остановлена паразитом: ещё '+Math.ceil(sb.stun)+' с';
   $('sInfo').textContent=info;
   updateHeroActs(sb);
@@ -234,13 +234,13 @@ $('uGo').addEventListener('click',()=>{
   if(p.go.length===p.n)mselClose();else p.go.forEach(b=>{delete G.msel.ids[b.id];});   /* не хватило на всех: остальные остаются выбранными */
   refreshUi(true);
 });
-$('uRep').addEventListener('click',()=>{const p=mselReps();if(!p.go.length)return;p.go.forEach(b=>{pay(repairCost(b));b.hp=b.maxHp;dust(ex(b),bcy(b),'#7cc35e',5);});AUD.play('repair');refreshUi(true);});
+$('uRep').addEventListener('click',()=>{const p=mselReps();if(!p.go.length)return;p.go.forEach(b=>{pay(repairCost(b));bellRepaired(b);b.hp=b.maxHp;dust(ex(b),bcy(b),'#7cc35e',5);});AUD.play('repair');refreshUi(true);});
 $('aUp').addEventListener('click',()=>mselOpen(G.sel?getB(G.sel):null));
 function repairB(b){
   if(!b)return;
   const c=repairCost(b);if(!c)return;
   if(!canAfford(c)){AUD.play('deny');toast('Не хватает: '+missingList(c),'warn',1800);return;}
-  AUD.play('repair');pay(c);b.hp=b.maxHp;dust(ex(b),bcy(b),'#7cc35e',8);refreshUi(true);
+  AUD.play('repair');pay(c);bellRepaired(b);b.hp=b.maxHp;dust(ex(b),bcy(b),'#7cc35e',8);refreshUi(true);
 }
 $('aRep').addEventListener('click',()=>repairB(G.sel?getB(G.sel):null));
 $('aDel').addEventListener('click',()=>{

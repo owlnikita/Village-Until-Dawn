@@ -20,7 +20,7 @@ $('winGo').addEventListener('click',()=>{$('win').hidden=true;G.paused=false;boo
 const sgG=$('saga'),sgB=$('sgB'),sgS=$('sgS'),bsEl=$('boss');
 function hudSaga(){
   let a,b;const t=G.task,o=G.omen&&G.omen.day===G.day?OMENS[G.omen.id]:null,l=5-G.day%5;a=t?(t.done?'✓ Поручение выполнено':taskText(t)):chapter();b=o?'Сегодня: '+o.n:l===5?'Сегодня: '+bossName(G.day):l===1?'Завтра: '+bossName(G.day+1):'';
-  if(G.plague)b='Чума! Больных: '+plagueSick().length+'. Показать';else if(G.quar===G.day)b='Карантин до рассвета';else if(sickNow())b='Лихорадка: работа вполсилы';else if(G.fate&&G.fate.id==='quake')b=!G.fate.told?'Землетрясение!':G.fate.ore.length?'Руда в трещинах: показать':'Магнитуда '+magText(G.fate.m);else if(G.fate&&G.fate.hit)b=G.fate.look?'Разбейте упавшую звезду!':'Упала звезда: показать';else if(G.iron>=G.day&&!b)b='Звёздное железо: урон +25%';
+  if(G.plague)b='Больных: '+plagueSick().length+(upLv('vacc')<1?'. Нужна вакцина':'');else if(G.quar===G.day)b='Карантин до рассвета';else if(sickNow())b='Лихорадка: работа вполсилы';else if(G.fate&&G.fate.id==='quake')b=!G.fate.told?'Землетрясение!':G.fate.ore.length?'Руда в трещинах: показать':'Магнитуда '+magText(G.fate.m);else if(G.fate&&G.fate.hit)b=G.fate.look?'Разбейте упавшую звезду!':'Упала звезда: показать';else if(G.iron>=G.day&&!b)b='Звёздное железо: урон +25%';
   if(turOn()&&(!b||G.day%2===0&&!G.plague&&!G.fate))b='Она '+TDIR[G.tur.dir].go+': '+(G.tur.until-G.day)+' дн.';
   if(G.cit&&!b)b=G.cit.st===2?citName()+' рушится!':citName()+': '+Math.ceil(G.cit.hp)+'/'+G.cit.max;
   if(AP.on&&!b)b='Играет ИИ: '+apP().n.toLowerCase();

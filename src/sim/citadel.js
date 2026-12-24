@@ -32,7 +32,7 @@ function citDawn(){
   if(d-c.up>=CIT_UP&&c.lv<5){c.up=d;c.lv++;const m=citHpMax(c.lv,G.citN|0);c.hp+=m-c.max;c.max=m;c.t=0;AUD.play('boom',{rate:.45});return ' '+citName()+' выросла до '+c.lv+'-го уровня.'+(c.lv===2?' Теперь она роняет на деревню тёмные звёзды: сбивайте их касаниями.':'');}
   return '';
 }
-function citIn(x,y){const c=G.cit;return !!(c&&c.st===1&&dist(x,y,citX(c),citY(c))<c.R*S);}
+function citIn(x,y){const c=G.cit;return !!(c&&c.st===1&&dist(x,y,citX(c),citY(c))<c.R*S&&!auraAt('lantern',x,y));}
 function citMul(b){return citIn(ex(b),bcy(b))?.6:1;}   /* добыча на осквернённой земле */
 function citQuota(){return (citOn()?.9:1)*(G.citD&&G.day-G.citD<3?.7:1);}
 /* ---------- урон ---------- */
@@ -48,12 +48,13 @@ function citFallen(){
 }
 /* ---------- налёт ---------- */
 function citCost(){return {wood:30+2*G.day,stone:30+3*G.day,coin:15};}
-function citRaid(){
-  const c=G.cit,k=citCost();if(!citOn()||!airOpen()||c.raid===G.day||!canAfford(k))return false;if(!ADM.free)pay(k);c.raid=G.day;
-  const d=airDock0(),a=Math.atan2(c.r+.5-d[1],c.c+.5-d[0]);airLaunch({k:'c',n:citName(),flag:flagOf(),T:airT(22),lv:shipLv(),a:a});G.air.a=a;return true;
+const CIT_OBS=6;   /* обсидиан в бомбах: удар в полтора раза сильнее */
+function citRaid(plus){
+  const c=G.cit,k=citCost();if(plus)k.obsid=CIT_OBS;if(!citOn()||!airOpen()||c.raid===G.day||!canAfford(k))return false;if(!ADM.free)pay(k);c.raid=G.day;
+  const d=airDock0(),a=Math.atan2(c.r+.5-d[1],c.c+.5-d[0]);airLaunch({k:'c',n:citName(),flag:flagOf(),T:airT(22),lv:shipLv(),a:a,obs:plus?1:0});G.air.a=a;return true;
 }
 function airDock0(){const b=G.buildings.find(q=>q.type==='market')||BELLB_();return b?[b.c+bs(b)/2,b.r+bs(b)/2]:[BELL.c+.5,BELL.r+.5];}
-function citBombs(a){const c=G.cit;if(!c||c.st!==1)return;for(let i=0;i<5+2*a.lv;i++)dust(citX(c)+rnd(-60,60),citY(c)+rnd(-50,50),i%2?'#ff8a2a':'#6a5a4a',12,rnd(0,2.5));fxPulse(citX(c),citY(c),130,'#ffb070');AUD.play('boom');if(onView(c.c,c.r,4))CV.shake=Math.max(CV.shake,1);citHit(CIT_BOMB[a.lv||1],1);a.dmg=CIT_BOMB[a.lv||1];}
+function citBombs(a){const c=G.cit;if(!c||c.st!==1)return;for(let i=0;i<5+2*a.lv;i++)dust(citX(c)+rnd(-60,60),citY(c)+rnd(-50,50),i%2?'#ff8a2a':'#6a5a4a',12,rnd(0,2.5));fxPulse(citX(c),citY(c),130,'#ffb070');AUD.play('boom');if(onView(c.c,c.r,4))CV.shake=Math.max(CV.shake,1);citHit(CIT_BOMB[a.lv||1]*(a.obs?1.5:1),1);}
 /* ---------- шаг ---------- */
 function updateCit(dt){
   const c=G.cit;if(!c)return;c.t+=dt;if(c.fl>0)c.fl-=dt;const x=citX(c),y=citY(c);
@@ -67,7 +68,7 @@ function updateCit(dt){
   if(s){s.t+=dt;if(AP.on)s.hp-=dt*.47;if(s.hp<=0){dust(s.x,s.y,'#c58bff',22,2);c.star=null;}
     else if(s.t>=s.T){c.star=null;fxPulse(s.x,s.y,80,'#c58bff');dust(s.x,s.y,'#6a4a8a',26);AUD.play('boom');if(onView(s.x*U,s.y*U,0))CV.shake=Math.max(CV.shake,.8);G.buildings.slice().forEach(b=>{const d=rectDist(b,s.x,s.y);if(d<62&&b.type!=='trap')hitBuilding(b,b.maxHp*(b.type==='bell'?.06:d<8?.55:.22));});}}
   else if(on&&c.lv>1&&G.t<BURN-8){c.sc=(c.sc||9)-dt;if(c.sc<=0){c.sc=26-3*c.lv+rnd(0,6);const l=G.buildings.filter(b=>b.type!=='wall'&&b.type!=='trap'&&!inDome(b)),b=l[Math.floor(Math.random()*l.length)];if(b){c.star={x:ex(b),y:bcy(b),t:0,T:6,hp:3};sfxAt('orb',ex(b),bcy(b));if(!G.seen.dstar){G.seen.dstar=true;toast('Тёмная звезда! Она падает в светящийся круг. Сбейте её тремя касаниями.','bad',5600);}}}}
-  if(AP.on&&!G.air&&c.raid!==G.day){c.ap=(c.ap||0)-dt;if(c.ap<=0){c.ap=6;if(shipLv()<4){const s=shipCost(shipLv()+1);if(canAfford(s)&&apKeep(s,{wood:120,stone:100,coin:80})){shipUp();return;}}const k=citCost();if(canAfford(k)&&apKeep(k,{wood:90,stone:80,coin:60}))citRaid();}}
+  if(AP.on&&!G.air&&c.raid!==G.day){c.ap=(c.ap||0)-dt;if(c.ap<=0){c.ap=6;if(shipLv()<4){const s=shipCost(shipLv()+1);if(canAfford(s)&&apKeep(s,{wood:120,stone:100,coin:80})){shipUp();return;}}const k=citCost();if(canAfford(k)&&apKeep(k,{wood:90,stone:80,coin:60}))citRaid(G.res.obsid>=16);}}
 }
 const starPos=s=>{const c=G.cit,k=clamp(s.t/s.T,0,1),e=k*k;return [citX(c)*U+(s.x-citX(c))*U*Math.min(1,k*1.25),7.5*(1-e)+.5,citY(c)*U+(s.y-citY(c))*U*Math.min(1,k*1.25)];};
 /* касания: звезда, затем сама крепость */

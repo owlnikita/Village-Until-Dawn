@@ -114,9 +114,10 @@ function apThink(){
   const hold=cv&&cv.state!=='out'&&towers>=3&&cv.offers.some(o=>o.kind==='book'&&o.left>0&&!hasBook(o.book))?90:0;
   /* ремонт: сначала то, без чего ночь не пережить */
   let worst=null,wr=1;G.buildings.forEach(b=>{if(b.type==='trap'&&b.hp>b.maxHp*.35)return;const r=b.hp/b.maxHp*(b.type==='wall'?1.35:b.type==='bell'?.8:1);if(r<wr){wr=r;worst=b;}});
-  if(worst){const c=repairCost(worst),crit=worst.type==='bell'?.6:isTw(worst)?.55:.35;if(c&&canAfford(c)&&(wr<crit||(wr<.72&&apKeep(c,{wood:35,stone:30})))){repairB(worst);return;}}
+  if(worst){const c=repairCost(worst),crit=worst.type==='bell'?.5/(1+.4*(G.bellRep|0)):isTw(worst)?.55:.35;if(c&&canAfford(c)&&(wr<crit||(wr<.72&&!(worst.type==='bell'&&hideTime())&&apKeep(c,{wood:35,stone:30})))){repairB(worst);return;}}
   /* рыбалка: без неё зимой нечего есть. Копим на академию и «Рыбацкое дело» заранее */
   const fishUp=upLv('fishing')>0,fishing=!G.demon&&!fishUp,plan={wood:0,stone:0,coin:0},pend=pendingOf('fishing')>0;
+  if(G.plague&&effLv('vacc')<1||G.up.vacc===1&&effLv('vacc')<2&&G.res.glow>=20){const c=rsCost('vacc'),a=canAfford(c)&&G.buildings.find(b=>b.type==='academy'&&(b.queue||[]).length<QMAX);if(a){queueUpg('vacc',a);return;}}
   const fishTime=fishing&&!pend&&(D>=3||cold)&&P>=7&&towers>=1;
   if(fishTime&&n('academy')){const a=G.buildings.find(b=>b.type==='academy'&&(b.queue||[]).length<QMAX),c=rsCost('fishing');if(a&&canAfford(c)){queueUpg('fishing',a);return;}Object.assign(plan,c);}
   if(G.tur&&G.tur.w===2&&!turOn()&&!isEvening(G.t)&&canAfford(turCost())&&apKeep(turCost(),{food:60,coin:80})){turAuto();return;}
@@ -162,6 +163,7 @@ function apThink(){
     if(farmOn>.05&&hungry&&!(dw<=1&&fishUp)&&(!cold||fishers<1))add('farm',n('farm')<1||(R.food<9&&free>0&&D>1)?97:R.food<18?90:70);
   }
   if(D>=6&&P>=12&&towers>=4&&n('rare')<(D>14?2:1)&&apSpot('rare'))add('rare',61);
+  if(D>=8&&towers>=4){for(const q of [['obelisk',1+D/9],['forge',1+D/16],['lantern',1+D/14],['totem',G.heroes.length>2?1:0]])if(n(q[0])<Math.floor(q[1])&&canAfford(TYPES[q[0]].cost))add(q[0],70);}
   /* монеты нужны на рыбалку и науку уже к четвёртому дню */
   const wantM=P<8?0:Math.max(1,Math.round(P/14*p.mar))+(R.wood>500&&R.coin<250?Math.min(4,Math.floor(R.wood/500)):0);if(n('market')<wantM&&(room||n('market')<1))add('market',n('market')<1?84:58);
   if(P>=7&&towers>=(cold?1:2)&&D>=Math.min(3,p.ac)-(cold?1:0)&&n('academy')<1)add('academy',D>=3||cold?94:80);else if(D>=11&&n('academy')<2&&p.res.length>7)add('academy',50);

@@ -2,13 +2,17 @@
 const PART_CAP=800;   /* потолок частиц: в больших боях список не растёт без границ */
 let toastTimer=0,toastQ=[],toastAt=0;
 /* важное сообщение (от 4 с) не затирает другое важное, а ждёт своей очереди */
+let toastFew=false;try{toastFew=localStorage.getItem('derevnya-toast')==='few';}catch(e){}
+const toastSeen=new Map();
 function toast(msg,kind,ms){
-  ms=ms||3200;const el=$('toast'),now=performance.now();
-  if(!el.hidden&&ms>=4000&&toast.ms>=4000&&now-toastAt<2600&&el.textContent!==msg){if(toastQ.length<2)toastQ.push([msg,kind,ms]);return;}
-  el.textContent=msg;el.className='toast '+(kind||'');el.hidden=false;toastAt=now;toast.ms=ms;
+  ms=ms||3200;const el=$('toast'),tx=$('toastT'),now=performance.now();
+  if(running&&ms>=3000){if(toastFew&&kind!=='bad'&&kind!=='warn'&&ms<6000)return;const t=toastSeen.get(msg);if(t&&now-t<25000)return;toastSeen.set(msg,now);if(toastSeen.size>40)toastSeen.clear();}   /* одно и то же дважды подряд не повторяем */
+  if(!el.hidden&&ms>=4000&&toast.ms>=4000&&now-toastAt<2600&&tx.textContent!==msg){if(toastQ.length<2)toastQ.push([msg,kind,ms]);return;}
+  tx.textContent=msg;el.className='toast '+(kind||'');el.hidden=false;toastAt=now;toast.ms=ms;
   clearTimeout(toastTimer);toastTimer=setTimeout(nextToast,ms);
 }
-function nextToast(){const q=toastQ.shift();$('toast').hidden=true;if(q)toast(q[0],q[1],q[2]);}
+function nextToast(){const q=toastQ.shift();$('toast').hidden=true;if(q){toastSeen.delete(q[0]);toast(q[0],q[1],q[2]);}}
+$('toastX').addEventListener('click',e=>{e.stopPropagation();clearTimeout(toastTimer);nextToast();});
 function hideToast(){clearTimeout(toastTimer);toastQ.length=0;$('toast').hidden=true;}
 /* ---------- логика ---------- */
 /* ---------- навигация ----------

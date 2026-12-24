@@ -57,10 +57,10 @@ function updateDark(dt){
   const D=G.dark;if(D.over){D.over+=dt;updateFX(dt);if(D.over>2.4&&!D.shown){D.shown=1;darkResult();}return;}
   D.t+=dt;G.tt+=dt;D.e=Math.min(D.max,D.e+D.reg*dt);for(const k in D.cd)if(D.cd[k]>0)D.cd[k]-=dt;if(D.rage>0)D.rage-=dt;if(D.veil>0)D.veil-=dt;if(D.cracks){D.cracks.forEach(c=>{c.t+=dt;});D.cracks=D.cracks.filter(c=>c.t<14);}
   G.buildings.forEach(b=>{if(b.stun>0){b.stun-=dt;if(b.stun<=0)b.iced=false;}});
-  updateVillagers(dt);updateMobs(dt);if(D.over)return;updateWorms(dt);if(D.over)return;updateFoes(dt);if(D.over)return;sagaUpdate(dt);updateBell(dt);updateTowers(dt);updateBurn(dt);updateHeroes(dt);updateFX(dt);
+  updateVillagers(dt);updateMobs(dt);if(D.over)return;updateWorms(dt);if(D.over)return;updateFoes(dt);if(D.over)return;updateRelics(dt);sagaUpdate(dt);updateBell(dt);updateTowers(dt);updateBurn(dt);updateHeroes(dt);updateFX(dt);
   /* защитник: те же руки и ремонт, что у автопилота */
   D.hand=(D.hand||0)-dt;if(D.hand<=0){D.hand=APP[D.pers].tap*1.15;try{darkHands();}catch(e){console.warn('dark',e);}}
-  D.rep-=dt;if(D.rep<=0){D.rep=D.pers==='mason'?1.6:2.6;let w=null,q=1;G.buildings.forEach(b=>{if(b.type==='trap')return;const r=b.hp/b.maxHp*(b.type==='bell'?.7:isTw(b)?.9:b.type==='wall'?1.5:1.1);if(r<q){q=r;w=b;}});if(w&&q<.6){const c=repairCost(w);if(c&&canAfford(c)){pay(c);w.hp=Math.min(w.maxHp,w.hp+w.maxHp*.45);dust(ex(w),bcy(w),'#7cc35e',6);sfxAt('repair',ex(w),bcy(w),.6);}}}
+  D.rep-=dt;if(D.rep<=0){D.rep=D.pers==='mason'?1.6:2.6;let w=null,q=1;G.buildings.forEach(b=>{if(b.type==='trap')return;const r=b.hp/b.maxHp*(b.type==='bell'?.7:isTw(b)?.9:b.type==='wall'?1.5:1.1);if(r<q){q=r;w=b;}});if(w&&q<.6){const c=repairCost(w);if(c&&canAfford(c)){pay(c);bellRepaired(w);w.hp=Math.min(w.maxHp,w.hp+w.maxHp*.45);dust(ex(w),bcy(w),'#7cc35e',6);sfxAt('repair',ex(w),bcy(w),.6);}}}
   if(D.t>=DK_LEN)darkEnd(false);
 }
 function darkHands(){

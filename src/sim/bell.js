@@ -17,8 +17,8 @@ function ringNear(){const b=BELLB_();if(!b)return 0;let n=0;G.mobs.forEach(m=>{i
 /* удар в набат: true, если получилось */
 function ringBell(){
   if(!ringReady())return false;const b=BELLB_(),x=ex(b),y=bcy(b),l=bellLv(),n=ringNear();
-  if(!n){AUD.play('deny');toast('Рядом с колоколом нет врагов','warn',1600);return false;}
-  G.ringT=ringCd();b.rang=2.6;AUD.play('bellToll');fxPulse(x,y,RING_R,'#ffd76a');
+  if(!n&&!(l>=4&&G.plague)){AUD.play('deny');toast('Рядом с колоколом нет врагов','warn',1600);return false;}
+  G.ringT=ringCd();b.rang=2.6;AUD.play('bellToll');fxPulse(x,y,RING_R,'#ffd76a');if(l>=4&&G.plague)plagueOver('Золотой звон очистил всех больных.');
   G.mobs.slice().forEach(m=>{if(m.dead||m.guard||dist(m.x,m.y,x,y)>=RING_R)return;m.fear=Math.max(m.fear||0,m.def.boss?1.2:3+.3*(l-2));m.target=null;if(l>=5){hitMob(m,20+3*G.day,'magic');dust(m.x,m.y-8,'#ffe9a0',5,flyH(m));}});
   return true;
 }

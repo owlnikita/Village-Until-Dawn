@@ -86,9 +86,9 @@ function drawVillager(v){
     else humAnim(s,v.state==='idle'&&s.sp<.08&&(v.id*7+Math.floor(NOW/6))%5===0?'hum.sit':'hum.idle',null,'hum.run');
   }
   const y=groundPx(x*S,z*S),nm=demon?'demonv'+tool:(tool||v.id%5!==0?(v.id%2?'villA':'villB')+tool:'villC'),m=MODELS[nm],pal=demon?DCLOTH:CLOTH;
-  if(v.plg>0){const w=v.plg<15?.5+.5*Math.sin(NOW*9):1,c=[.45+.5*(1-w),1*w+.25*(1-w),.28];ring(x,z,.30+.03*Math.sin(NOW*5),c,.95,.07,TRIA);light(x,z,1.1,[.4,1,.3],.7);bar3(x,y+.86,z,22,v.plg/48,c);LABELQ.push([x,y+1.12,z,'+',w>.5?[.62,1,.42]:[1,.45,.32],30,1]);if(Math.random()<FDT*5)part(x+rnd(-.12,.12),y+.5,z,rnd(-.1,.1),.35,0,1.2,.10,[.45,.95,.25],.7,-.03,false);}
+  if(v.plg>0){const w=clamp(1-v.plg/75,0,1),cf=Math.sin(NOW*1.3+v.id)>.55;light(x,z,1.1,[.62,.25,.95],.5+.4*w);if(Math.random()<FDT*(4+7*w))part(x+rnd(-.13,.13),y+rnd(.15,.65),z+rnd(-.08,.08),rnd(-.08,.08),rnd(.18,.42),0,1.4,rnd(.07,.13),[.34,.12,.46],.62,-.03,false);if(cf&&Math.random()<FDT*9)part(x+Math.sin(s.ry)*.14,y+.58,z+Math.cos(s.ry)*.14,Math.sin(s.ry)*.5,.08,Math.cos(s.ry)*.5,.7,.07,[.62,.35,.80],.7,-.02,false);if(w>.55)ring(x,z,.26+.02*Math.sin(NOW*6),[.70,.30,1],.55*w,.05,TRIA);}
   if(v.tfw){PO.ov=.35+.25*Math.sin(NOW*9);}
-  PO.sw=-2;put(m,x,y,z,s.ry,(v.plg>0?(PO.ov=.45,CHS):CHS)*(.94+(v.id%7)*.018),v.plg>0?[.50,.85,.38]:v.tfw?[.8,.6,1]:pal[v.id%pal.length],PO);
+  PO.sw=-2;put(m,x,y,z,s.ry,(v.plg>0?(PO.ov=.25+.45*clamp(1-v.plg/75,0,1),CHS):CHS)*(.94+(v.id%7)*.018),v.plg>0?[.46,.24,.62]:v.tfw?[.8,.6,1]:pal[v.id%pal.length],PO);
 }
 /* место, поворот и занятие работника относительно центра клетки */
 const WORKPOS={

@@ -118,8 +118,6 @@ function aiStartNight(w0,w1){
   G.quota=Math.max(1,Math.round(G.quota*A.pressure*aiEase()));
   const p=aiPlan(G.quota);p.w0=w0;p.w1=w1;A.plan=p;
   if(omen('duel')){const hp=MOBS.brute.hp;p.name='Поединок';p.id='swarm';p.groups=[{type:'rot',n:Math.max(2,Math.round(G.quota*.5)),sec:p.main,at:0,goal:''},{type:'brute',n:1,sec:p.main,at:.12,goal:'',champ:Math.max(1,G.quota/.3*22*.55/hp)}];}
-  const hint=AI_PLANS[p.id].hint;
-  toast((G.demon&&G.t<DUSK?'День ':'Ночь ')+G.day+': '+(G.demon?'командир людей':'командир тьмы')+' выбрал «'+p.name+'». '+(p.id==='ring'?'Удар '+hint+'!':'Удар с '+AI_SIDES[p.say]+(hint?', '+hint:'')+'!'),'bad',4600);
 }
 /* точка выхода в тумане на заданном направлении (как кольцо в spawnMob, но с выбором стороны) */
 function aiPoint(k,n0){
@@ -154,8 +152,7 @@ function aiSpawn(){
     if(early&&f<g.at&&!pl.turn&&pl.id!=='ring'&&G.day>=3&&Math.random()<.35){   /* волну отбили слишком легко: остальные силы идут с другой стороны */
       pl.turn=1;const o=g.sec,q=(o+(Math.random()<.5?2:6)+Math.floor(Math.random()*2))%8;
       for(let j=pl.i;j<gs.length;j++)if(gs[j].sec===o)gs[j].sec=q;
-      toast('Командир меняет план: отряды идут с '+AI_SIDES[q]+'!','bad',3800);
-    }else if(pl.id==='feint'&&!pl.told&&g.sec===pl.main){pl.told=1;pl.name=AI_PLANS.feint.real;toast('Это был обман! Главный удар с '+AI_SIDES[pl.main]+'!','bad',4200);}
+    }else if(pl.id==='feint'&&!pl.told&&g.sec===pl.main){pl.told=1;pl.name=AI_PLANS.feint.real;}
     aiRelease(g);pl.i++;
   }
 }
