@@ -19,7 +19,7 @@ function colInit(m){m.ci0=1;const c=COLS_[m.type];m.nm=G.demon?c.h:c.p;if(c.bk){
 function colMob(m,dt){
   if(!m.ci0)colInit(m);
   if(m.type==='worm'){if(!m.w)wormDig(m,1);return true;}
-  m.stp=(m.stp||0)-dt;if(m.type==='titan'&&m.stp<=0&&!(m.cast>0)&&!(m.dizzy>0)){m.stp=1.15;sfxAt('boom',m.x,m.y,.22);dust(m.x+rnd(-8,8),m.y,'#b59a72',5);if(onView(m.x*U,m.y*U,0))CV.shake=Math.max(CV.shake,.10);}
+  bigStep(m,dt);m.stp=(m.stp||0)-dt;if((m.type==='titan'||m.type==='pyre')&&m.stp<=0&&!(m.cast>0)&&!(m.dizzy>0)){m.stp=1.15;sfxAt('boom',m.x,m.y,.22);dust(m.x+rnd(-8,8),m.y,'#b59a72',5);if(onView(m.x*U,m.y*U,0))CV.shake=Math.max(CV.shake,.10);}
   if(m.type==='arach'){const k=m.hp/m.maxHp<.34?2:m.hp/m.maxHp<.67?1:0;if(k>(m.br|0)){m.br=k;brood(m,3);}}
   return false;
 }
@@ -28,6 +28,7 @@ function colDark(s){if(G.dark){s.hp=s.maxHp=Math.round(s.maxHp*DKT.hp*(1+DKT.day
 function castWeb(m){const l=G.buildings.filter(b=>(isTw(b)||b.type==='frost')&&!(b.stun>0)&&!inDome(b)).map(b=>[rectDist(b,m.x,m.y),b]).filter(q=>q[0]<210).sort((a,b)=>a[0]-b[0]).slice(0,3);
   l.forEach(q=>{const b=q[1];b.stun=7;b.web=1;fxShot({x1:m.x,y1:m.y,h1:26,x2:ex(b),y2:bcy(b),h2:30,life:.3,col:'#f4f0ff'});popText(ex(b),b.r*S-8,'Паутина','#e8e0ff');});if(l.length)sfxAt('arrow',m.x,m.y);}
 function colKill(m){
+  bigKill(m);
   if(m.type==='titan'){for(let i=0;i<3;i++){const g=spawnMob('golem',{x:m.x+(i-1)*22,y:m.y+rnd(-8,8)});g.by=-1;g.hp=g.maxHp=Math.round(g.maxHp*.55);colDark(g);}popText(m.x,m.y-50,'Рассыпался!','#ffd9a0');sfxAt('collapse',m.x,m.y);if(onView(m.x*U,m.y*U,0))CV.shake=Math.max(CV.shake,.6);}
   else if(m.type==='arach')brood(m,3);
   else if(m.type==='worm'){dust(m.x,m.y,'#b98a5a',26);sfxAt('collapse',m.x,m.y);}

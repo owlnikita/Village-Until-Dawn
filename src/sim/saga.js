@@ -68,7 +68,7 @@ const SQ_OK={rot:1,gnaw:1,shade:1,bat:1,shield:1,golem:1,garg:1},CAPS={
 function squadK(d){return d<5?1:Math.min(4,1.4+.13*(d-5));}
 function sagaRelease(g,pt){
   const k=SQ_OK[g.type]?squadK(G.day):1,n=Math.max(1,Math.round(g.n/k)),r=g.n/n,id=++G.uid,ms=[],late=1+.045*Math.max(0,Math.min(30,G.day-14));   /* поздняя игра: растёт сила бойцов, а не их число */
-  for(let i=0;i<n;i++){const m=spawnMob(aiSeason(g.type),pt);if(g.goal)m.goal=g.goal;if(r>1.05&&!m.def.oneshot){m.hp=m.maxHp=Math.round(m.maxHp*Math.pow(r,.95));m.dm*=Math.pow(r,.85);m.cm=r;m.big=1+Math.min(.3,(r-1)*.11);}if(late>1&&!m.def.oneshot){m.hp=m.maxHp=Math.round(m.maxHp*late);m.dm*=1+(late-1)*.6;}ms.push(m);}
+  for(let i=0;i<n;i++){const m=spawnMob(aiSeason(g.type,pt),pt);if(g.goal)m.goal=g.goal;if(r>1.05&&!m.def.oneshot){m.hp=m.maxHp=Math.round(m.maxHp*Math.pow(r,.95));m.dm*=Math.pow(r,.85);m.cm=r;m.big=1+Math.min(.3,(r-1)*.11);}if(late>1&&!m.def.oneshot){m.hp=m.maxHp=Math.round(m.maxHp*late);m.dm*=1+(late-1)*.6;}ms.push(m);}
   if(g.champ){const m=ms[0];m.hp=m.maxHp=Math.round(m.maxHp*g.champ);m.nm=G.demon?'Поединщик':'Чемпион тьмы';m.bk=['slam'];m.cm=2.2;return;}
   const pl=G.ai.plan,lim=G.day<3?0:G.day<7?1:G.day<15?2:3;
   if(ms.length>=3&&(pl.caps|0)<lim&&SQ_OK[g.type]&&ms[0].type!=='golem'){
@@ -84,7 +84,7 @@ function sagaSp(m){if(m.gold)return 1;let k=m.cap?.92:1;const c=capOf(m);if(c&&c
 /* сколько урона дойдёт до врага */
 function sagaHit(m,d){if(m.fear>0)d*=1.5;const c=capOf(m);if(c&&c!==m&&c.cap==='banner')d*=.65;if(m.cast>0)d*=1.25;return d*bloodMul();}
 function sagaKill(m,reward){
-  if(m.def.col)colKill(m);
+  if(m.def.col)colKill(m);locKill(m);
   if(G.dark){darkKill(m);return;}
   if(m.cap){
     delete SQ[m.sq];let n=0;G.mobs.forEach(o=>{if(o!==m&&!o.dead&&o.sq===m.sq){n++;o.fear=4.5;o.sq=0;if(m.cap==='fury')o.dm/=1.35;}});
@@ -116,6 +116,7 @@ function spawnBoss(at){
   toast(m.nm+(f?' вышел на последнюю битву!':' здесь!')+' Когда босс замахивается, бейте по нему пальцем: 5 касаний сбивают приём.','bad',5600);AUD.play('nightfall');return m;
 }
 function sagaTap(m){
+  locTap(m);
   if(m.cast>0){m.ct=(m.ct||0)+1;if(m.ct>=5){m.cast=0;m.castK='';m.dizzy=3;m.ccd=9;popText(m.x,m.y-50,'Сбито!','#ffe08a',flyH(m));AUD.play('coins');}else popText(m.x+rnd(-8,8),m.y-48,m.ct+'/5','#ffe08a',flyH(m));}
 }
 /* true — босс занят приёмом и не ходит */
@@ -128,6 +129,7 @@ function bossStep(m,dt){
 }
 function castDone(m,k){
   if(k==='web'){castWeb(m);return;}
+  if(castBig(m,k))return;
   if(k==='slam'){dust(m.x,m.y,'#b59a72',26);fxPulse(m.x,m.y,95,'#ffb070');sfxAt('boom',m.x,m.y);const d=m.def.dmg*m.dm*1.3;
     G.buildings.slice().forEach(b=>{if(b.type!=='trap'&&rectDist(b,m.x,m.y)<=95)hitBuilding(b,d*(b.type==='bell'?.6:1));});G.heroes.forEach(h=>{if(!h.dead&&!h.in&&!flyH(h)&&dist(h.x,h.y,m.x,m.y)<95)hitHero(h,d*.6);});}
   else if(k==='swarm'){const n=2+Math.floor(G.day/10);for(let i=0;i<n;i++){const s=spawnMob(m.def.air?'bat':'gnaw',m);s.by=-1;}dust(m.x,m.y,'#9be04a',16);}

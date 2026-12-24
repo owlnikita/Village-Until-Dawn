@@ -7,7 +7,16 @@ const AIR_COST={wood:15,coin:10},RUIN_COST={wood:25,food:20,coin:15},AIR_T0=75,A
 const AIR_RES=['wood','stone','food','coin'].concat(RARES);
 const airW=k=>RARES.indexOf(k)>=0?3:1;   /* особый ресурс занимает втрое больше места */
 function airLoad(o){let n=0;for(const k in o)n+=o[k]*airW(k);return n;}
-function airCap(day){return Math.min(160,40+4*Math.min(G.day,day));}   /* маленькой деревне много не выгрузить */
+/* уровни корабля: cap — мест за рейс, s — размер, T — множитель времени в пути, cost.any — особый ресурс, которого больше всего на складе */
+const SHIPS=[null,{n:'Корзина',cap:50,s:.92,T:1.15,d:'Маленький шар с плетёной корзиной'},
+  {n:'Торговая ладья',cap:110,s:1.12,T:1,cost:{wood:120,stone:50,coin:60},d:'Крепкая лодка под полосатым шаром'},
+  {n:'Воздушный галеон',cap:200,s:1.30,T:.85,cost:{wood:300,stone:120,coin:180,any:10},d:'Два шара, паруса и просторный трюм'},
+  {n:'Небесный ковчег',cap:340,s:1.55,T:.7,cost:{wood:700,stone:450,coin:450,any:25},d:'Летучий дом: три шара, палубы и фонари'}];
+const shipLv=()=>clamp(G.ship|0||1,1,4),shipD=()=>SHIPS[shipLv()];
+function shipCost(l){const c=Object.assign({},SHIPS[l].cost);if(c.any){const k=RARES.slice().sort((a,b)=>(G.res[b]||0)-(G.res[a]||0))[0];c[k]=c.any;delete c.any;}return c;}
+function shipUp(){const l=shipLv()+1;if(l>4||G.air)return false;const c=shipCost(l);if(!canAfford(c))return false;pay(c);G.ship=l;AUD.play('upgrade');saveGame();return true;}
+function airCap(day){return Math.min(shipD().cap,40+8*Math.min(G.day,day));}   /* маленькой деревне много не выгрузить */
+const airT=t=>Math.round(t*shipD().T);
 function airSave(id){try{const o=JSON.parse(localStorage.getItem(slotKey(id))||'null');return o&&o.res&&Array.isArray(o.buildings)?o:null;}catch(e){return null;}}
 function airCost(k){const c=Object.assign({},k==='r'?RUIN_COST:AIR_COST);if(G.demon)delete c.food;return c;}
 function airOpen(){return !G.over&&!G.dark&&!G.air&&apCnt('market')>0&&!hideTime()&&!isBossTime();}
@@ -17,7 +26,7 @@ function airLaunch(a){G.air=Object.assign({st:0,t:0,got:null,a:Math.random()*6.2
 function airSend(id,out,want){
   const o=airSave(id);if(!o||!airOpen()||id===slotCur)return false;const cap=airCap(o.day),c=airCost('v'),sum=Object.assign({},c);for(const k in out)sum[k]=(sum[k]||0)+out[k];
   if(airLoad(out)>cap||airLoad(want)>cap||!canAfford(sum))return false;if(!ADM.free)pay(sum);
-  airLaunch({k:'v',id:id,seed:o.seed,n:o.vname||'Деревня',flag:flagOf(o),T:G.links[o.seed]?AIR_T1:AIR_T0,first:G.links[o.seed]?0:1,out:out,want:want});return true;
+  airLaunch({k:'v',id:id,seed:o.seed,n:o.vname||'Деревня',flag:flagOf(o),T:airT(G.links[o.seed]?AIR_T1:AIR_T0),lv:shipLv(),first:G.links[o.seed]?0:1,out:out,want:want});return true;
 }
 function airArrive(a){
   a.st=1;a.t=0;const o=airSave(a.id);
@@ -45,16 +54,16 @@ function airMail(){
 function ruinList(){const l=PAST.filter(p=>!G.exped[p.ts]);if(!G.exped[1])l.push(Object.assign({ts:1},FIRST));return l;}
 function ruinSend(ts){
   const p=ruinList().find(q=>q.ts===ts),c=airCost('r');if(!p||!airOpen()||G.day<AIR_FROM||!canAfford(c))return false;if(!ADM.free)pay(c);
-  airLaunch({k:'r',ts:ts,n:p.n,flag:p.flag,day:p.day,first:p.first||0,bio:p.bio===undefined?-1:p.bio,T:AIR_TR});return true;
+  airLaunch({k:'r',ts:ts,n:p.n,flag:p.flag,day:p.day,first:p.first||0,bio:p.bio===undefined?-1:p.bio,T:airT(AIR_TR),lv:shipLv()});return true;
 }
 function ruinLoot(a){
   if(a.first){const g={wood:60,stone:40};RARES.forEach(k=>{g[k]=6;});return g;}
-  const k=Math.min(30,a.day),g={wood:25+5*k,stone:18+4*k,coin:10+2*k},r=BIOMES[a.bio]&&BIOMES[a.bio].rare;if(r)g[r]=6+Math.round(k/2);return g;
+  const q=1+.3*((a.lv||1)-1),k=Math.min(30,a.day),g={wood:Math.round((25+5*k)*q),stone:Math.round((18+4*k)*q),coin:Math.round((10+2*k)*q)},r=BIOMES[a.bio]&&BIOMES[a.bio].rare;if(r)g[r]=Math.round((6+k/2)*q);return g;
 }
 function ruinHome(a){
-  G.exped[a.first?1:a.ts]=1;let n=0;if(!a.first){const want=a.day>=10?2:1;for(let i=0;i<want&&G.villagers.length<popCap();i++){const b=G.buildings.find(q=>q.type==='market')||BELLB_();spawnVillager(ex(b),ey(b)+8);n++;}}
+  G.exped[a.first?1:a.ts]=1;let n=0;if(!a.first){const want=(a.day>=10?2:1)+((a.lv||1)>2?1:0);for(let i=0;i<want&&G.villagers.length<popCap();i++){const b=G.buildings.find(q=>q.type==='market')||BELLB_();spawnVillager(ex(b),ey(b)+8);n++;}}
   const m=G.ruins.filter(q=>q.s===2).length<2&&memorialPlace(a);
-  toast((a.first?'У безымянного колокола корабль нашёл странные дары. ':'Корабль вернулся с руин «'+a.n+'». ')+'Привёз: '+airList(a.got)+'.'+(n?' С ним прилетел'+(n>1?'и двое уцелевших.':' один уцелевший.'):'')+(m?' Рядом с деревней сложен памятный огонь: по ночам павшие встанут в строй.':''),'good',8000);
+  toast((a.first?'У безымянного колокола корабль нашёл странные дары. ':'Корабль вернулся с руин «'+a.n+'». ')+'Привёз: '+airList(a.got)+'.'+(n?' С ним прилетел'+(n>2?'и трое уцелевших.':n>1?'и двое уцелевших.':' один уцелевший.'):'')+(m?' Рядом с деревней сложен памятный огонь: по ночам павшие встанут в строй.':''),'good',8000);
   if(m)fxPulse(m.x,m.y,170,'#9fd8ff');
 }
 /* ---------- корабль с гостинцами: прилетает сам из деревни, к которой проложен путь ---------- */
@@ -64,7 +73,7 @@ function visitDawn(){
 }
 const VIS_IN=9,VIS_STAY=8;
 function updateVisit(dt){
-  const p=G.visP;if(p&&!G.visit&&!G.air&&G.t>=p.at){G.visP=null;if(G.t>p.at+40)return;G.visit={n:p.n,flag:p.flag,day:p.day,t:0,a:Math.random()*6.283};AUD.play('caravan');}
+  const p=G.visP;if(p&&!G.visit&&!G.air&&G.t>=p.at){G.visP=null;if(G.t>p.at+40)return;G.visit={n:p.n,flag:p.flag,day:p.day,lv:p.day<8?1:p.day<16?2:p.day<26?3:4,t:0,a:Math.random()*6.283};AUD.play('caravan');}
   const v=G.visit;if(!v)return;const t0=v.t;v.t+=dt;
   if(t0<VIS_IN&&v.t>=VIS_IN){const k=Math.min(30,v.day),g={wood:20+4*k,stone:14+3*k,coin:8+2*k};if(!G.demon)g.food=16+3*k;for(const q in g)G.res[q]+=g[q];toast('Корабль из «'+v.n+'» привёз гостинцы: '+airList(g)+'.','good',6200);AUD.play('coins');}
   if(v.t>VIS_IN*2+VIS_STAY)G.visit=null;
@@ -76,4 +85,4 @@ function reviveVillage(p){
   codeApply(Object.assign({},o,{day:1,seasonShift:0,demon:false,blessed:false,up:{},boons:{},books:{},heroes:[],pop:3,res:{wood:55,stone:25,food:45,coin:10},buildings:[Object.assign({},o.buildings[0],{lvl:1})].concat(keep)}));
   G.buildings.forEach(b=>{if(b.type!=='bell')b.hp=Math.round(b.maxHp*rnd(.3,.6));});diffStart();PAST=PAST.filter(q=>q!==p);pastStore();return true;
 }
-const AIR0=()=>({air:null,links:{},exped:{},mail:[]});
+const AIR0=()=>({air:null,ship:1,links:{},exped:{},mail:[]});

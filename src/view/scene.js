@@ -113,6 +113,7 @@ const HEROV={hawk:{r:'hawk',s:1.35},griff:{r:'griff',s:1.05},drake:{r:'wyv',s:.7
 /* высота летуна: плавно взлетает и покачивается */
 function flyY(s,h){s.fy=s.fy===undefined?h*.6:s.fy+(h-s.fy)*Math.min(1,FDT*2.5);return s.fy+.05*Math.sin(NOW*2.1+(s.ph||(s.ph=Math.random()*6)));}
 function drawFoe(m,mode){
+  if(m.und){drawUnder(m,vst(m));return;}
   if(m.type==='worm')return;   /* его рисует drawWorms */
   const s=vst(m);if(!onView(s.x,s.z,1.5))return;
   const human=mode!=='l'&&(ADM.skin==='human'||(G.demon&&!m.d)),d=(human&&HUMV[m.type])||MOBV[m.type]||MOBV.rot;po();
@@ -129,15 +130,15 @@ function drawFoe(m,mode){
   if(m.slow>0){PO.ov=Math.max(PO.ov,.35);t=[t[0]*.55,t[1]*.85,Math.min(1.2,t[2]*1.1+.15)];}
   if(m.burn>0){PO.gl=1.6;if(Math.random()<FDT*14)part(s.x+rnd(-.1,.1),y+rnd(.1,.6),s.z,0,.7,0,.4,.1,[1,.55,.15],.9,-.4,true);light(s.x,s.z,.9,WARM,.7);}
   if(!G.demon&&mode!=='l'&&!m.guard&&(G.t>=BURN||G.t<NSTART)&&Math.random()<FDT*16)part(s.x+rnd(-.12,.12),y+rnd(.1,.6),s.z,0,.8,0,.45,.1,[1,.6,.2],.9,-.4,true);
-  put(MODELS[d.r?'rig_'+d.r:d.m],s.x,y,s.z,s.ry,d.s*(m.big||1),t,PO);
+  put(MODELS[d.r?'rig_'+(d.k||d.r):d.m],s.x,y,s.z,s.ry,d.s*(m.big||1),t,PO);
   if(m.cap){const q=CAPS[m.cap],c=q.c;light(s.x,s.z,1.7,c,1);ring(s.x,s.z,.34+.04*Math.sin(NOW*5),c,.95,.07,TRIA);if(cam.z>.5)LABELQ.push([s.x,y+1.02*(m.big||1),s.z,q.n,c,14,1]);}
-  else if(m.nm){const c=m.gold?[1,.84,.3]:[1,.5,.36];light(s.x,s.z,m.gold?1.5:2.4,c,.9);if(m.gold||cam.z>.5)LABELQ.push([s.x,y+(m.gold?.9:m.type==='titan'?2.75:1.95)*(m.big||1),s.z,m.nm,c,m.gold?13:16,1]);}
+  else if(m.nm){const c=m.gold?[1,.84,.3]:[1,.5,.36];light(s.x,s.z,m.gold?1.5:2.4,c,.9);if(m.gold||cam.z>.5)LABELQ.push([s.x,y+(m.gold?.9:{titan:2.75,pyre:2.75,reaper:2.5,myco:3.1,prism:2.5}[m.type]||1.95)*(m.big||1),s.z,m.nm,c,m.gold?13:16,1]);}
   if(m.cast>0){const k=1-m.cast/2.8;ring(s.x,s.z,2.35*k,[1,.45,.2],.9,.09,TRIA);ring(s.x,s.z,2.35,[1,.3,.15],.7,.05,TRIA);}
   if(m.fear>0||m.dizzy>0)LABELQ.push([s.x,y+.95*(m.big||1),s.z,m.fear>0?'!':'?',[1,.9,.5],17,1]);
   if(m.def.air&&mode!=='l'){ring(s.x,s.z,d.big?.5:.2,[1,.34,.28],.5,.045);void g0;}
   if(m.slow>0){PO.sw=-2;if(Math.random()<FDT*7)part(s.x+rnd(-.15,.15),y+rnd(.1,.5),s.z+rnd(-.15,.15),0,-.25,0,.6,.055,[.65,.9,1],.9,0,true);}
   if(m.type==='shade'&&!human)light(s.x,s.z,1.1,[1,.3,.85],.6);else if(m.type==='necro')light(s.x,s.z,1.2,GREEN,.6);else if(m.type==='wyv')light(s.x,s.z,2.2,WARM,.6);
-  if(m.hp<m.maxHp)bar3(s.x,y+(d.big?(m.type==='titan'?2.5:d.r?1.7:1.5):d.r==='garg'||d.r==='griff'?.95:d.r==='bat'||d.r==='hawk'?.55:.82),s.z,d.big?34:18,m.hp/m.maxHp,mode==='l'?[.75,.55,1]:[.92,.32,.27]);
+  if(m.hp<m.maxHp)bar3(s.x,y+(d.big?({titan:2.5,pyre:2.5,reaper:2.25,myco:2.85,prism:2.25}[m.type]?{titan:2.5,pyre:2.5,reaper:2.25,myco:2.85,prism:2.25}[m.type]:d.r?1.7:1.5):d.r==='garg'||d.r==='griff'?.95:d.r==='bat'||d.r==='hawk'?.55:.82),s.z,d.big?34:18,m.hp/m.maxHp,mode==='l'?[.75,.55,1]:[.92,.32,.27]);
   if(mode==='l')ring(s.x,s.z,.24,[.7,.45,1],.55,.05);
 }
 /* ---------- герои ---------- */
@@ -182,7 +183,7 @@ function drawAnimal3(a){
 }
 function drawCorpse(c){
   const v=c.v,o=c.o,t=c.t;po();let name,s,tt=STEEL,rig='hum';
-  if(c.k==='m'||c.k==='l'){const hu=c.k==='m'&&(ADM.skin==='human'||(G.demon&&!o.d)),d=(hu&&HUMV[o.type])||MOBV[o.type]||MOBV.rot;if(o.type==='worm')return;name=d.r?'rig_'+d.r:d.m;rig=d.r||'hum';s=d.s;tt=d.t||STEEL;}
+  if(c.k==='m'||c.k==='l'){const hu=c.k==='m'&&(ADM.skin==='human'||(G.demon&&!o.d)),d=(hu&&HUMV[o.type])||MOBV[o.type]||MOBV.rot;if(o.type==='worm')return;name=d.r?'rig_'+(d.k||d.r):d.m;rig=d.r||'hum';s=d.s;tt=d.t||STEEL;}
   else if(c.k==='h'){const q=HEROV[o.kind],k=heroSkin(o.kind,demonTint());name=k[0];tt=k[1];if(q){rig=q.r;s=q.s;}else s=CHS*1.1;}else if(c.k==='v'){name=demonTint()?'demonv':o.id%2?'villA':'villB';s=CHS;tt=(demonTint()?DCLOTH:CLOTH)[o.id%(demonTint()?5:8)];}
   else{const d=FAV[o.sp];if(!d)return;name='rig_'+d[0];rig=d[0];s=d[1];if(o.sp==='mimic')tt=TREE_TINT[o.id%4];}
   const cl=rig+'.death',C=CLIPS[cl];if(rig==='slime'&&t>.25)return;if(!C){if(t>.2)return;s*=1-t*4;}else play(v,cl,1);
