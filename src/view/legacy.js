@@ -17,5 +17,4 @@ function drawLegacy(){
     if(o.host||o.i===0)light(s.x,s.z,1.4,[.4,.75,1],.75*k);if(o.i===0){put(MODELS.flagpole,s.x-Math.sin(s.ry)*.15,y,s.z-Math.cos(s.ry)*.15,0,.62*k,[.6,.8,1],po({ov:.7,gl:1.3,sw:-2}));addFlag(s.x-Math.sin(s.ry)*.15,y+1.18*k,s.z-Math.cos(s.ry)*.15,.46*k,.33*k,o.id,o.q.flag);}
     if(Math.random()<FDT*2.5)part(s.x,y+.2,s.z,0,.18,0,1.4,.10,[.4,.68,1],.45*k,-.02,true);
   });
-  const v=G.visit;if(v)v.w.forEach((o,i)=>{const s=vst(o);if(!onView(s.x,s.z,1))return;po();humAnim(s,v.st===1?'hum.cheer':'hum.idle');PO.sw=-2;const y=groundPx(o.x,o.y);put(MODELS[i===1?'villC':i?'villB':'villA'],s.x,y,s.z,v.st===1?0:s.ry,CHS,flagRgb(i%2?v.flag.b:v.flag.a),PO);VISQ.push(s.x,s.z,1.8,0,0,0,1);if(i===1)flagPole(s.x-Math.sin(s.ry)*.16,y,s.z-Math.cos(s.ry)*.16,.72,.56,v.flag);});
 }

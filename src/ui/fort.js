@@ -14,10 +14,10 @@ function mmBase(){
   const x=MM.base.getContext('2d'),d=x.createImageData(COLS,ROWS),win=G.season==='winter';
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
     const b=biome[r][c],q=decor[r][c],o=(r*COLS+c)*4,n=((c*7+r*13)%5-2)*3;let p;
-    if(waterT[r][c])p=b===2?[44,82,84]:[38,96,158];
-    else if(q===2)p=[128,128,132];
-    else if(q)p=win&&b!==1?[150,172,180]:taiga[r][c]?[38,86,66]:b===1?[104,128,56]:b===2?[58,74,38]:[36,88,34];
-    else p=taiga[r][c]?[206,218,226]:b===1?[206,164,98]:b===2?[88,98,54]:win?[214,222,230]:G.season==='autumn'?[156,128,58]:[84,138,56];
+    if(waterT[r][c])p=b===2?[44,82,84]:b===4?[232,92,26]:[38,96,158];
+    else if(q===2)p=rockOf(c,r)&&rockOf(c,r).gem?[236,214,255]:[128,128,132];
+    else if(q)p=win&&b!==1&&b<4?[150,172,180]:taiga[r][c]?[38,86,66]:b===1?[104,128,56]:b===2?[58,74,38]:b===4?[36,28,28]:b===5?[96,60,140]:b===6?[214,196,255]:[36,88,34];
+    else p=taiga[r][c]?[206,218,226]:b===1?[206,164,98]:b===2?[88,98,54]:b===4?[74,62,62]:b===5?[62,98,98]:b===6?[158,160,196]:win?[214,222,230]:G.season==='autumn'?[156,128,58]:[84,138,56];
     for(let k=0;k<3;k++)d.data[o+k]=p[k]+n;d.data[o+3]=255;
   }
   x.putImageData(d,0,0);
@@ -40,6 +40,7 @@ function mmDraw(){
   G.mobs.forEach(m=>{if(!m.dead&&!m.guard&&(ADM.reveal||!inFog(m.x,m.y)))dot(m.x*U,m.y*U,3,'#ff3b30');});
   if(G.tur&&G.tur.w>1){dot(COLS/2,1.1,10,'#8fbf5a');x.fillStyle='#ffd24a';x.fillRect(COLS/2*k-3,1.1*k-1,2,2);x.fillRect(COLS/2*k+1,1.1*k-1,2,2);}
   (G.ruins||[]).forEach(q=>{if(q.s)dot(q.x*U,q.y*U,6,q.s>1?'#9fd8ff':'#8d98a3');});
+  if(G.air){const a=G.air,u=(a.st?a.T-a.t:a.t)/AIRV;if(u<1){const d=airDock(),R=27*Math.pow(clamp(u,0,1),1.7);dot(clamp(d[0]+Math.cos(a.a)*R,1,COLS-1),clamp(d[1]+Math.sin(a.a)*R,1,ROWS-1),6,'#ffd27a');}}
   if(G.caravan)dot(G.caravan.x*U,G.caravan.y*U,5,'#ffe9a8');
   /* что сейчас на экране */
   x.beginPath();[[0,0],[vw,0],[vw,vh],[0,vh]].forEach((p,i)=>{const g=rayGround(p[0],p[1],0);x[i?'lineTo':'moveTo'](g[0]*k,g[1]*k);});x.closePath();

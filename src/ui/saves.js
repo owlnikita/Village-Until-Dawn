@@ -11,10 +11,15 @@ function savesList(){
     const r=document.createElement('div');r.className='svr'+(m.id===slotCur&&live?' on':'');
     const go=document.createElement('button');go.type='button';go.className='ab svg';go.dataset.go=m.id;
     const im=document.createElement('img');im.alt='';im.src=flagUrl(flagOf(m));const t=document.createElement('span'),b=document.createElement('b'),s=document.createElement('small');
-    b.textContent=m.n||'Деревня';s.textContent='День '+m.day+' · '+diffName(m.diff)+(m.dm?' · демоны':'')+(m.won?' · победа':'')+(m.et?' · вечная зима':'')+(m.id===slotCur&&live?' · идёт сейчас':m.ts?' · '+agoText(m.ts):'');
+    b.textContent=m.n||'Деревня';s.textContent='День '+m.day+' · '+diffName(m.diff)+(BIOMES[m.bio]?' · '+BIOMES[m.bio].on:'')+(m.dm?' · демоны':'')+(m.won?' · победа':'')+(m.id===slotCur&&live?' · идёт сейчас':m.ts?' · '+agoText(m.ts):'');
     t.append(b,s);go.append(im,t);const d=document.createElement('button');d.type='button';d.className='ab svd'+(svArm===m.id?' arm':'');d.dataset.del=m.id;d.textContent=svArm===m.id?'Стереть?':'✕';d.setAttribute('aria-label','Удалить '+(m.n||'сохранение'));
     const q=document.createElement('button');q.type='button';q.className='ab svd';q.dataset.sh=m.id;q.textContent='⤴';q.setAttribute('aria-label','Поделиться деревней '+(m.n||''));r.append(go,q,d);el.appendChild(r);
   });
+  const old=PAST.filter(p=>p.code);if(old.length){const h=document.createElement('div');h.className='asec';h.textContent='Павшие деревни';el.appendChild(h);
+    old.forEach(p=>{const b=airRow(p.flag,p.n,'Продержалась '+nights(p.day)+(BIOMES[p.bio]?' · '+BIOMES[p.bio].on:'')+' · возродить на том же месте',()=>{
+      if(slots.length>=SLOT_MAX){$('svNote').textContent='Все '+SLOT_MAX+' мест заняты. Сначала удалите ненужную деревню.';AUD.play('deny');return;}
+      if(live)saveGame();const o=p;if(!reviveVillage(o)){$('svNote').textContent='Эту деревню восстановить не удалось.';return;}
+      $('saves').hidden=true;live=false;slotNew();enterGame();saveGame();toast('«'+G.vname+'» снова зажигает огни. Кое-что уцелело, но всё в трещинах: почините, пока светло.','good',6500);AUD.play('bellToll');});el.appendChild(b);});}
 }
 $('svL').addEventListener('click',e=>{
   const sh=e.target.closest('[data-sh]');if(sh){try{shareShow(JSON.parse(localStorage.getItem(slotKey(+sh.dataset.sh))));}catch(x){}return;}

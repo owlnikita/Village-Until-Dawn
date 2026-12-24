@@ -9,12 +9,14 @@ function syncLinks(){
 const HOUSE_ROT=[0,.12,-.10,.05,-.06];
 /* раскладка одной постройки; используется и в игре, и для иконок */
 /* биом постройки: 0 луга, 1 пустыня, 2 болото, 3 тайга. У домов, вышек и частокола свои модели, остальным меняем материал, крышу и добавляем украшение */
-const BSFX=['','_d','_s','_t'],BROOF=[null,[[.16,.60,.62],[.90,.42,.20],[.93,.72,.26],[.30,.42,.74]],[[.36,.58,.26],[.52,.40,.62],[.26,.50,.46],[.62,.56,.22]],[[.20,.42,.34],[.52,.18,.18],[.24,.36,.54],[.50,.34,.20]]];
+const GROW={wood:[[-.42,-.18,1.1],[.40,-.34,.8]],stone:[[-.42,-.20,1.2],[.42,-.30,.9]],market:[[-.44,-.16,1.1],[.44,-.30,.9]],barracks:[[-.45,-.10,1.3],[.45,-.28,1]],academy:[[-.90,-.10,1.9],[.92,-.35,1.5],[-.88,.62,1]],roost:[[.42,-.20,1.1]],kennel:[[.42,-.26,.9]],fisher:[[-.42,-.22,.9]],lookout:[[-.36,-.20,1.1]],rare:[[.44,-.20,1.2]],ballista:[[-.40,-.10,.8]],hearth:[[.40,-.22,.8]],frost:[[-.38,.24,.7]],statue:[[-.36,-.20,.8]]};   /* что выросло у стен: x, z, размер */
+const BSFX=['','_d','_s','_t','_d','_m','_c'],BORN=['','_d','_s','_t','_a','_m','_c'],BROOF=[null,[[.16,.60,.62],[.90,.42,.20],[.93,.72,.26],[.30,.42,.74]],[[.36,.58,.26],[.52,.40,.62],[.26,.50,.46],[.62,.56,.22]],[[.20,.42,.34],[.52,.18,.18],[.24,.36,.54],[.50,.34,.20]],[[.62,.18,.10],[.80,.36,.10],[.34,.14,.16],[.46,.22,.12]],[[.62,.30,.72],[.20,.58,.56],[.78,.36,.50],[.36,.34,.70]],[[.46,.40,.86],[.30,.60,.84],[.74,.46,.80],[.36,.44,.70]]];
 const BMAT={wood:1,stone:1,market:1,barracks:1,church:1,fisher:1,fisher_part:1,mill:1,lookout:1,roost:1,plinth:1,stn_post:1,stn_arm:1,ball_base:1,scarecrow:1};
+const BNEW=/^(house\d|tower\d|w[dst]_)/;
 function biomeOf(b){if(b._bmv!==terrVer||b._bm===undefined){b._bmv=terrVer;b._bm=biomeAt(b.c,b.r)||(inTaiga(b.c,b.r)?3:0);}return b._bm;}
 function buildingParts(b,put1,o){
   const t=b.type,l=b.lvl,dm=o.demon,bm=o.bm||0,Bs=BSFX[bm],roof=dm?DROOF:(o.roof||(bm?BROOF[bm]:ROOF)[(b.id*7)%4]);
-  const orn=bm?(x,z,s)=>put1('orn'+Bs,x,0,z,(b.id%5)*.4,s||1,STEEL):()=>{};
+  const orn=bm?(x,z,s)=>put1('orn'+BORN[bm],x,0,z,(b.id%5)*.4,s||1,STEEL):()=>{};
   const fc=flagRgb(flagOf().a);
   switch(t){
     case 'bell':{const rf=dm?DROOF:[STEEL,[.84,.30,.25],[.25,.46,.78],[.17,.52,.50],STEEL,STEEL][l]||STEEL;put1(l>1?'bell'+l:'bell',0,0,0,0,1,rf);put1('bell_swing',0,[0,1.1,1.24,1.56,1.62,1.92][l]||1.1,0,0,[0,1,1.05,.95,.9,.95][l]||1,l===3?[.80,.90,1]:STEEL,l===3?{ov:.75}:l===5?{gl:1.35}:null);
@@ -24,6 +26,7 @@ function buildingParts(b,put1,o){
     case 'stone':put1('stone',0,0,-.06,0,.96+l*.03,roof);if(l>1)put1('p_stones',.36,0,.38,.5,1.15,STEEL);if(l>2)put1('p_wheelbarrow',-.36,0,.40,2.4,1.2,STEEL);else orn(-.40,.40);break;
     case 'farm':{put1('field',0,0,0,0,1,STEEL);const g=o.grow===undefined?1:o.grow;if(g>.05)put1('crop',0,.05,0,0,1,g>.72?[.95,.78,.28]:[.50,.72,.26],{sy:.25+.8*g,sw:.35});if(l>1)put1('scarecrow',.0,0,-.12,.2,.95,STEEL);if(l>2){put1('mill',.30,0,-.34,.3,.78,roof);put1('mill_part',.30+Math.sin(.3)*MODELS.mill_part_at[2]*.78,MODELS.mill_part_at[1]*.78,-.34+Math.cos(.3)*MODELS.mill_part_at[2]*.78,.3,.78,STEEL);}break;}
     case 'market':put1('market',0,0,-.05,0,.9+l*.04,roof);if(l>1)put1('p_sack',.40,0,.40,0,1.4,STEEL);if(l>2)put1('flag',-.42,0,.32,.2,.8,fc);else orn(-.42,.40);break;
+    case 'rare':{const k=o.rare||'obsid';put1('rarehut',0,0,-.06,0,.96+l*.03,dm?DROOF:roof);put1('heap_'+k,.34,0,.34,.4,.85+l*.12,STEEL);if(l>1)put1('heap_'+k,-.36,0,.38,2,.75,STEEL);if(l>2)put1('flag',-.42,0,-.30,.2,.75,fc);break;}
     case 'tower':put1('tower1'+Bs,0,0,0,0,1,roof,{sy:TOWER_H[l]/1.36});if(l>1)put1('flag',-.30,TOWER_H[l]+.0,-.22,.2,.55,fc);if(l>2){put1('p_target',.40,0,.42,.3,1,STEEL);put1('flag',.30,TOWER_H[l],-.22,-.2,.55,fc);}else orn(.42,.42,.9);break;
     case 'barracks':put1('barracks',0,0,-.05,0,1,dm?DROOF:[.26,.44,.80]);put1('p_rack',.42,0,.42,-.3,1.1,STEEL);orn(-.42,.42);break;
     case 'ballista':put1('ball_base',0,0,0,0,1,STEEL);put1('ball_head',0,.43,0,o.aim===undefined?.5:o.aim,1+l*.04,STEEL);if(l>1)put1('flag',-.36,0,-.34,.2,.75,fc);if(l>2){put1('flag',.36,0,-.34,-.2,.75,fc);put1('p_crate',.34,0,.36,.4,1,STEEL);}break;
@@ -39,6 +42,7 @@ function buildingParts(b,put1,o){
     case 'hearth':put1('hearth',0,0,0,0,1.12,STEEL);break;
     case 'den':put1('den',0,0,-.04,0,1.02,STEEL);put1('crystal',.42,0,.30,1,.75,STEEL);break;
   }
+  if(bm>4&&GROW[t]&&!dm)GROW[t].forEach((q,i)=>put1(bm===5?'grow_m':'grow_c',q[0],0,q[1],b.id+i*2,q[2],roof));
 }
 let bellT=9;
 function drawWolfFood(){   /* мясо у кормящейся стаи; кольца и сердца доверия у выбранной */
@@ -69,11 +73,11 @@ function drawBuildings(){
     const lit=b.type==='ballista'||b.type==='frost'||b.type==='roost'||b.type==='bell'||b.type==='hearth'||b.type==='tower'||b.type==='barracks'||b.type==='academy'||b.type==='market'||G.villagers.some(v=>v.shelter===b.id&&v.state==='hide');
     const fl=b.flash>0&&b.type!=='tower'?.55:0;void sh;
     const bmt=biomeOf(b);
-    const p1=(m,dx,y,dz,ry,s,t,o)=>{po(o);PO.sy*=rise*(2-pop);PO.fl=fl;PO.gl=lit?1:.25;if(b.iced){PO.ov=2;PO.gl=1.16+.10*Math.sin(NOW*3+b.id);}else if(b.stun>0){PO.ov=.35;t=[.55,.85,.35];}else if(bmt&&BMAT[m])PO.ov=-bmt;
+    const p1=(m,dx,y,dz,ry,s,t,o)=>{po(o);PO.sy*=rise*(2-pop);PO.fl=fl;PO.gl=lit?1:.25;if(b.iced){PO.ov=2;PO.gl=1.16+.10*Math.sin(NOW*3+b.id);}else if(b.stun>0){PO.ov=b.web?.55:.35;t=b.web?[.88,.86,.95]:[.55,.85,.35];}else if(bmt&&(BMAT[m]||bmt===4&&BNEW.test(m)))PO.ov=-bmt;
       let r=ry;if(m==='bell_swing'&&b.rang>0){SPINS.push({m:MODELS[m],x:b._x,y:b._y+y*PO.sy/(o&&o.sy?o.sy:1),z:b._z,ry:0,s:s*pop,t:t,a:Math.sin(b.rang*7)*.62*Math.min(1,b.rang/1.6),ax:2});return;}
       if(m==='mill_part'||m==='fisher_part'){spinPart(MODELS[m],b,dx,y,dz,ry,s*pop,t);return;}
       put(MODELS[m],b._x+dx+wob,b._y+y*PO.sy/(o&&o.sy?o.sy:1),b._z+dz,r,s*pop,t,PO);};
-    buildingParts(b,p1,{bm:bmt,demon:dm,stone:stone,mask:b._mask,grow:b.type==='farm'?farmGrow(b):1,aim:b._aim||0,bite:b.type==='trap'&&b.cd>TYPES.trap.rate-.3});
+    buildingParts(b,p1,{bm:bmt,rare:b.type==='rare'?rareAt(b.c,b.r):'',demon:dm,stone:stone,mask:b._mask,grow:b.type==='farm'?farmGrow(b):1,aim:b._aim||0,bite:b.type==='trap'&&b.cd>TYPES.trap.rate-.3});
     const w=WARM,x=b._x,z=b._z;
     if(b.type==='bell'){bellGlow(b,x,z,nk);flagPole(x+.43,b._y,z-.43,(1.05+.16*b.lvl)*rise,.86+.07*b.lvl);}
     else if(b.type==='barracks')flagPole(x+.42,b._y,z-.40,.88*rise,.56);
@@ -120,11 +124,11 @@ let SCENE_FRESH=true;
 
 /* ====================== КАДР ====================== */
 const Q={dpr:2,shadow:1536,soft:true,lvl:2,ema:0,n:0,cool:0};   /* уровень качества подстраивается под устройство */
-let PR=null,UBO=null,UB=new Float32Array(84),SMAP=null,LMAP=null,IBUF=null,IARR=new Float32Array(16*2048),DYN=null;
+let PR=null,UBO=null,UB=new Float32Array(88),SMAP=null,LMAP=null,IBUF=null,IARR=new Float32Array(16*2048),DYN=null;
 const SUN={d:[.4,.8,.4]},QK=[0,0,0,0];
 function initView(bin){
   if(!VIEW_OK)return;
-  PR={fogp:mkProg(VS_FOGP,FS_FOGP),model:mkProg(VS_MODEL,FS_MODEL,['SOFT']),skin:mkProg(VS_MODEL,FS_MODEL,['SKIN','SOFT']),depth:mkProg(VS_DEPTH,FS_NONE),depthS:mkProg(VS_DEPTH,FS_NONE,['SKIN']),terr:mkProg(VS_TERR,FS_TERR,['SOFT']),water:mkProg(VS_WATER,FS_WATER),lm:mkProg(VS_LM,FS_LM),pt:mkProg(VS_PT,FS_PT),tri:mkProg(VS_TRI,FS_TRI),lbl:mkProg(VS_LBL,FS_LBL),wx:mkProg(VS_WX,FS_WX),flag:mkProg(VS_FLAG,FS_FLAG,['SOFT']),tw:mkProg(VS_TW,FS_TW)};
+  PR={fogp:mkProg(VS_FOGP,FS_FOGP),model:mkProg(VS_MODEL,FS_MODEL,['SOFT']),skin:mkProg(VS_MODEL,FS_MODEL,['SKIN','SOFT']),gem:mkProg(VS_MODEL,FS_MODEL,['GEM']),depth:mkProg(VS_DEPTH,FS_NONE),depthS:mkProg(VS_DEPTH,FS_NONE,['SKIN']),terr:mkProg(VS_TERR,FS_TERR,['SOFT']),water:mkProg(VS_WATER,FS_WATER),lm:mkProg(VS_LM,FS_LM),pt:mkProg(VS_PT,FS_PT),tri:mkProg(VS_TRI,FS_TRI),lbl:mkProg(VS_LBL,FS_LBL),wx:mkProg(VS_WX,FS_WX),flag:mkProg(VS_FLAG,FS_FLAG,['SOFT']),tw:mkProg(VS_TW,FS_TW)};
   UBO=gl.createBuffer();gl.bindBuffer(gl.UNIFORM_BUFFER,UBO);gl.bufferData(gl.UNIFORM_BUFFER,UB.byteLength,gl.DYNAMIC_DRAW);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,UBO);
   unpackModels(bin);['mill','fisher'].forEach(k=>{MODELS[k+'_part_at']=MODELS[k].at||MODELS[k+'_part'].at||[0,0,0];});
   mkNoise();buildGlyphs();
@@ -212,7 +216,7 @@ function collect(){
   if(FFS.k>.02){const n=Math.ceil(FF_N*.8);for(let i=0;i<n;i++){const f=FF[i];if(!f.init||!FFA[f.a].ok)continue;const b=Math.max(0,Math.sin(NOW*f.sp+f.ph));wpart(f.x*U,hPx(f.x,f.y)+.35+.18*Math.sin(f.ph),f.y*U,.045+.05*b,f.w?[1,.92,.45]:[.62,1,.45],FFS.k*(.25+.75*b),true);}}
   if(AUR.k>.01)auroraGeo();
   for(const k in G.env.hp){const c=(+k)%COLS,r=Math.floor((+k)/COLS),d=decor[r][c],df=CHOP[d],rk=d===2?rockOf(c,r):null;if(!df)continue;const x=c+(rk?rk.w:1)/2,z=r+(rk?rk.h:1)/2;if(onView(x,z,1))bar3(x,heightAt(x,z)+(d===2?.55:1.25),z,24,G.env.hp[k]/(rk?rk.hits:df.hits),d===2?[.78,.82,.86]:[.95,.68,.25]);}
-  drawTurtle();if(G.dark)drawDark();drawLegacy();if(G.wonder)drawWonder();if(G.fate)drawFate(G.fate);if(sickNow())drawSick();
+  drawTurtle();drawBiomes();drawGiants();drawAir();drawWorms();if(G.dark)drawDark();drawLegacy();if(G.wonder)drawWonder();if(G.fate)drawFate(G.fate);if(sickNow())drawSick();
   if(G.cine)cineScene();
 }
 const WPT=[];
@@ -296,12 +300,13 @@ function uploadInst(){
   let o=0;DL.forEach(m=>{m.at0=o;IARR.set(m.data.subarray(0,m.count*16),o*16);o+=m.count;});
   gl.bindBuffer(gl.ARRAY_BUFFER,IBUF);gl.bufferData(gl.ARRAY_BUFFER,IARR.byteLength,gl.DYNAMIC_DRAW);gl.bufferSubData(gl.ARRAY_BUFFER,0,IARR,0,o*16);
 }
-const NOCAST={grass:1,fl_star:1,fl_cup:1,fl_spike:1,fl_sun:1,flame:1,orb:1,rig_bird:0,scute:1,turleg:1,rig_turtle:1,turneck:1,turcollar:1,isl_ice:1,isl_palm:1,isl_bloom:1,isl_mesa:1};
+const NOCAST={giant1:1,giant2:1,grass:1,fl_star:1,fl_cup:1,fl_spike:1,fl_sun:1,flame:1,orb:1,rig_bird:0,scute:1,turleg:1,rig_turtle:1,turneck:1,turcollar:1,isl_ice:1,isl_palm:1,isl_bloom:1,isl_mesa:1};
 let STAT={dc:0,tri:0};
-function drawModels(skin,shadow){
+const isGem=m=>m.name==='giant1'||m.name==='giant2';
+function drawModels(skin,shadow,gem){
   gl.bindBuffer(gl.ARRAY_BUFFER,IBUF);
   for(let i=0;i<DL.length;i++){
-    const m=DL[i],sp=m===MODELS.mill_part||m===MODELS.fisher_part||(m===MODELS.bell_swing&&bellSpin);if((m.skin||sp)!==skin||(shadow&&NOCAST[m.name]))continue;
+    const m=DL[i],sp=m===MODELS.mill_part||m===MODELS.fisher_part||(m===MODELS.bell_swing&&bellSpin);if((m.skin||sp)!==skin||(shadow&&NOCAST[m.name])||(!shadow&&isGem(m)!==!!gem))continue;
     const l=shadow?m.sh:m.lod[Math.min(m.skin?LODC:LODB,m.lod.length-1)],b=m.at0*64;
     if(sp){gl.activeTexture(gl.TEXTURE0+TEX_UNIT.uBones);gl.bindTexture(gl.TEXTURE_2D,SPT);}
     gl.bindVertexArray(l.vao);for(let k=0;k<4;k++)gl.vertexAttribPointer(3+k,4,gl.FLOAT,false,64,b+k*16);
@@ -328,7 +333,7 @@ function render(){
   const sk=skyState(),SM=shadowMatrix();
   UB.set(CV.vp,0);UB.set(SM,16);
   UB.set([SUN.d[0],SUN.d[1],SUN.d[2],sk.ss, sk.sc[0],sk.sc[1],sk.sc[2],0, sk.sk[0],sk.sk[1],sk.sk[2],0, sk.gd[0],sk.gd[1],sk.gd[2],0, sk.fg[0],sk.fg[1],sk.fg[2],.94,
-    G.sv.summer||0,G.sv.autumn||0,G.sv.winter||0,G.snow, NOW%3600,WIND.w,G.rain,sk.na, CV.eye[0],CV.eye[1],CV.eye[2],ADM.reveal||G.dark?1:0, .35,stormK,flash,RDPR*vh/2/Math.tan(FOV/2),QK[0],QK[1],QK[2],QK[3],WK[0],WK[1],WK[2],0,DR[0],DR[1]%900,DR[2],DR[3]],32);
+    G.sv.summer||0,G.sv.autumn||0,G.sv.winter||0,G.snow, NOW%3600,WIND.w,G.rain,sk.na, CV.eye[0],CV.eye[1],CV.eye[2],ADM.reveal||G.dark?1:0, .35,stormK,flash,RDPR*vh/2/Math.tan(FOV/2),QK[0],QK[1],QK[2],QK[3],WK[0],WK[1],WK[2],0,DR[0],DR[1]%900,DR[2],DR[3],BELL.c+.5,BELL.r+.5,0,0],32);
   gl.bindBuffer(gl.UNIFORM_BUFFER,UBO);gl.bufferSubData(gl.UNIFORM_BUFFER,0,UB);
   uploadInst();
   /* 1. свет и видимость */
@@ -354,6 +359,7 @@ function render(){
   if(CV.x0<-7||CV.z0<-7||CV.x1>COLS+7||CV.z1>ROWS+7)drawFogRing();
   gl.enable(gl.BLEND);gl.depthMask(false);
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);useProg(PR.water);gl.bindVertexArray(waterG.vao);gl.drawElements(gl.TRIANGLES,waterG.n,gl.UNSIGNED_INT,0);STAT.dc++;
+  if(MODELS.giant1.count+MODELS.giant2.count){gl.depthMask(true);useProg(PR.gem);drawModels(false,false,true);gl.depthMask(false);}   /* сквозь грани видно, кто внутри */
   gl.disable(gl.CULL_FACE);
   gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   if(TRIS.length||TRIA.length){useProg(PR.tri);if(TRIS.length)drawDyn(DYN.tri,TRIS,TRIS.length/7,gl.TRIANGLES);if(TRIA.length){gl.blendFunc(gl.ONE,gl.ONE);drawDyn(DYN.tri,TRIA,TRIA.length/7,gl.TRIANGLES);}}

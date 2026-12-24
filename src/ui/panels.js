@@ -1,8 +1,8 @@
 let lastIn='';
 function setHtml(el,html){if(el._h!==html){el._h=html;el.innerHTML=html;}}
 function biomeNote(b){
-  const k=biomeAt(b.c,b.r);if(!k)return '';const m=biomeMul(b),n=BIOMES[k].name.toLowerCase();
-  if(k===1&&b.type==='farm')return oasis[b.r][b.c]?' · '+n+', у воды: полный урожай и зимой':' · '+n+': урожай 55%, зато и зимой';
+  const k=bioAt(b.c,b.r),m=biomeMul(b),n=BIOMES[k].name.toLowerCase();
+  if(b.type==='farm'){if(k===1)return oasis[b.r][b.c]?' · '+n+', у воды: полный урожай и зимой':' · '+n+': урожай 55%, зато и зимой';if(k===4)return ' · тёплый пепел: урожай '+Math.round(ASH_FARM*100)+'%, зато и зимой';if(k===5)return ' · '+n+': +20%, и зимой половина урожая';}
   return m!==1?' · '+n+': '+(m>1?'+':'−')+Math.round(Math.abs(m-1)*100)+'%':'';
 }
 function refreshUi(force){
@@ -34,7 +34,7 @@ function refreshUiCore(force){
   if(!sb){
     inSel.hidden=true;inDef.hidden=false;
     let html;
-    if(G.mode){const d=TYPES[G.mode];html='<b>Строим: '+d.name+'.</b> '+d.desc+'. '+(hasDesert&&BIOME_TIP[G.mode]?BIOME_TIP[G.mode]+' ':'')+'Коснитесь свободной клетки. Та же кнопка ещё раз отменяет выбор.';}
+    if(G.mode){const d=TYPES[G.mode];html='<b>Строим: '+d.name+'.</b> '+d.desc+'. '+(bioTip(G.mode)?bioTip(G.mode)+' ':'')+'Коснитесь свободной клетки. Та же кнопка ещё раз отменяет выбор.';}
     else if(G.phase==='day'||G.phase==='dawn')html='<b>День.</b> Выберите постройку внизу, затем клетку на поле. Коснитесь здания, чтобы улучшить или починить его.';
     else html='<b>Ночь.</b> Бейте монстров касанием по ним. Жители прячутся в домах, лучник стоит в башне.';
     setHtml(inDef,html);
@@ -50,8 +50,8 @@ function refreshUiCore(force){
   let info='';
   if(d.prod){
     const k=Object.keys(d.prod)[0],w=countWorkers(sb),m=1+0.6*(sb.lvl-1);
-    info='Рабочие '+w+'/'+d.slots+' · '+RES_NOM[k]+' +'+(d.prod[k]*m*w*curMod(k+'Prod',sb)*coldMul(sb)*(sb.type==='farm'?farmFactor(sb):1)).toFixed(2)+'/с'+(coldMul(sb)<0.99?' · холодно, нужен очаг рядом':'')+(sb.type==='fisher'?' · зимой тепло не нужно':'')+biomeNote(sb);
-    if(sb.type==='farm'&&farmFactor(sb)<0.99&&biomeAt(sb.c,sb.r)!==1)info=farmFactor()<0.05?'Зимой ферма не работает: еду даёт только рыбалка. Работники ушли на другие места.':'Зима: ферма работает на '+Math.round(farmFactor()*100)+'%.';
+    info=(k==='rare'?RARE_B[rareAt(sb.c,sb.r)]+'. ':'')+'Рабочие '+w+'/'+d.slots+' · '+RES_NOM[k==='rare'?rareAt(sb.c,sb.r)||k:k]+' +'+(d.prod[k]*m*w*curMod(k+'Prod',sb)*coldMul(sb)*(sb.type==='farm'?farmFactor(sb):1)).toFixed(2)+'/с'+(coldMul(sb)<0.99?' · холодно, нужен очаг рядом':'')+(sb.type==='fisher'?' · зимой тепло не нужно':'')+biomeNote(sb);
+    if(sb.type==='farm'&&farmFactor(sb)<0.99&&![1,4,5].includes(biomeAt(sb.c,sb.r)))info=farmFactor()<0.05?'Зимой ферма не работает: еду даёт только рыбалка. Работники ушли на другие места.':'Зима: ферма работает на '+Math.round(farmFactor()*100)+'%.';
   }else if(sb.type==='house')info='Места для жителей: '+shelterCap(sb);
   else if(isTw(sb)){
     const a=G.villagers.some(v=>v.job===sb.id&&v.state==='tower');
@@ -71,12 +71,13 @@ function refreshUiCore(force){
     const hs=G.heroes.filter(h=>h.home===sb.id);
     info=(sb.type==='roost'?'Летуны ':'Герои ')+hs.length+'/'+heroCap(sb)+(hs.length?': '+hs.map(h=>HERO[h.kind].name+' '+Math.ceil(h.hp)+'/'+h.maxHp).join(', ')+(sb.type==='barracks'&&hs.every(h=>h.in)?'. Ждут внутри и выйдут, когда рядом появятся враги':''):'. Создайте '+(sb.type==='roost'?'летуна':'героя')+' ниже.')+(heroKinds(sb.type).some(k=>!hasBook(HERO[k].book))?' Новых откроют книги каравана.':'');
   }else{const p=BELLP[sb.lvl],q=BELLP[sb.lvl+1];info=(sb.lvl>1?p.n+': '+p.d+'. ':'')+'Укрытие на '+shelterCap(sb)+'. Если колокол разрушен, игра окончена.'+(q?' Дальше «'+q.n+'»: '+q.d+'. Ещё +2 жителя.':'');}
-  if(sb.stun>0)info=sb.iced?'Покрыта льдом: коснитесь, чтобы разбить, или ещё '+Math.ceil(sb.stun)+' с':'Остановлена паразитом: ещё '+Math.ceil(sb.stun)+' с';
+  if(sb.stun>0)info=sb.iced?'Покрыта льдом: коснитесь, чтобы разбить, или ещё '+Math.ceil(sb.stun)+' с':sb.web?'Опутана паутиной: ещё '+Math.ceil(sb.stun)+' с':'Остановлена паразитом: ещё '+Math.ceil(sb.stun)+' с';
   $('sInfo').textContent=info;
   updateHeroActs(sb);
   {const k=sb.type==='kennel';$('wolfActs').hidden=!k;if(k){const c=wolfLureCost();$('wLure').disabled=!canAfford(c)||hideTime();setHtml($('wLureC'),costHtml(c));}}
   $('bellActs').hidden=sb.type!=='bell'||sb.lvl<2;if(sb.type==='bell')ringUi();
   updateDenActs(sb);
+  $('airActs').hidden=sb.type!=='market';if(sb.type==='market')$('bAirC').textContent=G.air?(G.air.st?'возвращается':'в пути'):'в другие свои деревни';
   updateJobActs(sb);
   $('upgActs').hidden=sb.type!=='academy';
   const up=$('aUp'),rep=$('aRep'),del=$('aDel');
@@ -107,7 +108,7 @@ function refreshUiCore(force){
    здания этого вида переходит сюда. Кнопки строятся сами из TYPES: любое здание с prod и slots>0
    (новый вид добычи) получает свою кнопку без правок UI. Днём; ночью жители в укрытиях. */
 function jobTypes(){return Object.keys(TYPES).filter(k=>TYPES[k].prod&&TYPES[k].slots>0);}
-function jobLabel(k){if(k==='fisher')return 'Рыба';const r=Object.keys(TYPES[k].prod)[0],n=RES_NOM[r]||TYPES[k].name;return n.charAt(0).toUpperCase()+n.slice(1);}
+function jobLabel(k){if(k==='fisher')return 'Рыба';if(k==='rare')return 'Промысел';const r=Object.keys(TYPES[k].prod)[0],n=RES_NOM[r]||TYPES[k].name;return n.charAt(0).toUpperCase()+n.slice(1);}
 function jobFree(b){return jobSlots(b)-G.villagers.filter(w=>w.job===b.id).length;}
 function jobWorkers(b){return G.villagers.filter(v=>v.job===b.id&&(v.state==='work'||v.state==='walk'));}
 /* лучший источник: здание вида type (не sb) с рабочими; ближайшее, при равенстве то, где людей больше */

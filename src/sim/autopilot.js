@@ -43,10 +43,10 @@ function apWinter(){for(let i=0;i<12;i++)if(seasonAt(G.day+G.seasonShift+i)==='w
 function apHeat(k){const h=G.apSec||(G.apSec=[0,0,0,0,0,0,0,0]);return h[k&7];}
 /* ---------- место для постройки ---------- */
 function apSpot(type){
-  const n=TYPES[type].size||1,tw=type==='tower'||type==='ballista'||type==='frost',R=apRad(),fish=type==='fisher',want=type==='tower'?R+.6:type==='ballista'?R-.8:R,rMax=fish?17:tw?R+3:type==='lookout'?15:9,rMin=tw?2.5:fish?1.5:1.6;
+  const n=TYPES[type].size||1,tw=type==='tower'||type==='ballista'||type==='frost',R=apRad(),fish=type==='fisher',want=type==='tower'?R+.6:type==='ballista'?R-.8:R,rMax=fish?17:tw?R+3:type==='lookout'?15:type==='rare'?13:9,rMin=tw?2.5:fish?1.5:1.6;
   const same=G.buildings.filter(b=>tw?isTw(b)||b.type==='frost':b.type===type);let best=null,bs=-1e9;
   const eco=type==='hearth'?G.buildings.filter(b=>TYPES[b.type].prod&&b.type!=='fisher'&&b.type!=='farm'&&!b.warm&&dist(b.c,b.r,BELL.c,BELL.r)*S>BELL_R&&!same.some(h=>dist(h.c,h.r,b.c,b.r)*S<HEAT_R)):null;
-  let wx=0,wy=0;if(type==='lookout'){let bd=1e9;for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(waterT[r][c]===1){const d=Math.hypot(c-BELL.c,r-BELL.r);if(d<bd){bd=d;wx=c;wy=r;}}if(bd>40)return null;}
+  let wx=0,wy=0;if(type==='lookout'){let bd=1e9;for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(waterT[r][c]===1&&biome[r][c]!==4){const d=Math.hypot(c-BELL.c,r-BELL.r);if(d<bd){bd=d;wx=c;wy=r;}}if(bd>40)return null;}
   for(let r=Math.max(1,Math.floor(BELL.r-rMax));r<=Math.min(ROWS-1-n,BELL.r+rMax);r++)for(let c=Math.max(1,Math.floor(BELL.c-rMax));c<=Math.min(COLS-1-n,BELL.c+rMax);c++){
     const dx=c+n/2-BELL.c-.5,dy=r+n/2-BELL.r-.5,d=Math.sqrt(dx*dx+dy*dy);
     if(d<rMin||d>rMax||!canPlace(c,r,n,type)||fogCells(c,r,n))continue;
@@ -54,7 +54,7 @@ function apSpot(type){
     if(tw){let md=99;same.forEach(t=>{md=Math.min(md,Math.hypot(t.c-c,t.r-r)*(t.type===type?1:1.5));});sc=Math.min(md,6)*2.6-Math.abs(d-want)*2+apHeat(aiSector(c*S+20,r*S+20))*.7+(isHill(c,r)?1.2:0);}
     else if(type==='lookout')sc=-Math.hypot(c-wx,r-wy)-(same.some(b=>Math.hypot(b.c-c,b.r-r)<3)?20:0);
     else if(eco){let q=0;eco.forEach(b=>{if(dist(c,r,b.c,b.r)*S<HEAT_R-8)q++;});sc=q*3-d*.4;}
-    else{sc=-d*1.4;const bm=BIOMES[biomeAt(c,r)];if(bm&&bm.mul[type])sc+=(bm.mul[type]-1)*8;if(type==='farm'&&biomeAt(c,r)===1&&!oasis[r][c])sc-=5;if(inTaiga(c,r))sc-=6;if(fish)sc=-d;}
+    else{sc=-d*1.4;const bk=bioAt(c,r),bm=BIOMES[bk];if(bm.mul[type]&&(G.rv>3||bk%3))sc+=(bm.mul[type]-1)*8;if(type==='farm'&&(bk===1&&!oasis[r][c]||bk===4))sc-=bk===4?3:5;if(bk===3&&G.rv<4)sc-=6;if(fish)sc=-d;}
     let nb=0;[[1,0],[-1,0],[0,1],[0,-1]].forEach(a=>{const b=buildingAt(c+a[0],r+a[1]);if(b)nb++;});
     sc-=nb*(tw?.5:.25);sc+=Math.random()*.8;
     if(sc>bs){bs=sc;best=[c,r];}
@@ -85,6 +85,7 @@ function apFence(type){
 function apHands(){
   const P=apP();let m=null,bs=-1e9;const bx=BELL.c*S+S/2,by=BELL.r*S+S/2;
   G.mobs.forEach(o=>{if(o.dead||o.guard||(!ADM.reveal&&inFog(o.x,o.y)))return;const d=dist(o.x,o.y,bx,by);let s=-d*.02-o.hp*.012+(o.cast>0?60:0)+(o.cap?6:0)+(o.gold?9:0)+(o.def.boom&&d>90?5:0)+(o.att?3:0);if(s>bs){bs=s;m=o;}});
+  if(ringReady()&&G.mobs.some(o=>o.type==='worm'&&!o.dead&&o.w&&o.w.st==='up'&&dist(o.x,o.y,bx,by)<RING_R))ringBell();
   if(m){const d=tapDmg();sagaTap(m);if(boon('sky'))G.mobs.slice().forEach(o=>{if(o!==m&&!o.dead&&!o.guard&&dist(o.x,o.y,m.x,m.y)<34)hitMob(o,d*.5);});hitMob(m,d);if(m.dead)taskEv('tap');G.apSec=G.apSec||[0,0,0,0,0,0,0,0];G.apSec[aiSector(m.x,m.y)]=Math.min(6,G.apSec[aiSector(m.x,m.y)]+.05);if(ringReady()&&ringNear()>=4)ringBell();return;}
   if(G.fauna){const a=G.fauna.animals.find(o=>o.hostile>0&&(o.sp==='wolf'||o.sp==='croc')&&!o.away&&!inFog(o.x,o.y)&&dist(o.x,o.y,bx,by)<420);if(a){hitAnimal(a,tapDmg());return;}}
   if(G.plague){const v=plagueSick().filter(v=>v.state!=='hide'&&v.state!=='tower').sort((a,b)=>a.plg-b.plg)[0];if(v&&G.res[G.demon?'coin':'food']>=plagueCost()){plagueHeal(v);return;}}
@@ -135,6 +136,7 @@ function apThink(){
   /* исследования по списку характера: повтор в списке означает следующий уровень */
   if(towers>=2)for(const a of G.buildings){if(a.type!=='academy'||(a.queue||[]).length>=2)continue;const seen={};
       for(const k of p.res.concat(['armor','rapid','armor','sight','armor','fire','stonewall','tools','armor'])){seen[k]=(seen[k]||0)+1;const u=UPG[k];if(effLv(k)>=Math.min(u.max,seen[k]))continue;const o=pendingIn(k);if(o&&o!==a)continue;const c=rsCost(k);if(canAfford(c)&&apKeep(c,keep(25,25,0))){queueUpg(k,a);return;}break;}}
+  if(towers>=3)for(const k in UPR){if(effLv(k)>=UPG[k].max)continue;const c=rsCost(k),a=canAfford(c)&&G.buildings.find(b=>b.type==='academy'&&(b.queue||[]).length<2);if(a&&!pendingIn(k)&&apKeep(c,{wood:30,stone:30})){queueUpg(k,a);return;}}
   /* улучшения и колокол */
   if(D>=4&&P>=10){
     const bl=BELLB_(),bc=bl&&bl.lvl<BELL_MAX?upCost(bl):null;if(bc&&towers>=4+bl.lvl*2&&p.bell>0){if(canAfford(bc)&&apKeep(bc,keep(40,30,0))){upgradeB(bl);return;}if(D>8+bl.lvl*4/p.bell&&towers>=8+bl.lvl*2)Object.keys(bc).forEach(k=>{plan[k]=Math.max(plan[k],bc[k]*.8);});}
@@ -157,8 +159,9 @@ function apThink(){
     /* воды рядом не видно: заранее ставим вышки в её сторону */
     if((fishUp||pend||fishTime&&D>=4)&&!fishers&&n('lookout')<4&&!apSpot('fisher'))add('lookout',fishUp?99:89);
     if(fishUp){const wf=Math.ceil(P/13)+(cold&&R.food<30?1:0);if(fishers<wf&&hungry||fishers<1||(snowy&&fishers<wf)){if(apSpot('fisher'))add('fisher',fishers<1?118:snowy?92:72);}}
-    if(farmOn>.05&&hungry&&!(dw<=1&&fishUp&&!G.eternal)&&(!cold||fishers<1))add('farm',n('farm')<1||(R.food<9&&free>0&&D>1)?97:R.food<18?90:70);
+    if(farmOn>.05&&hungry&&!(dw<=1&&fishUp)&&(!cold||fishers<1))add('farm',n('farm')<1||(R.food<9&&free>0&&D>1)?97:R.food<18?90:70);
   }
+  if(D>=6&&P>=12&&towers>=4&&n('rare')<(D>14?2:1)&&apSpot('rare'))add('rare',61);
   /* монеты нужны на рыбалку и науку уже к четвёртому дню */
   const wantM=P<8?0:Math.max(1,Math.round(P/14*p.mar))+(R.wood>500&&R.coin<250?Math.min(4,Math.floor(R.wood/500)):0);if(n('market')<wantM&&(room||n('market')<1))add('market',n('market')<1?84:58);
   if(P>=7&&towers>=(cold?1:2)&&D>=Math.min(3,p.ac)-(cold?1:0)&&n('academy')<1)add('academy',D>=3||cold?94:80);else if(D>=11&&n('academy')<2&&p.res.length>7)add('academy',50);

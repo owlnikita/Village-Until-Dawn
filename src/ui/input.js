@@ -46,7 +46,7 @@ function tryBuild(c,r){
   const k=G.mode,d=TYPES[k],sz=d.size||1;
   if(lockedType(k)){G.mode=null;refreshUi(true);return;}
   if(fogCells(c,r,sz)){AUD.play('deny');toast('Здесь туман: стройте ближе к деревне или поставьте вышку','warn',1600);return;}
-  if(!canPlace(c,r,sz,k)){AUD.play('deny');toast(campBan(c,r,sz)?'Слишком близко к лагерю людей: рядом строить нельзя':d.needWater&&canPlace(c,r,sz)?'Рыбацкий дом ставят рядом с рекой':sz>1?'Нужно ровное место 2×2: целиком на холме или целиком внизу':'Клетка занята','warn',1400);return;}
+  if(!canPlace(c,r,sz,k)){AUD.play('deny');toast(campBan(c,r,sz)?'Слишком близко к лагерю людей: рядом строить нельзя':k==='rare'&&canPlace(c,r,sz)?'Промысел ставят на особой земле. '+bioTip('rare'):d.needWater&&canPlace(c,r,sz)?'Рыбацкий дом ставят рядом с рекой':sz>1?'Нужно ровное место 2×2: целиком на холме или целиком внизу':'Клетка занята','warn',1400);return;}
   if(!canAfford(d.cost)){AUD.play('deny');toast('Не хватает: '+missingList(d.cost),'warn',1800);return;}
   pay(d.cost);addB(k,c,r);taskEv('build',k);
   dust((c+sz/2)*S,(r+sz)*S-6,'#c9b78a',8);

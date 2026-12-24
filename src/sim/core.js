@@ -23,6 +23,7 @@ const TYPES={
   stone:{name:'Каменоломня',desc:'Рабочие добывают камень',cost:{wood:20},hp:55,slots:2,prod:{stone:0.22}},
   farm:{name:'Ферма',desc:'Рабочие выращивают еду',cost:{wood:15},hp:40,slots:2,prod:{food:0.3}},
   market:{name:'Рынок',desc:'Рабочие приносят монеты',cost:{wood:25,stone:10},hp:50,slots:2,prod:{coin:0.14}},
+  rare:{name:'Промысел',desc:'Добывает особый ресурс: янтарь в тайге, обсидиан в пепельных землях, светогриб в грибном лесу, хрусталь в долине. Из них в академии делают редкие улучшения',cost:{wood:45,stone:35},hp:60,slots:2,prod:{rare:0.05}},
   tower:{name:'Башня',desc:'Лучник стреляет по монстрам',cost:{wood:15,stone:25},hp:90,slots:1,range:115,dmg:9,rate:1,shooter:true},
   ballista:{name:'Баллиста',desc:'Бьёт дальше башни, сначала по летунам и самым крепким врагам. Щиты и камень не спасают. Нужен стрелок',cost:{wood:50,stone:30,coin:20},hp:85,slots:1,range:160,dmg:26,rate:2.4,shooter:true,book:'bolt'},
   frost:{name:'Ледяной шпиль',desc:'Волны холода замедляют и ранят всех врагов вокруг, даже в воздухе. Людей не требует',cost:{stone:50,coin:35},hp:90,slots:0,range:95,dmg:3,rate:1.7,book:'rune'},
@@ -38,9 +39,9 @@ const TYPES={
   hearth:{name:'Очаг',desc:'Зимой греет здания вокруг: вне тепла добыча слабее, а лёд липнет чаще. Жжёт дерево',cost:{wood:25,stone:10},hp:60,slots:0},
   den:{name:'Логово',desc:'Только для демонов. Растит обычных монстров со временем, до 10 на логово. Их можно посылать на лагеря людей',cost:{wood:40,stone:40,coin:40},hp:110,slots:0}
 };
-const ORDER=['house','wood','stone','farm','market','tower','trap','wall','barracks','academy','ballista','frost','roost','kennel','statue','lookout','hearth','fisher','den'];
-const RES_RU={wood:'дерева',stone:'камня',food:'еды',coin:'монет',lily:'паучьих лилий'};
-const RES_NOM={wood:'дерево',stone:'камень',food:'еда',coin:'монеты',lily:'лилия'};
+const ORDER=['house','wood','stone','farm','market','rare','tower','trap','wall','barracks','academy','ballista','frost','roost','kennel','statue','lookout','hearth','fisher','den'];
+const RES_RU={wood:'дерева',stone:'камня',food:'еды',coin:'монет',lily:'паучьих лилий',amber:'янтаря',obsid:'обсидиана',glow:'светогриба',cryst:'хрусталя'};
+const RES_NOM={wood:'дерево',stone:'камень',food:'еда',coin:'монеты',lily:'лилия',amber:'янтарь',obsid:'обсидиан',glow:'светогриб',cryst:'хрусталь',rare:'особый ресурс'};
 const MOBS={
   rot:{n:'Гнилец',hp:22,sp:24,dmg:5,rate:1.2,r:8,coin:2},
   gnaw:{n:'Шипогрыз',hp:14,sp:46,dmg:4,rate:0.8,r:8,coin:2,prefV:true},
@@ -105,19 +106,16 @@ function seasonInfo(d){
   }
   return {id:SEASON_ORDER[0],left:1,year:0};
 }
-function seasonAt(d){const q=G&&G.tur?turSeason(d):'';if(q)return q;if(G&&G.eternal)return 'winter';return seasonInfo(d).id;}   /* вечная зима: сезон не меняется */
+function seasonAt(d){const q=G&&G.tur?turSeason(d):'';if(q)return q;return seasonInfo(d).id;}
 function daysLeftInSeason(d){return seasonInfo(d).left;}
 const ADM_KEY='derevnya-admin',ADM_DEF={wood:45,stone:20,food:30,coin:0,vill:3,day:1,hp:1,dmg:1,spd:1,cnt:1,god:false,free:false,reveal:false,peace:false,ai:true,perf:false,atlas:true,skin:'mob',pskin:'human',rain:'auto',storm:'auto'};
 const ADM=Object.assign({},ADM_DEF);
 try{Object.assign(ADM,JSON.parse(localStorage.getItem(ADM_KEY)||'{}'));}catch(e){}
 function admSave(){try{localStorage.setItem(ADM_KEY,JSON.stringify(ADM));}catch(e){}}
-/* что даёт место: добыча в пустыне и болоте (ферму в пустыне считает farmFactor) */
-const BIOMES={1:{name:'Пустыня',mul:{stone:1.3}},2:{name:'Болото',mul:{wood:1.25,fisher:1.25,stone:0.7}}};
-const BIOME_TIP={stone:'В пустыне камня на 30% больше, в болоте на 30% меньше.',wood:'В болоте дерева на 25% больше.',fisher:'В болоте рыбы на 25% больше.',farm:'В пустыне ферма даёт 55%, зато и зимой, а у воды полный урожай круглый год.'};
 const DES_FARM=0.55,SWAMP_SP=0.75;   /* по болоту пешие враги идут на 25% медленнее */
-function biomeMul(b){const q=BIOMES[biomeAt(b.c,b.r)];return (q&&q.mul[b.type])||1;}
+function biomeMul(b){const k=bioAt(b.c,b.r);if((k===0||k===3)&&G.rv<4)return 1;return BIOMES[k].mul[b.type]||1;}   /* луг и тайга дают прибавку только в новых мирах */
 function curMod(k,b){ /* дождь: еда ×1.05; множители врагов из админ-панели */
-  let v=G.mods[k]*sagaMod(k)*turMod(k);if(b)v*=biomeMul(b);
+  let v=(G.mods[k]===undefined?1:G.mods[k])*sagaMod(k)*turMod(k);if(b)v*=biomeMul(b);
   if(k==='foodProd'&&!(b&&inTaiga(b.c,b.r)))v*=1+(b&&b.type==='fisher'?(1.4/1.3-1):0.05)*G.rain;   /* рыбакам дождь даёт 1,3 → 1,4 от фермы */else if(k==='mobHp')v*=ADM.hp;else if(k==='mobDmg')v*=ADM.dmg;else if(k==='mobSpeed')v*=ADM.spd;
   return v;
 }
@@ -151,7 +149,7 @@ function applyNight(){let e=G?curMod('nightExt'):0;
 function isTw(b){return !!TYPES[b.type].shooter;}   /* постройка со стрелком: башня или баллиста */
 const LOOK_R=140,LOOK_K=1.15;   /* вышка рядом наводит стрелков: дальность +15% */
 function watched(c,r){for(let i=0;i<G.buildings.length;i++){const b=G.buildings[i];if(b.type==='lookout'&&dist(c,r,b.c,b.r)*S<=LOOK_R)return true;}return false;}
-function rangeAt(type,c,r,lvl){return (G.dark&&G.dark.veil>0?.5:1)*TYPES[type].range*(1+0.1*(lvl-1))*(type==='frost'?1:curMod('towerRange')*(isHill(c,r)?HILL_RANGE:1)*(watched(c,r)?LOOK_K:1));}
+function rangeAt(type,c,r,lvl){return (G.dark&&G.dark.veil>0?.5:1)*TYPES[type].range*(1+0.1*(lvl-1))*(1+.06*upLv('lens'))*(type==='frost'?1:curMod('towerRange')*(isHill(c,r)?HILL_RANGE:1)*(watched(c,r)?LOOK_K:1));}
 function towerRange(b){return rangeAt(b.type,b.c,b.r,b.lvl);}
 /* высота полёта существа (0 — ходит по земле) и может ли a достать до b */
 function flyH(o){const d=o.def||HERO[o.kind];return (d&&d.air)||0;}
@@ -275,6 +273,7 @@ function updateBirds(dt){
 /* доля экрана, занятая тайгой (0..1): для плавного звука ветра */
 function taigaFrac(){return hasTaiga?satFrac(taigaSAT):0;}
 function desertFrac(){return hasDesert?satFrac(biomeSAT[1]):0;}
+function bioFrac(k){return k===3?taigaFrac():biomeSAT[k]?satFrac(biomeSAT[k]):0;}
 function swampFrac(){return biomeSAT[2]?satFrac(biomeSAT[2]):0;}
 function satFrac(t){
   if(!t)return 0;

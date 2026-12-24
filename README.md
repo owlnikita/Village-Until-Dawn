@@ -26,6 +26,10 @@ npm run assets -- <папка с паками KayKit>   # только если 
 - Командир врага: `src/sim/ai.js` (16 тактик, память о прошлых ночах, выбор стороны)
 - Летопись: `src/sim/saga.js` (капитаны отрядов, знамения `OMENS`, боссы `BOSSES`, дары `BOONS`, поручения `TASKS`, финал 30-го дня), окна в `src/ui/saga.js`
 - Коды деревень: `src/sim/code.js` (вся деревня в строке, чужие данные проверяются при чтении); игра за тьму: `src/sim/dark.js` (сила `DKT`, существа `DKC`, заклинания `DKS`), деревни похода `src/sim/darkmaps.js`, окна `src/ui/dark.js`
+- Исполины (колосс, паучиха, червь): `src/sim/colossus.js`, червь рисуется в `src/view/colossus.js`
+- Миры и земли: `src/sim/world.js` (карты `rv=4`: место деревни, набор земель, `BIOMES`), воздух и свет земель `src/view/world.js`
+- Кристаллы-исполины и древние внутри: `genGiants`, `ANCIENT` в `src/sim/world.js`, полупрозрачный проход `PR.gem` в `src/view/render.js`; дома грибного леса и хрустальной долины: `tools/biomes.mjs`
+- Воздушный караван, экспедиции к руинам, возрождение деревни: `src/sim/air.js`, `src/view/air.js`, `src/ui/air.js`
 - Автопилот: `src/sim/autopilot.js` (характеры `APP`, решения `apThink`, касания `apHands`, стены `apFence`)
 - Чудеса: `src/sim/wonder.js` (12 редких событий `WONDERS`, когда и где они случаются), рисунок в `src/view/wonder.js`, дневник в летописи; вызвать для проверки можно из админ-панели
 - Колокол: `src/sim/bell.js` (5 уровней, цены `BELL_COST`, способности `BELLP`); повороты судьбы, в том числе чума: `src/sim/fate.js` (`FATES`), землетрясение: `src/sim/quake.js`
