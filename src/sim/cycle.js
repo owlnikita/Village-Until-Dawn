@@ -91,7 +91,7 @@ function update(dt){
   }
   if((G.demon||G.blessed)&&!G.campsGen)genCamps();
   if(G.tfPending&&!G.cine&&!G.demon)startCine('transform');   /* сохранились посреди обряда: запускаем заново */
-  G.buildings.forEach(b=>{if(b.stun>0){b.stun-=dt;if(b.stun<=0){b.stun=0;if(b.iced){b.iced=false;dust(ex(b),bcy(b),'#e8f6ff',10);}}}});   /* лёд тает, паралич проходит */
+  G.buildings.forEach(b=>{if(b.stun>0){b.stun-=dt;if(b.stun<=0){b.stun=0;b.web=0;if(b.iced){b.iced=false;dust(ex(b),bcy(b),'#e8f6ff',10);}}}});   /* лёд тает, паралич проходит */
   ensureGuards();
   nightLogic(dt);
   economy(dt);
@@ -102,7 +102,7 @@ function update(dt){
   updateExpeditions(dt);
   updateDens(dt);
   updateLegion(dt);
-  updateMobs(dt);sagaUpdate(dt);updateWonder(dt);updateBell(dt);updateFate(dt);updatePlague(dt);updateLegacy(dt);updateTurtle(dt);
+  updateMobs(dt);updateWorms(dt);updateCol();sagaUpdate(dt);updateWonder(dt);updateBell(dt);updateFate(dt);updatePlague(dt);updateLegacy(dt);updateTurtle(dt);
   updateFauna(dt);
   updateTowers(dt);
   updateBurn(dt);

@@ -7,7 +7,8 @@ const DKC={   /* n — сколько выходит за раз, c — цена
   rot:{n:3,c:10,h:'Ополченцы',t:'Гнильцы',d:'Дёшево и много'},gnaw:{n:3,c:12,h:'Всадники',t:'Шипогрызы',d:'Быстрые, ищут жителей'},skel:{n:6,c:11,h:'Крестьяне',t:'Скелеты',d:'Падают от удара, но их толпа'},
   shade:{n:2,c:14,h:'Лучницы',t:'Тени',d:'Стреляют издалека'},bat:{n:3,c:13,h:'Соколы',t:'Нетопыри',d:'Летят через стены'},shield:{n:2,c:18,h:'Латники',t:'Щитоносцы',d:'Стрелы им нипочём'},
   slime:{n:1,c:14,h:'Подрывник',t:'Слайм',d:'Взрывается у построек'},para:{n:2,c:13,h:'Лазутчики',t:'Паразиты',d:'Глушат башни'},garg:{n:1,c:24,h:'Грифон',t:'Горгулья',d:'Летит прямо на башни'},
-  golem:{n:1,c:26,h:'Осадный голем',t:'Голем',d:'Живая стена'},necro:{n:1,c:27,h:'Знахарь',t:'Некромант',d:'Поднимает скелетов'},brute:{n:1,c:66,h:'Рыцарь-великан',t:'Великан',d:'Ломает всё подряд'},wyv:{n:1,c:74,h:'Боевой грифон',t:'Виверна',d:'Жжёт постройки с неба'}};
+  golem:{n:1,c:26,h:'Осадный голем',t:'Голем',d:'Живая стена'},necro:{n:1,c:27,h:'Знахарь',t:'Некромант',d:'Поднимает скелетов'},brute:{n:1,c:66,h:'Рыцарь-великан',t:'Великан',d:'Ломает всё подряд'},wyv:{n:1,c:74,h:'Боевой грифон',t:'Виверна',d:'Жжёт постройки с неба'},
+  arach:{n:1,c:140,h:'Боевая паучиха',t:'Паучиха',d:'Паутиной глушит по три башни, рожает паучат'},titan:{n:1,c:180,h:'Осадный колосс',t:'Колосс',d:'Крушит всё вокруг, потом рассыпается на големов'},worm:{n:1,c:165,h:'Ручной червь',t:'Червь',d:'Трижды бьёт из-под земли, потом утаскивает постройки'}};
 const DKS={
   goal:{n:'Цель',c:0,cd:0,aim:1,d:'Коснитесь постройки: туда пойдут все'},rage:{n:'Ярость',c:30,cd:26,d:'8 с все быстрее и злее'},veil:{n:'Пелена',c:28,cd:28,d:'10 с стрелки почти не видят'},
   crack:{n:'Разлом',c:42,cd:24,aim:1,d:'Земля трескается под касанием'},raise:{n:'Павшие',c:22,cd:22,d:'Поднимает до 8 павших скелетами'}};
@@ -42,13 +43,13 @@ function darkSpell(k,x,y){
 }
 function pickCellW(x,y){const c=tcol(x),r=trow(y);return c>=0&&r>=0&&c<COLS&&r<ROWS?{c:c,r:r}:null;}
 function darkGoal(m){const b=G.dark&&G.dark.tgt?getB(G.dark.tgt):null;return b||null;}
-function darkKill(m){const D=G.dark;if(!D||m.def.oneshot||m.def.air||m.by)return;D.graves.unshift([m.x,m.y]);if(D.graves.length>14)D.graves.pop();}
+function darkKill(m){const D=G.dark;if(!D||m.def.oneshot||m.def.air||m.by||m.type==='worm')return;D.graves.unshift([m.x,m.y]);if(D.graves.length>14)D.graves.pop();}
 function darkRazed(b){const D=G.dark;if(!D)return;if(D.tgt===b.id)D.tgt=0;if(dkMain(b))D.e=Math.min(D.max,D.e+4+G.day*.25);}
 function updateDark(dt){
   const D=G.dark;if(D.over){D.over+=dt;updateFX(dt);if(D.over>2.4&&!D.shown){D.shown=1;darkResult();}return;}
   D.t+=dt;G.tt+=dt;D.e=Math.min(D.max,D.e+D.reg*dt);for(const k in D.cd)if(D.cd[k]>0)D.cd[k]-=dt;if(D.rage>0)D.rage-=dt;if(D.veil>0)D.veil-=dt;if(D.cracks){D.cracks.forEach(c=>{c.t+=dt;});D.cracks=D.cracks.filter(c=>c.t<14);}
   G.buildings.forEach(b=>{if(b.stun>0){b.stun-=dt;if(b.stun<=0)b.iced=false;}});
-  updateVillagers(dt);updateMobs(dt);if(D.over)return;sagaUpdate(dt);updateBell(dt);updateTowers(dt);updateBurn(dt);updateHeroes(dt);updateFX(dt);
+  updateVillagers(dt);updateMobs(dt);if(D.over)return;updateWorms(dt);if(D.over)return;sagaUpdate(dt);updateBell(dt);updateTowers(dt);updateBurn(dt);updateHeroes(dt);updateFX(dt);
   /* защитник: те же руки и ремонт, что у автопилота */
   D.hand=(D.hand||0)-dt;if(D.hand<=0){D.hand=APP[D.pers].tap*1.15;try{darkHands();}catch(e){console.warn('dark',e);}}
   D.rep-=dt;if(D.rep<=0){D.rep=D.pers==='mason'?1.6:2.6;let w=null,q=1;G.buildings.forEach(b=>{if(b.type==='trap')return;const r=b.hp/b.maxHp*(b.type==='bell'?.7:isTw(b)?.9:b.type==='wall'?1.5:1.1);if(r<q){q=r;w=b;}});if(w&&q<.6){const c=repairCost(w);if(c&&canAfford(c)){pay(c);w.hp=Math.min(w.maxHp,w.hp+w.maxHp*.45);dust(ex(w),bcy(w),'#7cc35e',6);sfxAt('repair',ex(w),bcy(w),.6);}}}
@@ -61,7 +62,7 @@ function darkHands(){
 function darkStars(win){const D=G.dark,p=darkPct();return win?(p>=60?3:2):p>=45?1:0;}
 function darkEnd(win){
   const D=G.dark;if(!D||D.over)return;D.over=.001;D.win=win?1:0;D.pct=win?Math.max(1,darkPct()):darkPct();D.stars=darkStars(win);D.left=Math.max(0,DK_LEN-D.t);
-  if(win){CV.shake=1.4;AUD.play('lost');}else{AUD.play('dawnChime');G.mobs.forEach(m=>dust(m.x,m.y-8,'#ffd9a0',8,flyH(m)));G.mobs=[];}
+  if(win){CV.shake=1.4;AUD.play('lost');}else{AUD.play('dawnChime');G.mobs.forEach(m=>dust(m.x,m.y-8,'#ffd9a0',8,flyH(m)));G.mobs=[];G.worms=[];}
   const id=dkId(D.code);if((DKREC[id]|0)<D.stars){DKREC[id]=D.stars;try{localStorage.setItem(DKKEY,JSON.stringify(DKREC));}catch(e){}}achEvent('dark');
 }
 function darkQuit(){if(G&&G.dark)AP.p=G.dark.apS;document.body.classList.remove('dark');$('dkEnd').hidden=true;running=false;live=false;newGame();showMenu();}

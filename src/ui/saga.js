@@ -26,7 +26,7 @@ function hudSaga(){
   const wo=G.wonder;if(wo){a=WONDERS[wo.id].n;b=wo.look||!wo.p?'Редкое чудо':'Коснитесь, чтобы посмотреть';}
   {const f=$('sgF'),k=flagSig(flagOf());if(f._k!==k){f._k=k;f.src=flagUrl(flagOf(),84);}}
   if(sgB._v!==a){sgB._v=a;sgB.textContent=a;sgG.classList.toggle('ok',!!(t&&t.done));}if(sgS._v!==b){sgS._v=b;sgS.textContent=b;sgS.hidden=!b;}
-  const m=G.mobs.find(x=>x.nm&&x.bk&&!x.dead&&(ADM.reveal||!inFog(x.x,x.y)));bsEl.hidden=!m;sgG.hidden=!!m;
+  const m=G.mobs.find(x=>x.nm&&(x.bk||x.def.col)&&!x.dead&&(ADM.reveal||!inFog(x.x,x.y)));bsEl.hidden=!m;sgG.hidden=!!m;
   if(m){const s=m.cast>0?'Замах: '+CASTS[m.castK]+'! Бейте!':m.dizzy>0?m.nm+' оглушён':m.nm;if(bsEl._v!==s){bsEl._v=s;$('bsN').textContent=s;bsEl.classList.toggle('cast',m.cast>0);}$('bsB').style.width=(100*Math.max(0,m.hp)/m.maxHp).toFixed(1)+'%';}
 }
 /* пока идёт чудо, касание строки показывает его; второе касание открывает летопись */

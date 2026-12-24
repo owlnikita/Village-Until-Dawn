@@ -84,3 +84,5 @@ body.wc.demon{--stone:url(ui/stone-d.webp);--frame:url(ui/frame-d.webp);--cell:u
 .wc .fname input,.wc .fth{background:#0a0d12;box-shadow:inset 0 0 0 1px #6f5a2c}.wc .fth.on,.wc .fsw.on{box-shadow:0 0 0 3px var(--gold)}.wc .svg b{color:var(--gold)}.wc .svg small{color:#ddd5c0}
 
 .wc #share textarea,.wc #imp textarea{background:#0a0d12;box-shadow:inset 0 0 0 1px #6f5a2c}.wc .dkh{border:1px solid transparent;border-image:var(--cell) 20 fill/8px;border-radius:0!important;background:none!important}.wc .oflag small{color:#ddd5c0}
+
+.wc .dkw{grid-column:2;grid-row:2}.wc #dkBar{grid-column:auto;grid-auto-columns:70px}@media (max-height:520px){.wc #dkBar{grid-auto-columns:74px}}@media (min-width:700px) and (min-height:521px){.wc #dkBar{grid-auto-columns:92px}}

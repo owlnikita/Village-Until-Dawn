@@ -85,6 +85,7 @@ function apFence(type){
 function apHands(){
   const P=apP();let m=null,bs=-1e9;const bx=BELL.c*S+S/2,by=BELL.r*S+S/2;
   G.mobs.forEach(o=>{if(o.dead||o.guard||(!ADM.reveal&&inFog(o.x,o.y)))return;const d=dist(o.x,o.y,bx,by);let s=-d*.02-o.hp*.012+(o.cast>0?60:0)+(o.cap?6:0)+(o.gold?9:0)+(o.def.boom&&d>90?5:0)+(o.att?3:0);if(s>bs){bs=s;m=o;}});
+  if(ringReady()&&G.mobs.some(o=>o.type==='worm'&&!o.dead&&o.w&&o.w.st==='up'&&dist(o.x,o.y,bx,by)<RING_R))ringBell();
   if(m){const d=tapDmg();sagaTap(m);if(boon('sky'))G.mobs.slice().forEach(o=>{if(o!==m&&!o.dead&&!o.guard&&dist(o.x,o.y,m.x,m.y)<34)hitMob(o,d*.5);});hitMob(m,d);if(m.dead)taskEv('tap');G.apSec=G.apSec||[0,0,0,0,0,0,0,0];G.apSec[aiSector(m.x,m.y)]=Math.min(6,G.apSec[aiSector(m.x,m.y)]+.05);if(ringReady()&&ringNear()>=4)ringBell();return;}
   if(G.fauna){const a=G.fauna.animals.find(o=>o.hostile>0&&(o.sp==='wolf'||o.sp==='croc')&&!o.away&&!inFog(o.x,o.y)&&dist(o.x,o.y,bx,by)<420);if(a){hitAnimal(a,tapDmg());return;}}
   if(G.plague){const v=plagueSick().filter(v=>v.state!=='hide'&&v.state!=='tower').sort((a,b)=>a.plg-b.plg)[0];if(v&&G.res[G.demon?'coin':'food']>=plagueCost()){plagueHeal(v);return;}}

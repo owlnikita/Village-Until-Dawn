@@ -1,5 +1,5 @@
 /* ---------- меню и сохранения ---------- */
-const SAVE_KEY='derevnya-save-v1',SAVE_FIELDS=['flag','vname','rv','res','t','day','tt','uid','speed','arrive','quotaDay','quota','spawned','spTimer','boss','bossDone','kills','phase','assignCd','season','seasonShift','snow','sv','mods','rain','rainOn','rainT','event','evCd','golemToast','seen','buildings','villagers','heroes','seed','up','nights','foodBonus','ai','diff','env','eternal','fauna','lily','lilyRolled','lilyFound','boostDay','dqDay','blessed','bossDead','tfPending','camps','campsGen','campsKilled','demon','transformDay','devDay','devTotal','caravan','caravanT','caravanN','books','boons','omen','omenH','task','taskN','pick','boonNext','won','calmDay','goldDay','phx','apR','apSec','ruins','ruinI','soulDay','stood','visD','visP','tur','wonP','wonD','fate','fateP','fateD','fateH','ask','sick','iron','drag','plague','quar','ringT','domeT','domeD'];
+const SAVE_KEY='derevnya-save-v1',SAVE_FIELDS=['flag','vname','rv','res','t','day','tt','uid','speed','arrive','quotaDay','quota','spawned','spTimer','boss','bossDone','kills','phase','assignCd','season','seasonShift','snow','sv','mods','rain','rainOn','rainT','event','evCd','golemToast','seen','buildings','villagers','heroes','seed','up','nights','foodBonus','ai','diff','env','eternal','fauna','lily','lilyRolled','lilyFound','boostDay','dqDay','blessed','bossDead','tfPending','camps','campsGen','campsKilled','demon','transformDay','devDay','devTotal','caravan','caravanT','caravanN','books','boons','omen','omenH','task','taskN','pick','boonNext','won','calmDay','goldDay','phx','apR','apSec','ruins','ruinI','soulDay','stood','visD','visP','tur','col','colD','colL','wonP','wonD','fate','fateP','fateD','fateH','ask','sick','iron','drag','plague','quar','ringT','domeT','domeD'];
 let live=false,forgetting=false;
 /* ---------- слоты: у каждой деревни своя запись SAVE_KEY.номер, а короткий список с днём и знаменем лежит в SLOT_KEY ---------- */
 const SLOT_KEY='derevnya-slots',SLOT_MAX=8;let slots=[],slotCur=0,saveWarn=false;
@@ -31,7 +31,8 @@ function saveGame(){
   try{
     const o={};SAVE_FIELDS.forEach(k=>{o[k]=G[k];});
     o.legion=G.legion.map(u=>{const c=Object.assign({},u);delete c.def;return c;});
-    o.mobs=G.mobs.filter(m=>!m.guard).map(m=>{const c=Object.assign({},m);delete c.def;return c;});   /* стража лагерей хранится в самих лагерях */
+    if(G.col&&G.col.done&&G.worms.some(m=>!m.dead&&!m.gone))o.col=Object.assign({},G.col,{done:0});   /* червь не хранится: после загрузки придёт заново */
+    o.mobs=G.mobs.filter(m=>!m.guard&&m.type!=='worm').map(m=>{const c=Object.assign({},m);delete c.def;return c;});   /* стража лагерей хранится в самих лагерях */
     localStorage.setItem(slotKey(slotCur),JSON.stringify(o,noView));
     const m=slots.find(q=>q.id===slotCur);if(m){Object.assign(m,slotMeta(G),{ts:Date.now()});slotsStore();}
   }catch(e){if(!saveWarn&&e&&/quota/i.test(e.name+e.message)){saveWarn=true;toast('Память браузера заполнена: игра не сохраняется. Удалите ненужную деревню в меню.','bad',6000);}}

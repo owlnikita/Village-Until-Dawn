@@ -53,7 +53,7 @@ const OMENS={
   duel:{n:'Поединок',d:'Придёт только чемпион с парой слуг. Бейте его, когда он замахивается!',q:.3,from:6,w:2,ai:1}
 };
 function omen(id){return !!(G.omen&&G.omen.id===id&&G.omen.day===G.day);}
-function sagaQuota(){const o=G.omen&&G.omen.day===G.day?OMENS[G.omen.id].q:1;return o*(G.calmDay===G.day-1?1.25:1)*(1+.15*boon('greed'))*((turOn()||{}).q||1)*(isBossDay(G.day)?.8:1);}
+function sagaQuota(){const o=G.omen&&G.omen.day===G.day?OMENS[G.omen.id].q:1;return o*(G.calmDay===G.day-1?1.25:1)*(1+.15*boon('greed'))*((turOn()||{}).q||1)*(colOn()?.8:1)*(isBossDay(G.day)?.8:1);}
 function isBossDay(d){return d%5===0;}
 function omenRoll(){
   const d=G.day,h=G.omenH||(G.omenH=[]);G.omen=null;
@@ -84,6 +84,7 @@ function sagaSp(m){if(m.gold)return 1;let k=m.cap?.92:1;const c=capOf(m);if(c&&c
 /* сколько урона дойдёт до врага */
 function sagaHit(m,d){if(m.fear>0)d*=1.5;const c=capOf(m);if(c&&c!==m&&c.cap==='banner')d*=.65;if(m.cast>0)d*=1.25;return d*bloodMul();}
 function sagaKill(m,reward){
+  if(m.def.col)colKill(m);
   if(G.dark){darkKill(m);return;}
   if(m.cap){
     delete SQ[m.sq];let n=0;G.mobs.forEach(o=>{if(o!==m&&!o.dead&&o.sq===m.sq){n++;o.fear=4.5;o.sq=0;if(m.cap==='fury')o.dm/=1.35;}});
@@ -126,6 +127,7 @@ function bossStep(m,dt){
   m.ci=(m.ci|0)+1;m.castK=m.bk[m.ci%m.bk.length];m.cast=2.8;m.ct=0;popText(m.x,m.y-54,CASTS[m.castK]+'!','#ff9a7a',flyH(m));sfxAt('orb',m.x,m.y);return true;
 }
 function castDone(m,k){
+  if(k==='web'){castWeb(m);return;}
   if(k==='slam'){dust(m.x,m.y,'#b59a72',26);fxPulse(m.x,m.y,95,'#ffb070');sfxAt('boom',m.x,m.y);const d=m.def.dmg*m.dm*1.3;
     G.buildings.slice().forEach(b=>{if(b.type!=='trap'&&rectDist(b,m.x,m.y)<=95)hitBuilding(b,d*(b.type==='bell'?.6:1));});G.heroes.forEach(h=>{if(!h.dead&&!h.in&&!flyH(h)&&dist(h.x,h.y,m.x,m.y)<95)hitHero(h,d*.6);});}
   else if(k==='swarm'){const n=2+Math.floor(G.day/10);for(let i=0;i<n;i++){const s=spawnMob(m.def.air?'bat':'gnaw',m);s.by=-1;}dust(m.x,m.y,'#9be04a',16);}
@@ -135,6 +137,7 @@ function castDone(m,k){
 }
 /* ---------- ход монстра: страх, боссы, золотая добыча. true — обычный ход пропускаем ---------- */
 function sagaMob(m,dt){
+  if(m.def.col&&colMob(m,dt))return true;
   if(m.gold){
     m.gt-=dt;if(m.gt<=0){m.dead=true;dust(m.x,m.y,'#ffd84a',14);toast('Золотой шипогрыз удрал…','warn',2600);return true;}
     if(!m.wp||dist(m.x,m.y,m.wp[0],m.wp[1])<18||(m.wt-=dt)<=0){m.wa+=rnd(.35,.7);m.wt=4;const R=m.R*rnd(.8,1.1);m.wp=[clamp(BELL.c*S+S/2+Math.cos(m.wa)*R,20,W-20),clamp(BELL.r*S+S/2+Math.sin(m.wa)*R,20,H-20)];}
@@ -190,8 +193,9 @@ const CHAP=[[1,'Глава I. Первые огни'],[11,'Глава II. Дол
 function chapter(){if(G.won)return 'Бесконечная ночь';let s='';CHAP.forEach(c=>{if(G.day>=c[0])s=c[1];});return s;}
 function sagaBeforeDawn(){const t=G.task;if(t&&!t.done&&t.id==='safe'&&!(G.ai&&G.ai.lostB>0))taskEv('safe');}
 function sagaDawn(){
-  G.stars=[];G.starT=undefined;omenRoll();taskRoll();fateDawn();wonderDawn();visitDawn();
+  G.stars=[];G.starT=undefined;omenRoll();const cl=colRoll();taskRoll();fateDawn();wonderDawn();visitDawn();
   let s='';if(BELLB_())BELLB_().rang=2.6;if(G.omen)s=' Знамение: «'+OMENS[G.omen.id].n+'». '+OMENS[G.omen.id].d;else if(isBossDay(G.day))s=' Сегодня придёт '+bossName(G.day)+'!';
+  s+=cl;
   if(!G.won&&(G.day===11||G.day===21))s=' '+chapter()+'.'+s;
   if(G.won===1){G.won=2;setTimeout(sagaWin,900);}
   else if(G.boonNext||(G.day>1&&G.day%3===1))boonOffer(!!G.boonNext);

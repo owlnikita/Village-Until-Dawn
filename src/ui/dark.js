@@ -45,11 +45,14 @@ $('dkCh').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!
 $('dkX').addEventListener('click',()=>{$('dkM').hidden=true;});$('dkCode').addEventListener('click',()=>importShow());
 /* ---------- полоса призыва ---------- */
 const DKIC={};
-function darkIcon(k){const h=G.demon?1:0,q=k+h;if(DKIC[q])return DKIC[q];const v=(h&&HUMV[k])||MOBV[k],f=CLIPS['hum.idle'][0],r=v.r&&CLIPS[v.r+'.idle'];return DKIC[q]=iconRender([[v.r?'rig_'+v.r:v.m,0,0,0,.35,v.r?1:.4,v.t||STEEL,{fa:v.r?(r||[0])[0]:f,fb:v.r?(r||[0])[0]:f}]],{el:.25,az:.1,fit:v.r&&/bat|garg|wyv|hawk|griff/.test(v.r)?.62:.96,bb:v.r?null:[-.38,0,-.2,.38,.95,.3]});}
+function darkIcon(k){if(k==='worm')return DKIC.worm||(DKIC.worm=iconRender([['rig_worm',0,0,0,.35,1,STEEL,{fa:CLIPS['worm.idle'][0]+4,fb:CLIPS['worm.idle'][0]+4}]],{el:.2,az:.2,fit:.9,bb:[-.9,0,-.7,.9,3.6,.7]}));const h=G.demon?1:0,q=k+h;if(DKIC[q])return DKIC[q];const v=(h&&HUMV[k])||MOBV[k],f=CLIPS['hum.idle'][0],r=v.r&&CLIPS[v.r+'.idle'];return DKIC[q]=iconRender([[v.r?'rig_'+v.r:v.m,0,0,0,.35,v.r?1:.4,v.t||STEEL,{fa:v.r?(r||[0])[0]:f,fb:v.r?(r||[0])[0]:f}]],{el:.25,az:.1,fit:v.r&&/bat|garg|wyv|hawk|griff/.test(v.r)?.62:v.r==='arach'?.80:.96,bb:v.r?null:[-.38,0,-.2,.38,.95,.3]});}
 function darkUi(){
   $('dkBar').innerHTML=Object.keys(DKC).map(k=>{const c=DKC[k];return '<button class="bb" type="button" data-c="'+k+'" aria-label="'+(G.demon?c.h:c.t)+'. '+c.d+'"><img class="bi" alt="" src="'+darkIcon(k)+'"><span class="bn">'+(G.demon?c.h:c.t)+'</span><span class="bc"><span class="c"><i class="dkd"></i>'+c.c+'</span></span></button>';}).join('');
-  $('dkSp').innerHTML=Object.keys(DKS).map(k=>'<button class="ab" type="button" data-s="'+k+'"><span>'+DKS[k].n+'</span><small></small></button>').join('');$('dkN').textContent=G.vname;$('dkF').src=flagUrl(flagOf(),84);hudDark();
+  $('dkSp').innerHTML=Object.keys(DKS).map(k=>'<button class="ab" type="button" data-s="'+k+'"><span>'+DKS[k].n+'</span><small></small></button>').join('');$('dkN').textContent=G.vname;$('dkF').src=flagUrl(flagOf(),84);$('dkBar').scrollLeft=0;hudDark();setTimeout(dkArrows,60);
 }
+/* видно, что полосу можно листать: стрелки по краям и выглядывающая карточка */
+function dkArrows(){const b=$('dkBar'),m=b.scrollWidth-b.clientWidth;$('dkAl').hidden=b.scrollLeft<6;$('dkAr').hidden=b.scrollLeft>m-6;}
+$('dkBar').addEventListener('scroll',dkArrows,{passive:true});for(const [id,k] of [['dkAl',-1],['dkAr',1]])$(id).addEventListener('click',()=>{const b=$('dkBar');b.scrollBy({left:k*b.clientWidth*.8,behavior:'smooth'});AUD.play('select');setTimeout(dkArrows,420);});
 $('dkBar').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b||!G.dark)return;const D=G.dark,k=b.dataset.c;D.sp='';D.sel=k;AUD.play('mode');hudDark();if(!D['h_'+k]){D['h_'+k]=1;toast((G.demon?DKC[k].h:DKC[k].t)+': '+DKC[k].d.toLowerCase()+'.','',1800);}});
 $('dkSp').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||!G.dark)return;const D=G.dark,k=b.dataset.s,s=DKS[k];if(D.cd[k]>0||D.e<s.c){AUD.play('deny');return;}if(s.aim){D.sp=D.sp===k?'':k;AUD.play('mode');if(D.sp)toast(s.d+'.','',2200);}else darkSpell(k);hudDark();});
 function hudDark(){
