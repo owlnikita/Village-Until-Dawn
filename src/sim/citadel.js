@@ -12,7 +12,7 @@ function citFight(){return G.demon?G.t>=DAY_S&&G.t<DAY_E:G.t>=NSTART&&G.t<BURN;}
 function citPlace(){
   let best=null,bs=-1e9;
   for(let r=3;r<ROWS-3;r++)for(let c=3;c<COLS-3;c++){
-    const d=hyp(c-BELL.c,r-BELL.r);if(d<11.5||d>24||!inFog(c*S+20,r*S+20))continue;let sc=-Math.abs(d-15)*1.1+Math.random()*7,ok=true;
+    const d=hyp(c-BELL.c,r-BELL.r);if(d<11.5||d>27||!inFog(c*S+20,r*S+20))continue;let sc=-Math.abs(d-(COLS>40?17:15))*1.1+Math.random()*7,ok=true;
     for(let y=r-2;y<=r+2&&ok;y++)for(let x=c-2;x<=c+2;x++){if(waterT[y][x]===1){if(Math.abs(x-c)<2&&Math.abs(y-r)<2)ok=false;sc-=2;}if(buildingAt(x,y)||ruinAt(x,y)||(rockOf(x,y)&&rockOf(x,y).gem))ok=false;if(ramp[y][x])sc-=1;}
     if(!ok||G.buildings.some(b=>hyp(b.c-c,b.r-r)<7)||G.camps.some(k=>!k.dead&&dist(k.x,k.y,c*S,r*S)<240))continue;if(sc>bs){bs=sc;best=[c,r];}}
   return best;

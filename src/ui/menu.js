@@ -44,7 +44,7 @@ function loadGame(){
   G.legion=(Array.isArray(o.legion)?o.legion:[]).filter(u=>MOBS[u.type]).map(u=>{u.def=MOBS[u.type];return u;});
   G.mobs=o.mobs.filter(m=>MOBS[m.type]&&!m.guard).map(m=>{m.def=MOBS[m.type];return m;});G.rise=[];
   G.parts=[];G.pops=[];G.shots=[];G.sel=null;G.mode=null;G.paused=false;G.over=false;apSet(false,true);
-  G.heroes=Array.isArray(o.heroes)?o.heroes:[];G.event=(o.event&&EVENTS[o.event.id])?o.event:null;G.evCd=(o.evCd!==undefined)?o.evCd:rnd(20,45);G.up=Object.assign({fire:0,armor:0,sight:0,stonewall:0,tools:0,rapid:0,fishing:0,elixir:0,lilyburn:0,edge:0,lens:0,mend:0,ward:0},o.up||{});G.nights=o.nights|0;syncWallName();G.seed=(o.seed!==undefined)?o.seed:20260930;G.rv=o.rv>=2&&o.rv<=4?o.rv:1;genMap(G.seed,G.rv);   /* сохранения без rv — со старой вертикальной рекой */
+  G.heroes=Array.isArray(o.heroes)?o.heroes:[];G.event=(o.event&&EVENTS[o.event.id])?o.event:null;G.evCd=(o.evCd!==undefined)?o.evCd:rnd(20,45);G.up=Object.assign({fire:0,armor:0,sight:0,stonewall:0,tools:0,rapid:0,fishing:0,elixir:0,lilyburn:0,edge:0,lens:0,mend:0,ward:0},o.up||{});G.nights=o.nights|0;syncWallName();G.seed=(o.seed!==undefined)?o.seed:20260930;G.rv=o.rv>=2&&o.rv<=5?o.rv:1;genMap(G.seed,G.rv);   /* сохранения без rv — со старой вертикальной рекой */
   if(o.fauna&&Array.isArray(o.fauna.groups)&&Array.isArray(o.fauna.animals)){G.fauna=o.fauna;G.fauna.groups=G.fauna.groups.filter(g=>FAUNA[g.sp]);G.fauna.animals=G.fauna.animals.filter(a=>FAUNA[a.sp]);faEnsureSpecies();}
   else spawnFauna();   /* старое сохранение без зверей: создаём по зерну карты */
   (G.env.cut||[]).forEach(i=>cutDecor(i%COLS,Math.floor(i/COLS),true));

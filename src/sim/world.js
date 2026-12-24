@@ -1,5 +1,5 @@
 /* ====================== МИР ======================
-   Карты rv=4: деревня может стоять где угодно и на любой земле, а земель в мире от двух до пяти, не все сразу.
+   Карты rv=4: деревня может стоять где угодно и на любой земле, а земель в мире от двух до шести, не все сразу.
    Номера земель: 0 луг, 1 пустыня, 2 болото, 3 тайга (лежит в taiga, а не в biome), 4 пепельные земли, 5 грибной лес, 6 хрустальная долина.
    worldPlan ничего не меняет в игре: по нему же экран «Игра за тьму» узнаёт, где стоит чужая деревня. */
 const BIOMES={
@@ -20,25 +20,26 @@ const WORLD={home:0,list:[0],near:{0:1}};
 let worldForce=null;   /* для проверок: {home,c,r} */
 function bioAt(c,r){return c>=0&&c<COLS&&r>=0&&r<ROWS?(taiga[r][c]?3:biome[r][c]):0;}
 function rareAt(c,r){return BIOMES[bioAt(c,r)].rare||'';}
-function worldPlan(seed){
+function worldPlan(seed,rv){
+  const dm=rv?mapDim(rv):[COLS,ROWS],COLS_=dm[0],ROWS_=dm[1],large=COLS_>40;
   const q=mulberry((seed^0x57a1c3)>>>0),F=worldForce||{},pick=l=>l.splice(Math.floor(q()*l.length),1)[0];
-  let c=10+Math.floor(q()*20),r=11+Math.floor(q()*30);const h=q(),left=[0,1,2,3,4,5,6];let home=h<.22?0:1+Math.floor((h-.22)/.78*6);
+  let c=10+Math.floor(q()*(COLS_-20)),r=11+Math.floor(q()*(ROWS_-22));const h=q(),left=[0,1,2,3,4,5,6];let home=h<.22?0:1+Math.floor((h-.22)/.78*6);
   if(F.c!==undefined){c=F.c;r=F.r;}if(F.home!==undefined)home=F.home;
-  left.splice(left.indexOf(home),1);const n=2+Math.floor(q()*4),kinds=[home];while(kinds.length<n)kinds.push(pick(left));
-  const sites=[{c:c+(q()-.5)*3,r:r+(q()-.5)*3,k:home,w:.80}],m=n+Math.floor(q()*2.6);
+  left.splice(left.indexOf(home),1);const n=(large?3:2)+Math.floor(q()*4),kinds=[home];while(kinds.length<n)kinds.push(pick(left));
+  const sites=[{c:c+(q()-.5)*3,r:r+(q()-.5)*3,k:home,w:.80}],m=n+(large?1:0)+Math.floor(q()*2.6);
   for(let i=1;i<m;i++){   /* следующая земля ложится туда, где до прежних дальше всего */
-    let best=null,bd=-1;for(let t=0;t<14;t++){const x=q()*COLS,y=q()*ROWS;let d=1e9;sites.forEach(s=>{d=Math.min(d,hyp(s.c-x,s.r-y)*(s===sites[0]?.8:1));});if(d>bd){bd=d;best=[x,y];}}
+    let best=null,bd=-1;for(let t=0;t<14;t++){const x=q()*COLS_,y=q()*ROWS_;let d=1e9;sites.forEach(s=>{d=Math.min(d,hyp(s.c-x,s.r-y)*(s===sites[0]?.8:1));});if(d>bd){bd=d;best=[x,y];}}
     sites.push({c:best[0],r:best[1],k:i<n?kinds[i]:kinds[Math.floor(q()*n)],w:.88+q()*.26});
   }
-  const p=[q()*6.28,q()*6.28,q()*6.28,q()*6.28],map=new Uint8Array(COLS*ROWS);
-  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+  const p=[q()*6.28,q()*6.28,q()*6.28,q()*6.28],map=new Uint8Array(COLS_*ROWS_);
+  for(let y=0;y<ROWS_;y++)for(let x=0;x<COLS_;x++){
     const X=x+2.3*Math.sin(y*.36+p[0])+1.1*Math.sin(y*.95+x*.3+p[1]),Y=y+2.3*Math.sin(x*.39+p[2])+1.1*Math.sin(x*.9-y*.25+p[3]);let k=0,b=1e9;
-    sites.forEach(s=>{const d=hyp(X-s.c,Y-s.r)*s.w;if(d<b){b=d;k=s.k;}});map[y*COLS+x]=k;}
+    sites.forEach(s=>{const d=hyp(X-s.c,Y-s.r)*s.w;if(d<b){b=d;k=s.k;}});map[y*COLS_+x]=k;}
   return {c:c,r:r,home:home,map:map};
 }
 /* до рельефа: место колокола и земли */
-function worldPlace(seed){
-  const w=worldPlan(seed);BELL.c=w.c;BELL.r=w.r;hasTaiga=hasDesert=false;
+function worldPlace(seed,rv){
+  const w=worldPlan(seed,rv);BELL.c=w.c;BELL.r=w.r;hasTaiga=hasDesert=false;
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const k=w.map[r*COLS+c];taiga[r][c]=k===3;biome[r][c]=k===3?0:k;if(k===3)hasTaiga=true;if(k===1)hasDesert=true;}
 }
 /* после рельефа: какие земли есть в мире и чего больше вокруг деревни */
@@ -66,7 +67,7 @@ const ANCIENT=[
 ];
 function genGiants(seed){
   const q=mulberry((seed^0x6e4d21)>>>0),cells=[];for(let r=2;r<ROWS-5;r++)for(let c=2;c<COLS-5;c++)if(biome[r+1][c+1]===6)cells.push([c,r]);if(cells.length<30)return;
-  const want=Math.max(1,Math.min(5,Math.round(cells.length/170))),done=[],bag=[0,1,2,3,4,5];
+  const want=Math.max(1,Math.min(COLS>40?6:5,Math.round(cells.length/170))),done=[],bag=[0,1,2,3,4,5];
   for(let t=0;t<500&&done.length<want;t++){
     const p=cells[Math.floor(q()*cells.length)],c=p[0],r=p[1],d=hyp(c+1-BELL.c,r+1-BELL.r);if(d<6.5||(done.length===0&&t<160&&d>10.5)||done.some(o=>hyp(o[0]-c,o[1]-r)<8))continue;
     let ok=true;for(let y=r-1;y<r+4&&ok;y++)for(let x=c-1;x<c+4;x++){const inn=x>=c&&x<c+3&&y>=r&&y<r+3;if(ramp[y][x]||rclear[y][x]||(inn&&(waterT[y][x]||rockAt[y][x]||hill[y][x]!==hill[r][c])))ok=false;}if(!ok)continue;

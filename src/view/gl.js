@@ -14,14 +14,14 @@ function v3cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-
 function m4look(e,t,up){const z=v3norm([e[0]-t[0],e[1]-t[1],e[2]-t[2]]),x=v3norm(v3cross(up,z)),y=v3cross(z,x),d=q=>-(q[0]*e[0]+q[1]*e[1]+q[2]*e[2]);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,d(x),d(y),d(z),1]);}
 
 /* карта света и зон накрывает поле с полями по 8 клеток */
-const LM_M=8,LM_W=COLS+LM_M*2,LM_H=ROWS+LM_M*2;
+const LM_M=8,LM_W=MAXC+LM_M*2,LM_H=MAXR+LM_M*2;
 /* ---------- шейдеры ---------- */
 const GLSL_HEAD='#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DShadow;\n'+
 'layout(std140) uniform Frame{mat4 uVP;mat4 uSM;vec4 uSun;vec4 uSunC;vec4 uSky;vec4 uGnd;vec4 uFog;vec4 uSeason;vec4 uTime;vec4 uCam;vec4 uFx;vec4 uQk;vec4 uWk;vec4 uDr;vec4 uBl;vec4 uCt;};\n'+
 /* землетрясение: uQk — эпицентр xz, секунды, сила. Все вершины мира качает одна и та же волна, поэтому дома едут вместе с землёй */
-'vec3 quake(vec3 p){p.y+=uWk.x+uWk.y*(p.x-20.)+uWk.z*(p.z-26.);if(uQk.w<.0005)return p;vec2 d=p.xz-uQk.xy;float r=length(d),k=uQk.w*exp(-r*.055)*smoothstep(0.,2.,uQk.z*6.-r);p.y+=k*(sin(r*1.7-uQk.z*8.5)+.35*sin(p.x*3.1+uQk.z*17.));p.xz+=(d/max(r,.3))*k*.35*cos(r*1.7-uQk.z*8.5);return p;}\n'+
+'vec3 quake(vec3 p){p.y+=uWk.x+uWk.y*clamp(p.x-uBl.x,-26.,26.)+uWk.z*clamp(p.z-uBl.y,-30.,30.);if(uQk.w<.0005)return p;vec2 d=p.xz-uQk.xy;float r=length(d),k=uQk.w*exp(-r*.055)*smoothstep(0.,2.,uQk.z*6.-r);p.y+=k*(sin(r*1.7-uQk.z*8.5)+.35*sin(p.x*3.1+uQk.z*17.));p.xz+=(d/max(r,.3))*k*.35*cos(r*1.7-uQk.z*8.5);return p;}\n'+
 '#define LMAPV vec4('+LM_M.toFixed(1)+','+(1/LM_W).toFixed(8)+','+(1/LM_H).toFixed(8)+',0.)\n'+
-'#define MAPSZ vec2('+COLS.toFixed(1)+','+ROWS.toFixed(1)+')\n';
+'#define MAPSZ uBl.zw\n';
 /* uSun: xyz направление, w сила; uSeason: лето, осень, зима, снег; uTime: секунды, ветер, дождь, ночь; uCam: xyz, w=без тумана; uFx: обморожение, гроза, вспышка, масштаб */
 const GLSL_LIGHT=`
 uniform sampler2D uLM;uniform sampler2D uZone;uniform sampler2D uZone2;uniform sampler2D uNoise;uniform sampler2DShadow uShadow;

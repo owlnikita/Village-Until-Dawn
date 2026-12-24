@@ -77,7 +77,7 @@ function cvEntry(sc,sr){
     if(waterT[r][c]||isHill(c,r))continue;
     if(n<10&&decor[r][c]!==0)continue;
     const p=navPath(c,r,sc,sr,false);
-    if(p&&p.length&&p[p.length-1]===sr*COLS+sc)return {c:c,r:r,len:p.length};
+    if(p&&p.length&&p[p.length-1]===sr*COLS+sc){if(p.length>30){const k=p[p.length-30],kc=k%COLS,kr=(k/COLS)|0;if(inFog(kc*S+20,kr*S+20)&&waterT[kr][kc]!==1)return {c:kc,r:kr,len:30};}return {c:c,r:r,len:p.length};}   /* издалека: появляется из тумана в получасе пути */
   }
   return null;
 }

@@ -31,10 +31,10 @@ function turAsk(){
   if(!G.demon&&isEvening(G.t)){toast('Ночью она спит. Приходите днём.','',2600);t.blink=.8;return true;}
   G.mode=null;G.ask='turtle';fateShow();return true;
 }
-const TUR_X=(COLS/2)*S,TUR_Z=-5.4;   /* голова за северным краем */
-function turLook(){if(!running)return;const z=clamp(Math.min(vw/(11*S),vh/(15*S)),cam.minZ,1.1);camAnim={z:z,x:TUR_X-vw/2/z,y:(vh<520?-5.6:-5.2)*S+uiShift(z)-vh/2/z,a:0,t:0};}
+const TUR_Z=-5.4,turX=()=>COLS/2*S;   /* голова за северным краем */
+function turLook(){if(!running)return;const z=clamp(Math.min(vw/(11*S),vh/(15*S)),cam.minZ,1.1);camAnim={z:z,x:turX()-vw/2/z,y:(vh<520?-5.6:-5.2)*S+uiShift(z)-vh/2/z,a:0,t:0};}
 function pickTurtle(cx,cy){
-  const t=G.tur;if(!t||t.w<2)return false;const q=canvas.getBoundingClientRect();for(const h of [1.2,3.4,5]){const p=project(TUR_X*U,h,TUR_Z+1.4);if(p.w>0&&Math.hypot(p.x-cx+q.left,p.y-cy+q.top)<78*clamp(cam.z,.5,1.4)){turAsk();return true;}}return false;
+  const t=G.tur;if(!t||t.w<2)return false;const q=canvas.getBoundingClientRect();for(const h of [1.2,3.4,5]){const p=project(turX()*U,h,TUR_Z+1.4);if(p.w>0&&Math.hypot(p.x-cx+q.left,p.y-cy+q.top)<78*clamp(cam.z,.5,1.4)){turAsk();return true;}}return false;
 }
 function updateTurtle(dt){
   const t=G.tur||(G.tur=TUR0());if(t.blink>0)t.blink-=dt;if(t.look>0)t.look-=dt;if(t.stomp>0)t.stomp-=dt;
@@ -48,7 +48,7 @@ function updateTurtle(dt){
   }
   if(t.w===1){t.wt+=dt;if(t.wt>2&&!t.r1){t.r1=1;AUD.play('howl',{rate:.2});}if(t.wt>4.6&&!t.r2){t.r2=1;AUD.play('bellToll');}if(t.wt>=7){t.w=2;t.br=0;if(AP.on){if(canAfford(turCost()))turAuto();}else{G.mode=null;G.ask='turtle';fateShow();}}return;}
   if(t.dir&&G.day>=t.until){const back=TDIR[t.dir];t.dir='';applyNight();if(back.sea)checkSeason(false);toast('Она остановилась отдохнуть. Можно угостить её и выбрать новый путь.','good',5200);}
-  if(turOn()&&!isEvening(G.t)){t.step=(t.step||0)+dt;if(t.step>3.1){t.step=0;sfxAt('boom',TUR_X,0,.22);}}
+  if(turOn()&&!isEvening(G.t)){t.step=(t.step||0)+dt;if(t.step>3.1){t.step=0;sfxAt('boom',turX(),0,.22);}}
   /* топот: раз за ночь, когда у колокола собралось много врагов */
   if(t.tr>=2&&t.st!==G.day){t.sc=(t.sc||0)-dt;if(t.sc<=0){t.sc=.6;const bx=BELL.c*S+S/2,by=BELL.r*S+S/2,l=G.mobs.filter(m=>!m.dead&&!m.guard&&dist(m.x,m.y,bx,by)<330);if(l.length>=8){t.st=G.day;t.stomp=3;AUD.play('boom',{rate:.4});AUD.play('howl',{rate:.22});
       l.forEach(m=>{if(!flyH(m)){m.slow=5;m.fear=m.def.boss?0:2.2;}hitMob(m,(10+2.2*G.day)*(flyH(m)?.4:1));});fxPulse(bx,by,330,'#9fe08a');toast('Она топнула! Враги попадали с ног.','good',3000);}}}

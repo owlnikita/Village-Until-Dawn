@@ -40,7 +40,7 @@ function findCampSpot(minD0,avoid){
     const c=3+Math.floor(Math.random()*(COLS-6)),r=3+Math.floor(Math.random()*(ROWS-6));
     if(!campSpotFree(c,r,strict))continue;
     const x=c*S+S/2,y=r*S+S/2;
-    if(dist(x,y,bx,by)<md||!inFog(x,y))continue;
+    if(dist(x,y,bx,by)<md||dist(x,y,bx,by)>md+420||!inFog(x,y))continue;   /* на большой карте не дальше дневного перехода */
     if(avoid.some(o=>dist(x,y,o.x,o.y)<260))continue;
     return {x:x,y:y,c:c,r:r};
   }
@@ -69,7 +69,7 @@ function genCamps(){
       const c=3+Math.floor(Math.random()*(COLS-6)),r=3+Math.floor(Math.random()*(ROWS-6));
       if(!campSpotFree(c,r,strict))continue;
       const x=c*S+S/2,y=r*S+S/2;
-      if(dist(x,y,bx,by)<md||!inFog(x,y))continue;
+      if(dist(x,y,bx,by)<md||dist(x,y,bx,by)>md+420||!inFog(x,y))continue;   /* на большой карте не дальше дневного перехода */
       if(out.some(o=>dist(x,y,o.x,o.y)<260))continue;
       best={x:x,y:y,c:c,r:r};
     }
