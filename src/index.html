@@ -33,17 +33,19 @@
 
 <div class="ctl"><button class="sb" id="bSpeed" type="button" aria-label="Скорость игры">×1</button><button class="sb" id="bPause" type="button" aria-label="Пауза">II</button><button class="sb" id="bMenu" type="button" aria-label="Меню"><img alt="" data-u="menu"></button></div>
 <div class="clock">
+  <div class="orb" id="orb" aria-hidden="true"><i></i></div>
   <div class="cl-top"><span class="dl" id="dayLbl">День 1</span><span class="ssn s" id="ssn">лето</span><span class="ssn r" id="wthr" hidden>дождь</span></div>
   <div class="track"><div class="mark" id="mark"></div></div>
   <span class="di" id="dayInfo"></span>
 </div>
 </div>
-<div class="rail"><button class="sb" id="zNorth" type="button" aria-label="Север наверх" hidden><img alt="" data-u="north"></button><button class="sb" id="zHome" type="button" aria-label="К колоколу"><img alt="" data-u="home"></button><button class="sb" id="bSnd" type="button" aria-label="Звук и графика"><img alt="" data-u="snd"></button><button class="sb" id="bAdm" type="button" aria-label="Админ-панель"><img alt="" data-u="gear"></button></div>
+<div class="rail"><button class="sb" id="zNorth" type="button" aria-label="Север наверх" hidden><img alt="" data-u="north"></button><button class="sb" id="zHome" type="button" aria-label="К колоколу"><img alt="" data-u="home"></button><button class="sb" id="bSnd" type="button" aria-label="Настройки"><img alt="" data-u="snd"></button><button class="sb" id="bAdm" type="button" aria-label="Админ-панель"><img alt="" data-u="gear"></button></div>
 <div class="dock">
+<div class="mini" id="mini"><canvas id="mapC" width="160" height="208" role="img" aria-label="Мини-карта: коснитесь, чтобы перейти"></canvas></div>
 <div class="insp" id="insp">
   <div class="tiprow"><div class="tip" id="inDef"></div><button class="ab x" id="mX" type="button" aria-label="Отменить стройку">✕</button></div>
   <div id="inSel" hidden>
-    <div class="srow"><b id="sName"></b><span class="lv" id="sLvl"></span><span class="sp"></span><span class="hpn" id="sHp"></span><button class="ab x" id="sX" type="button" aria-label="Закрыть">✕</button></div>
+    <div class="srow"><img class="port" id="sPort" alt=""><b id="sName"></b><span class="lv" id="sLvl"></span><span class="sp"></span><span class="hpn" id="sHp"></span><button class="ab x" id="sX" type="button" aria-label="Закрыть">✕</button></div>
     <div class="hpbar"><i id="sHpBar"></i></div>
     <div class="info" id="sInfo"></div>
     <div class="acts" id="upgActs" hidden>
@@ -130,7 +132,10 @@
   </div>
   <div class="overlay adm" id="snd" hidden>
     <div class="card">
-      <div class="adm-h"><b>Звук и графика</b><button class="ab" id="sndX" type="button" aria-label="Закрыть">✕</button></div>
+      <div class="adm-h"><b>Настройки</b><button class="ab" id="sndX" type="button" aria-label="Закрыть">✕</button></div>
+      <div class="asec">Интерфейс</div>
+      <div class="agrid" id="uiTh"><button class="ab" data-th="wc" type="button">Крепость</button><button class="ab" data-th="old" type="button">Прежний</button></div>
+      <div class="asec">Звук</div>
       <label class="arow"><span>Выключить звук</span><input type="checkbox" id="sndMute"></label>
       <div id="sndRows"></div>
       <div class="asec">Графика</div>
@@ -155,7 +160,7 @@
       <button class="big" id="bContinue" type="button">Продолжить</button>
       <div class="sub" id="saveInfo"></div>
       <button class="big alt" id="bNew" type="button">Новая игра</button>
-      <div class="mrow"><button class="lk" id="bHow" type="button">Как играть</button><button class="lk" id="bAchMenu" type="button">Достижения</button><button class="lk" id="bSndMenu" type="button">Звук и графика</button><button class="lk" id="bAdmMenu" type="button">Админ-панель</button></div>
+      <div class="mrow"><button class="lk" id="bHow" type="button">Как играть</button><button class="lk" id="bAchMenu" type="button">Достижения</button><button class="lk" id="bSndMenu" type="button">Настройки</button><button class="lk" id="bAdmMenu" type="button">Админ-панель</button></div>
       <button class="lk dim" id="bForget" type="button">Забыть меня</button>
     </div>
   </div>

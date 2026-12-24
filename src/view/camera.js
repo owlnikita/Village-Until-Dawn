@@ -61,9 +61,11 @@ function pickUnit(list,cx,cy,rad,hh,ok){
   list.forEach(o=>{if(!ok(o))return;const p=project(o.x*U,groundPx(o.x,o.y)+hh+flyH(o),o.y*U),d=(p.x-sx)*(p.x-sx)+(p.y-sy)*(p.y-sy);if(d<bd){bd=d;best=o;}});
   return best;
 }
+/* центр кадра может дойти до края карты и выйти за него: там буфер из тумана, поэтому крайние клетки видны и не прячутся под панелями.
+   Запас: клетка и ещё 13% высоты экрана вниз и вверх, где лежат панели */
 function clampCam(){
-  const ww=vw/cam.z,wh=vh/cam.z,mx=40,x=cam.x+ww/2,y=cam.y+wh/2,c=Math.cos(cam.a),s=Math.sin(cam.a),hx=Math.min(W/2,Math.max(0,Math.hypot(ww*c,wh*s)/2-mx*2)),hy=Math.min(H/2,Math.max(0,Math.hypot(wh*c,ww*s)/2-mx*2));
-  cam.x=clamp(x,hx,W-hx)-ww/2;cam.y=clamp(y,hy,H-hy)-wh/2;
+  const ww=vw/cam.z,wh=vh/cam.z,c=Math.abs(Math.cos(cam.a)),s=Math.abs(Math.sin(cam.a)),lo=vh<520,q=lo?0:Math.min(3.5*S,wh*.13),m=lo?.2*S:S,mx=m+q*s,my=m+q*c;
+  cam.x=clamp(cam.x+ww/2,-mx,W+mx)-ww/2;cam.y=clamp(cam.y+wh/2,-my,H+my)-wh/2;
 }
 function zoomAt(sx,sy,nz){
   camAnim=null;nz=clamp(nz,cam.minZ,cam.maxZ);updateCam();
@@ -78,10 +80,12 @@ function rotateAt(sx,sy,da){
 /* развернуть карту севером вверх, не сдвигая её центр */
 function northView(){camAnim={z:cam.z,x:cam.x,y:cam.y,a:0,t:0};}
 function homeZ(){return clamp(Math.min(vw/(9.5*S),vh/(11*S)),.85,1.9);}
+/* каменная панель выше прежней ленты: деревню показываем в середине свободной части экрана */
+function uiShift(z){return UITH.wc?Math.max(0,$('bar').offsetHeight-60)/2/z/Math.sin(PITCH):0;}
 function homeView(){
-  const z=homeZ();
-  if(!camReady||!running){cam.a=0;cam.z=z;cam.x=BELL.c*S+S/2-vw/2/z;cam.y=BELL.r*S+S/2-vh/2/z;clampCam();return;}
-  camAnim={z:z,x:BELL.c*S+S/2-vw/2/z,y:BELL.r*S+S/2-vh/2/z,a:0,t:0};
+  const z=homeZ(),hy=BELL.r*S+S/2+uiShift(z)-vh/2/z;
+  if(!camReady||!running){cam.a=0;cam.z=z;cam.x=BELL.c*S+S/2-vw/2/z;cam.y=hy;clampCam();return;}
+  camAnim={z:z,x:BELL.c*S+S/2-vw/2/z,y:hy,a:0,t:0};
 }
 function stepCamAnim(dt){
   const a=camAnim;if(!a)return;

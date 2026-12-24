@@ -117,7 +117,7 @@ let PR=null,UBO=null,UB=new Float32Array(72),SMAP=null,LMAP=null,IBUF=null,IARR=
 const SUN={d:[.4,.8,.4]};
 function initView(bin){
   if(!VIEW_OK)return;
-  PR={model:mkProg(VS_MODEL,FS_MODEL,['SOFT']),skin:mkProg(VS_MODEL,FS_MODEL,['SKIN','SOFT']),depth:mkProg(VS_DEPTH,FS_NONE),depthS:mkProg(VS_DEPTH,FS_NONE,['SKIN']),terr:mkProg(VS_TERR,FS_TERR,['SOFT']),water:mkProg(VS_WATER,FS_WATER),lm:mkProg(VS_LM,FS_LM),pt:mkProg(VS_PT,FS_PT),tri:mkProg(VS_TRI,FS_TRI),lbl:mkProg(VS_LBL,FS_LBL),wx:mkProg(VS_WX,FS_WX),tw:mkProg(VS_TW,FS_TW)};
+  PR={fogp:mkProg(VS_FOGP,FS_FOGP),model:mkProg(VS_MODEL,FS_MODEL,['SOFT']),skin:mkProg(VS_MODEL,FS_MODEL,['SKIN','SOFT']),depth:mkProg(VS_DEPTH,FS_NONE),depthS:mkProg(VS_DEPTH,FS_NONE,['SKIN']),terr:mkProg(VS_TERR,FS_TERR,['SOFT']),water:mkProg(VS_WATER,FS_WATER),lm:mkProg(VS_LM,FS_LM),pt:mkProg(VS_PT,FS_PT),tri:mkProg(VS_TRI,FS_TRI),lbl:mkProg(VS_LBL,FS_LBL),wx:mkProg(VS_WX,FS_WX),tw:mkProg(VS_TW,FS_TW)};
   UBO=gl.createBuffer();gl.bindBuffer(gl.UNIFORM_BUFFER,UBO);gl.bufferData(gl.UNIFORM_BUFFER,UB.byteLength,gl.DYNAMIC_DRAW);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,UBO);
   unpackModels(bin);['mill','fisher'].forEach(k=>{MODELS[k+'_part_at']=MODELS[k].at||MODELS[k+'_part'].at||[0,0,0];});
   mkNoise();buildGlyphs();
@@ -299,6 +299,12 @@ function drawModels(skin,shadow){
   }
 }
 function drawDyn(d,arr,n,mode){const f=arr instanceof Float32Array?arr:new Float32Array(arr);gl.bindVertexArray(d.v);gl.bindBuffer(gl.ARRAY_BUFFER,d.b);gl.bufferData(gl.ARRAY_BUFFER,f,gl.STREAM_DRAW);gl.drawArrays(mode,0,n);STAT.dc++;}
+let FOGR=null;
+function drawFogRing(){
+  if(!FOGR){const a=-LM_M+.05,x=COLS+LM_M-.05,z=ROWS+LM_M-.05,B=90,q=(x0,z0,x1,z1)=>[x0,z0,x1,z0,x0,z1,x0,z1,x1,z0,x1,z1],d=new Float32Array([...q(-B,-B,COLS+B,a),...q(-B,z,COLS+B,ROWS+B),...q(-B,a,a,z),...q(x,a,COLS+B,z)]);
+    FOGR=gl.createVertexArray();gl.bindVertexArray(FOGR);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);}
+  useProg(PR.fogp);gl.disable(gl.CULL_FACE);gl.bindVertexArray(FOGR);gl.drawArrays(gl.TRIANGLES,0,24);gl.enable(gl.CULL_FACE);STAT.dc++;STAT.tri+=8;
+}
 let lastG=null;
 function render(){
   qApply();
@@ -334,6 +340,7 @@ function render(){
   gl.clearColor(Math.sqrt(sk.fg[0]),Math.sqrt(sk.fg[1]),Math.sqrt(sk.fg[2]),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   useProg(PR.model);drawModels(false,false);useProg(PR.skin);drawModels(true,false);
   useProg(PR.terr);const tl=terrLOD[cam.z*RDPR<.75?1:0];for(let i=0;i<chunks.length;i++)if(chunks[i].vis){gl.bindVertexArray(chunks[i].vao);gl.drawElements(gl.TRIANGLES,tl.n,gl.UNSIGNED_SHORT,tl.o);STAT.dc++;STAT.tri+=tl.n/3;}
+  if(CV.x0<-7||CV.z0<-7||CV.x1>COLS+7||CV.z1>ROWS+7)drawFogRing();
   gl.enable(gl.BLEND);gl.depthMask(false);
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);useProg(PR.water);gl.bindVertexArray(waterG.vao);gl.drawElements(gl.TRIANGLES,waterG.n,gl.UNSIGNED_INT,0);STAT.dc++;
   gl.disable(gl.CULL_FACE);
@@ -428,7 +435,7 @@ function iconRender(list,o){
   const cx=X+(bb[0]+bb[3])/2,cy=(bb[1]+bb[4])/2,cz=Z+(bb[2]+bb[5])/2,az=o.az===undefined?.5:o.az,el=o.el===undefined?.52:o.el,D=20,e=[cx+Math.sin(az)*Math.cos(el)*D,cy+Math.sin(el)*D,cz+Math.cos(az)*Math.cos(el)*D],V=m4look(e,[cx,cy,cz],[0,1,0]);
   let R=.1;for(const x of [bb[0],bb[3]])for(const y of [bb[1],bb[4]])for(const z of [bb[2],bb[5]]){const p=[x+X-cx,y-cy,z+Z-cz];R=Math.max(R,Math.abs(V[0]*p[0]+V[4]*p[1]+V[8]*p[2]),Math.abs(V[1]*p[0]+V[5]*p[1]+V[9]*p[2]));}
   R*=o.fit||.96;const vp=m4mul(m4ortho(-R,R,-R,R,1,60),V);
-  UB.fill(0);UB.set(vp,0);UB[31]=1;UB[28]=5;UB[29]=5;const s=v3norm([-.35,.8,.75]);UB.set([s[0],s[1],s[2],1.25,1,.95,.84,0,.52,.58,.68,0,.34,.32,.28,0,0,0,0,1,1,0,0,0,0,0,0,0,e[0],e[1],e[2],1,.3,0,0,100],32);
+  UB.fill(0);UB.set(vp,0);UB[31]=1;UB[28]=5;UB[29]=5;const s=v3norm([-.35,.8,.75]);UB.set([s[0],s[1],s[2],1.25,1,.95,.84,0,.52,.58,.68,0,.34,.32,.28,0,0,0,0,1,1,0,0,0,0,0,0,0,e[0],e[1],e[2],2,.3,0,0,100],32);
   gl.bindBuffer(gl.UNIFORM_BUFFER,UBO);gl.bufferSubData(gl.UNIFORM_BUFFER,0,UB);uploadInst();
   gl.bindFramebuffer(gl.FRAMEBUFFER,iconFb.f);gl.viewport(0,0,N,N);gl.clearColor(0,0,0,0);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   const L=LODB,L2=LODC;LODB=LODC=0;useProg(PR.model);drawModels(false,false);useProg(PR.skin);drawModels(true,false);LODB=L;LODC=L2;

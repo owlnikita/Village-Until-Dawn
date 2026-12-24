@@ -28,6 +28,7 @@ function updateHud(){
   syncSkinUi();
   const tk=Math.round(T)+(G.demon?1000:0)+(G.blessed?500:0);
   if(updateHud._tk!==tk){updateHud._tk=tk;const pc=x=>(x/T*100).toFixed(2);document.querySelector('.track').style.background='linear-gradient(90deg,#ffc65a 0 '+pc(DUSK)+'%,#e0703f 0 '+pc(NSTART)+'%,#35477f 0 '+pc(BURN)+'%,#d99a6a 0 100%)';}
+  if(UITH.wc)hudFort();
   refreshUi(false);
 }
 

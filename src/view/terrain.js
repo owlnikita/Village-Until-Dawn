@@ -165,7 +165,7 @@ function decEdge(){
   waterCells.forEach(w=>{if(waterT[w[1]][w[0]]!==2||biome[w[1]][w[0]])return;const r=mulberry(w[1]*71+w[0]*13);for(let i=0;i<3;i++){const x=w[0]+.15+r()*.7,z=w[1]+.15+r()*.7;decPut(chunkOf(x,z),'rock'+'ABD'[i],x,WATER_Y-.05,z,r()*6.28,.7+r()*.4,WHITE,.5,0);}});
   /* за краем карты: лесная стена, тонущая в тумане */
   const er=mulberry(G.seed^0x7711);
-  for(let i=0;i<420;i++){const sd=er(),x=-LM_M+er()*LM_W,z=-LM_M+er()*LM_H;void sd;if(x>-.4&&z>-.4&&x<COLS+.4&&z<ROWS+.4)continue;const d=Math.max(-x,x-COLS,-z,z-ROWS);if(d>5||heightAt(x,z)<-.05)continue;const cc=clamp(Math.floor(x),0,COLS-1),rr=clamp(Math.floor(z),0,ROWS-1),tg=inTaiga(cc,rr),bm=biome[rr][cc];
+  for(let i=0;i<420;i++){const sd=er(),x=-LM_M+er()*LM_W,z=-LM_M+er()*LM_H;void sd;if(x>-.4&&z>-.4&&x<COLS+.4&&z<ROWS+.4)continue;const d=Math.max(-x,x-COLS,-z,z-ROWS);if(d>1.2||heightAt(x,z)<-.05)continue;const cc=clamp(Math.floor(x),0,COLS-1),rr=clamp(Math.floor(z),0,ROWS-1),tg=inTaiga(cc,rr),bm=biome[rr][cc];
     if(bm){const k=er(),a=er()*6.28;if(bm===1){if(k<.3)decPut(chunkOf(x,z),k<.2?'cactus':'rockC',x,heightAt(x,z)-.02,z,a,k<.2?1:1.6,k<.2?WHITE:SANDR,1,0,false,k<.2?0:.75);}else decPut(chunkOf(x,z),k<.85?'swamptree':'deadtree',x,heightAt(x,z)-.02,z,a,1.1+k*.4,SWT[Math.floor(a)%3],1,-.03);continue;}decPut(chunkOf(x,z),tg||er()<.4?'pine':'oak',x,heightAt(x,z)-.02,z,er()*6.28,1+er()*.5,tg?PINE_TINT[0]:TREE_TINT[1],1,tg?-.05:.05);}
 }
 function occNow(){const o=new Set();G.buildings.forEach(b=>{const n=bs(b);for(let y=0;y<n;y++)for(let x=0;x<n;x++)o.add((b.r+y)*COLS+b.c+x);});return o;}

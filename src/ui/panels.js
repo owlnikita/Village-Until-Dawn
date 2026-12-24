@@ -42,7 +42,7 @@ function refreshUiCore(force){
   }
   inDef.hidden=true;inSel.hidden=false;
   const d=TYPES[sb.type];
-  $('sName').textContent=d.name;
+  $('sName').textContent=d.name;{const p=$('sPort'),u=BICON[sb.type]||'';if(p._u!==u){p._u=u;p.src=u;}}
   $('sLvl').textContent=(noUp(sb))?'':'ур. '+sb.lvl;
   $('sHp').textContent=Math.ceil(sb.hp)+' / '+sb.maxHp;
   const p=clamp(sb.hp/sb.maxHp,0,1),bar2=$('sHpBar');
