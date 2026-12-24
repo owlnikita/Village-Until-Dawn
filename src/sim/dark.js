@@ -9,6 +9,9 @@ const DKC={   /* n — сколько выходит за раз, c — цена
   slime:{n:1,c:14,h:'Подрывник',t:'Слайм',d:'Взрывается у построек'},para:{n:2,c:13,h:'Лазутчики',t:'Паразиты',d:'Глушат башни'},garg:{n:1,c:24,h:'Грифон',t:'Горгулья',d:'Летит прямо на башни'},
   golem:{n:1,c:26,h:'Осадный голем',t:'Голем',d:'Живая стена'},necro:{n:1,c:27,h:'Знахарь',t:'Некромант',d:'Поднимает скелетов'},brute:{n:1,c:66,h:'Рыцарь-великан',t:'Великан',d:'Ломает всё подряд'},wyv:{n:1,c:74,h:'Боевой грифон',t:'Виверна',d:'Жжёт постройки с неба'},
   arach:{n:1,c:140,h:'Боевая паучиха',t:'Паучиха',d:'Паутиной глушит по три башни, рожает паучат'},titan:{n:1,c:180,h:'Осадный колосс',t:'Колосс',d:'Крушит всё вокруг, потом рассыпается на големов'},worm:{n:1,c:165,h:'Ручной червь',t:'Червь',d:'Трижды бьёт из-под земли, потом утаскивает постройки'}};
+/* своя земля: здешние существа выходят на четверть дешевле */
+const DKN={0:['brute','rot','titan'],1:['skel','gnaw','worm'],2:['slime','para','arach'],3:['golem','bat','titan'],4:['garg','wyv','worm'],5:['necro','para','arach'],6:['shade','golem','titan']};
+const dkNat=k=>DKN[WORLD.home].indexOf(k)>=0,dkCost=k=>Math.round(DKC[k].c*(dkNat(k)?.75:1));
 const DKS={
   goal:{n:'Цель',c:0,cd:0,aim:1,d:'Коснитесь постройки: туда пойдут все'},rage:{n:'Ярость',c:30,cd:26,d:'8 с все быстрее и злее'},veil:{n:'Пелена',c:28,cd:28,d:'10 с стрелки почти не видят'},
   crack:{n:'Разлом',c:42,cd:24,aim:1,d:'Земля трескается под касанием'},raise:{n:'Павшие',c:22,cd:22,d:'Поднимает до 8 павших скелетами'}};
@@ -24,13 +27,13 @@ function darkStart(o,code,pers){
   /* стрелки сразу на башнях, остальные разбегаются по домам */
   const tw=G.buildings.filter(isTw).sort((a,b)=>b.lvl-a.lvl);G.villagers.forEach((v,i)=>{const b=tw[i];if(b){v.job=v.prevJob=b.id;v.state='tower';v.x=ex(b);v.y=bcy(b);}});
   running=true;$('intro').hidden=true;document.body.classList.add('dark');G.paused=false;$('bPause').textContent='II';G.speed=1;$('bSpeed').textContent='×1';fogGridSync();darkUi();hideToast();{const z=clamp(Math.min(vw/(20*S),vh/(26*S)),cam.minZ,1),x=BELL.c*S+S/2,y=BELL.r*S+S/2;cam.a=0;cam.z=homeZ();cam.x=x-vw/2/cam.z;cam.y=y-vh/2/cam.z;clampCam();camAnim={z:z,x:x-vw/2/z,y:y+uiShift(z)-vh/2/z,a:0,t:0};}AUD.play('nightfall');
-  toast('Выберите существ внизу и касайтесь земли за красной чертой. Разрушьте колокол до рассвета!','bad',6200);
+  toast('Деревня стоит '+BIOMES[WORLD.home].on+': здешние существа дешевле, их цена зелёная. Касайтесь земли за красной чертой и разрушьте колокол до рассвета!','bad',7000);
 }
 function darkPct(){const n=G.buildings.filter(dkMain).length;return Math.round(100*(1-n/Math.max(1,G.dark.n0)));}
 function darkFree(x,y){if(x<4||y<4||x>W-4||y>H-4)return false;for(let i=0;i<G.buildings.length;i++)if(rectDist(G.buildings[i],x,y)<DK_NEAR)return false;return true;}
 function darkSpawn(type,x,y){
-  const D=G.dark,c=DKC[type];if(!c||D.e<c.c)return 'e';if(!darkFree(x,y)||(!MOBS[type].air&&waterT[trow(y)][tcol(x)]===1))return 'z';
-  D.e-=c.c;for(let i=0;i<c.n;i++){const m=spawnMob(type,{x:x,y:y});m.tcd=rnd(0,.3);if(!m.def.oneshot)m.hp=m.maxHp=Math.round(m.maxHp*DKT.hp*(1+DKT.day*G.day));m.dm*=DKT.dm*(1+DKT.day*.6*G.day);}D.made+=c.n;dust(x,y,G.demon?'#ffe0a0':'#a070ff',12);fxPulse(x,y,46,G.demon?'#ffe0a0':'#a070ff');AUD.play('morph',{v:.4});return '';
+  const D=G.dark,c=DKC[type];if(!c||D.e<dkCost(type))return 'e';if(!darkFree(x,y)||(!MOBS[type].air&&waterT[trow(y)][tcol(x)]===1))return 'z';
+  D.e-=dkCost(type);for(let i=0;i<c.n;i++){const m=spawnMob(type,{x:x,y:y});m.tcd=rnd(0,.3);if(!m.def.oneshot)m.hp=m.maxHp=Math.round(m.maxHp*DKT.hp*(1+DKT.day*G.day));m.dm*=DKT.dm*(1+DKT.day*.6*G.day);}D.made+=c.n;dust(x,y,G.demon?'#ffe0a0':'#a070ff',12);fxPulse(x,y,46,G.demon?'#ffe0a0':'#a070ff');AUD.play('morph',{v:.4});return '';
 }
 function darkSpell(k,x,y){
   const D=G.dark,s=DKS[k];if(D.cd[k]>0||D.e<s.c)return false;

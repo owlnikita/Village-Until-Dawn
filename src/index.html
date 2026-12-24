@@ -40,7 +40,7 @@
   <span class="di" id="dayInfo"></span>
 </div>
 </div>
-<button class="saga" id="saga" type="button" aria-label="Летопись: цели и дары"><img id="sgF" alt=""><span><b id="sgB"></b><small id="sgS" hidden></small></span></button>
+<button class="saga" id="saga" type="button" aria-label="Летопись: цели и дары"><img id="sgF" alt=""><span><b id="sgB"></b><small id="sgS" hidden></small><span id="sgR"></span></span></button>
 <div class="bossb" id="boss" hidden><b id="bsN"></b><div class="hpbar"><i id="bsB"></i></div></div>
 <div class="rail"><button class="sb" id="zNorth" type="button" aria-label="Север наверх" hidden><img alt="" data-u="north"></button><button class="sb" id="zHome" type="button" aria-label="К колоколу"><img alt="" data-u="home"></button><button class="sb" id="bSnd" type="button" aria-label="Настройки"><img alt="" data-u="snd"></button><button class="sb" id="bAdm" type="button" aria-label="Админ-панель"><img alt="" data-u="gear"></button><button class="sb" id="zRing" type="button" aria-label="Ударить в набат" hidden><img alt=""><i></i></button></div>
 <div class="dksp" id="dkSp"></div>
@@ -56,6 +56,7 @@
       <button class="ab" id="bUpg" type="button"><span>Улучшения деревни</span></button>
     </div>
     <div class="acts" id="bellActs" hidden><button class="ab" id="bRing" type="button"><span>Ударить в набат</span><span class="bc" id="bRingC"></span></button></div>
+    <div class="acts" id="airActs" hidden><button class="ab" id="bAir" type="button"><span>Воздушный караван</span><span class="bc" id="bAirC"></span></button></div>
     <div class="acts" id="jobActs" hidden></div>
     <div class="acts" id="denActs" hidden></div>
     <div class="acts" id="heroActs" hidden></div>
@@ -210,7 +211,6 @@
       <button class="big alt dbtn" data-d="easy" type="button"><span>Лёгкий</span><small>Монстров на 40% меньше и они слабее. Взрывных слаймов в волне не больше 2. Щедрее награды, еда расходуется медленнее, есть стартовые ресурсы. Командир не усиливает давление.</small><small class="rec"></small></button>
       <button class="big alt dbtn" data-d="normal" type="button"><span>Средний</span><small>Монстров на 20% меньше, слаймов в волне не больше 4, награды чуть щедрее. Давление командира растёт умеренно.</small><small class="rec"></small></button>
       <button class="big alt dbtn" data-d="hard" type="button"><span>Сложный</span><small>Полная сила: толпы монстров и слаймов без ограничений, командир наращивает давление до ×1,4. Для опытных.</small><small class="rec"></small></button>
-      <button class="big alt" id="dEt" type="button"></button>
       <button class="big alt" id="dNo" type="button">Назад</button>
     </div>
   </div>
@@ -221,6 +221,11 @@
       <div class="mrow"><button class="lk" id="svNew" type="button">Новая деревня</button><button class="lk" id="svImp" type="button">Деревня по коду</button></div>
     </div>
   </div>
+  <div class="overlay" id="air" hidden><div class="card">
+    <div class="adm-h"><b>Воздушный караван</b><button class="ab" id="airX" type="button" aria-label="Закрыть">✕</button></div>
+    <div id="airB"></div><div id="airMsg"></div>
+    <div class="mrow"><button class="big" id="airGo" type="button" hidden>Отправить <span class="bc" id="airGoC"></span></button><button class="big alt" id="airBk" type="button" hidden>Назад</button></div>
+  </div></div>
   <div class="overlay" id="share" hidden><div class="card">
     <div class="adm-h"><b>Поделиться деревней</b><button class="ab" id="shX" type="button" aria-label="Закрыть">✕</button></div>
     <div class="oflag"><img id="shF" alt=""><span><b id="shN"></b><small id="shI"></small></span></div>

@@ -23,7 +23,7 @@ function addHero(b,kind){
   G.heroes.push(h);dust(h.x,h.y-8,'#f2c94c',10);return h;
 }
 function hitHero(h,d){
-  if(ADM.god||h.dead)return;d/=heroMul();
+  if(ADM.god||h.dead)return;d/=heroMul();d*=1-.12*upLv('ward');
   d*=(1-(HERO[h.kind].armor||0))*dmgIn();   /* броня паладина */
   h.hp-=d;h.flash=0.12;popText(h.x,h.y-34,'-'+Math.round(d),'#ff8a7a',flyH(h));
   if(h.hp<=0){h.dead=true;fxDeath('h',h);{const hb=getB(h.home);if(hb)hb.heroLost=(hb.heroLost|0)+1;}dust(h.x,h.y-10,'#f2c94c',14);toast(h.kind==='wolf'?(h.name||'Волк')+' погиб, защищая деревню.':HERO[h.kind].name+' пал. '+(HERO[h.kind].home?'Новый ждёт в гнездовье.':'Создайте нового в казарме.'),'bad',2600);}

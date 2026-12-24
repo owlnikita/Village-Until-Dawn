@@ -7,11 +7,11 @@
    Новое поведение: добавить функцию в FAUNA_BEH и указать её имя в behavior. */
 const FAUNA={
   deer:{name:'Олень',behavior:'herd',
-    habitat:{forest:{groups:[3,4]},taiga:{groups:[2,3]}},
+    habitat:{forest:{groups:[3,4]},taiga:{groups:[2,3]},shroom:{groups:[1,2]},crystal:{groups:[1,2]}},
     seasons:{summer:1,autumn:0.85,winter:0.7},
     size:[3,5],hp:14,walk:13,run:46,sight:130,fear:['wolf'],humanFear:80,minBell:8,maxBell:18,roam:5,regenDays:2},
   wolf:{name:'Волк',behavior:'pack',
-    habitat:{forest:{groups:[1,2]},taiga:{groups:[1,2]}},
+    habitat:{forest:{groups:[1,2]},taiga:{groups:[1,2]},crystal:{groups:[1,1]}},
     seasons:{summer:0.85,autumn:0.92,winter:1},
     size:[2,4],hp:26,walk:16,run:44,sight:150,prey:['deer'],bite:4,biteCd:1.1,hungerTime:400,huntAt:0.5,
     tempers:{peaceful:3,neutral:4,aggressive:3},minBell:10,maxBell:17,anchor:5,roam:5,regenDays:3},
@@ -38,7 +38,7 @@ const FAUNA={
 };
 /* лес: клетка с густыми деревьями; 1 лес, 2 тайга. Считается при создании карты */
 const forestB=[];
-const BIOME_ID={forest:1,taiga:2,desert:3,swamp:4};
+const BIOME_ID={forest:1,taiga:2,desert:3,swamp:4,ash:6,shroom:7,crystal:8};
 function faBiome(c,r){return biome[r][c]?2+biome[r][c]:forestB[r][c];}
 function computeForest(){
   for(let r=0;r<ROWS;r++){forestB[r]=[];for(let c=0;c<COLS;c++){
@@ -129,7 +129,7 @@ function faSpawnSpecies(F,sp,rng,cells){
   });
 }
 function faCells(){
-  const cells={1:[],2:[],3:[],4:[]};
+  const cells={1:[],2:[],3:[],4:[],5:[],6:[],7:[],8:[]};
   for(let r=2;r<ROWS-2;r++)for(let c=2;c<COLS-2;c++){const q=faBiome(c,r);if(q&&!waterT[r][c]&&!hill[r][c])cells[q].push([c,r]);}
   return cells;
 }

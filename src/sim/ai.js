@@ -122,7 +122,8 @@ function aiStartNight(w0,w1){
   toast((G.demon&&G.t<DUSK?'День ':'Ночь ')+G.day+': '+(G.demon?'командир людей':'командир тьмы')+' выбрал «'+p.name+'». '+(p.id==='ring'?'Удар '+hint+'!':'Удар с '+AI_SIDES[p.say]+(hint?', '+hint:'')+'!'),'bad',4600);
 }
 /* точка выхода в тумане на заданном направлении (как кольцо в spawnMob, но с выбором стороны) */
-function aiPoint(k){
+function aiPoint(k,n0){
+  n0=n0||0;
   const bx=BELL.c*S+S/2,by=BELL.r*S+S/2;let far=0;
   G.buildings.forEach(b=>{far=Math.max(far,dist(bx,by,ex(b),bcy(b)));});
   const R0=Math.max(270,far+150),a=k*Math.PI/4+rnd(-0.22,0.22);let x=bx,y=by;
@@ -131,6 +132,7 @@ function aiPoint(k){
     x=clamp(bx+Math.cos(a)*R,-10,W+10);y=clamp(by+Math.sin(a)*R,-10,H+12);
     if(inFog(x,y))break;
   }
+  if(n0<7&&!inFog(x,y))return aiPoint(k+(n0%2?-1:1)*(n0+1),n0+1);   /* деревня у края карты: с этой стороны тьме взяться неоткуда */
   return {x:x,y:y};
 }
 function aiSeason(t){

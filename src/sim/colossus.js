@@ -11,7 +11,7 @@ Object.assign(MOBS,{
 Object.assign(FLOCK,{titan:13,arach:11,worm:12,spid:.4});
 Object.assign(NEWS,{titan:'Каменный колосс! Бьёт по площади, а погибнув, рассыплется на големов. Пять касаний во время замаха сбивают удар.',arach:'Гигантская паучиха! Паутина глушит башни. Сбивайте замах касаниями и добивайте паучат.',worm:'Червь! Он бьёт из-под земли три раза, а потом утащит постройки за собой. Убейте его, пока он снаружи, или прогоните набатом.'});
 Object.assign(CASTS,{web:'паутина'});
-const COLS_={titan:{from:13,h:'Осадный колосс',bk:['slam'],p:'Каменный колосс'},arach:{from:11,h:'Боевая паучиха',bk:['web'],p:'Гигантская паучиха'},worm:{from:15,h:'Ручной червь',p:'Червь'}};
+const COLS_={titan:{from:12,bio:[0,3,6],h:'Осадный колосс',bk:['slam'],p:'Каменный колосс'},arach:{from:11,bio:[2,5],h:'Боевая паучиха',bk:['web'],p:'Гигантская паучиха'},worm:{from:13,bio:[1,4],h:'Ручной червь',p:'Червь'}};
 const WORM_R=62,WORM_UP=2.6,WORM_EAT=60;
 /* первый шаг жизни исполина */
 function colInit(m){m.ci0=1;const c=COLS_[m.type];m.nm=G.demon?c.h:c.p;if(c.bk){m.bk=c.bk;m.ccd=3.5;}}
@@ -74,10 +74,17 @@ function updateWorms(dt){
 /* ---------- приход в обычной игре ---------- */
 function colRoll(){
   const d=G.day;G.col=null;if(d<11||ADM.peace||isBossDay(d)||omen('calm')||omen('duel')||G.transformDay===d||d-(G.colD||0)<3||(d-(G.colD||0)<6&&Math.random()>.5))return '';
-  const w={};for(const k in COLS_)if(d>=COLS_[k].from)w[k]=G.colL===k?.25:1;const k=aiPick(w);if(!k)return '';G.col={type:k,day:d,done:0};G.colD=d;G.colL=k;return ' Земля гудит: '+(G.demon?'сегодня':'ночью')+' придёт '+(G.demon?COLS_[k].h:COLS_[k].p).toLowerCase()+'!';
+  const w={};for(const k in COLS_)if(d>=COLS_[k].from){const q=colShare(k);if(q>0)w[k]=q*(G.colL===k?.4:1);}const k=aiPick(w);if(!k)return '';G.col={type:k,day:d,done:0};G.colD=d;G.colL=k;return ' Земля гудит: '+(G.demon?'сегодня':'ночью')+' '+BIOMES[colLand(k)].from+' придёт '+(G.demon?COLS_[k].h:COLS_[k].p).toLowerCase()+'!';
 }
+/* каждый исполин живёт в своих землях: чем больше их вокруг деревни, тем чаще он приходит; нет таких земель — нет и его */
+function colShare(k){let q=0;COLS_[k].bio.forEach(b=>{q+=(WORLD.near[b]||0)+(WORLD.list.indexOf(b)>=0?.10:0);});return q;}
+function colLand(k){return COLS_[k].bio.slice().sort((a,b)=>(WORLD.near[b]||0)+(WORLD.list.indexOf(b)>=0?.1:0)-(WORLD.near[a]||0)-(WORLD.list.indexOf(a)>=0?.1:0))[0];}
+function colPoint(k){   /* точка в тумане на его земле, поближе к деревне, но не у самых стен */
+  const l=[],bx=BELL.c,by=BELL.r;let far=0;G.buildings.forEach(b=>{far=Math.max(far,Math.hypot(b.c-bx,b.r-by));});
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){if(COLS_[k].bio.indexOf(bioAt(c,r))<0||waterT[r][c]===1)continue;const d=Math.hypot(c-bx,r-by);if(d<Math.max(6.5,far+2.8)||!inFog(c*S+20,r*S+20))continue;l.push([d+Math.random()*7,c,r]);}
+  if(!l.length)return aiPoint(Math.floor(Math.random()*8));l.sort((p,q)=>p[0]-q[0]);const q=l[Math.floor(Math.random()*Math.min(12,l.length))];return {x:q[1]*S+20,y:q[2]*S+20};}
 function colOn(){return !!(G.col&&G.col.day===G.day);}
 function updateCol(){
   const c=G.col;if(!c||c.done||c.day!==G.day)return;const on=G.demon?G.t>=DAY_S+12&&G.t<DAY_E-10:G.t>=NSTART+7&&G.t<BURN-12;if(!on)return;c.done=1;
-  const n=G.day>=32?2:1;for(let i=0;i<n;i++)spawnMob(c.type,aiActive()&&G.ai.plan?aiPoint(G.ai.plan.main+i*3):undefined);AUD.play('boom',{rate:.4});AUD.play('nightfall');
+  const n=G.day>=32?2:1;for(let i=0;i<n;i++)spawnMob(c.type,colPoint(c.type));AUD.play('boom',{rate:.4});AUD.play('nightfall');
 }

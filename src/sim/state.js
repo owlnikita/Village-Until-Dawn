@@ -22,7 +22,7 @@ function buildingAt(c,r){
 function isFree(c,r){return c>=0&&c<COLS&&r>=0&&r<ROWS&&decor[r][c]===0&&!ruinAt(c,r)&&!rclear[r][c]&&!waterT[r][c]&&!buildingAt(c,r);}   /* пандус и клетка перед ним не застраиваются */
 function ex(b){return (b.c+bs(b)/2)*S;}
 function ey(b){return (b.r+bs(b))*S+1;}
-function nearWater(c,r,n){for(let y=r-1;y<=r+n;y++)for(let x=c-1;x<=c+n;x++)if(y>=0&&y<ROWS&&x>=0&&x<COLS&&waterT[y][x])return true;return false;}
+function nearWater(c,r,n){for(let y=r-1;y<=r+n;y++)for(let x=c-1;x<=c+n;x++)if(y>=0&&y<ROWS&&x>=0&&x<COLS&&waterT[y][x]&&biome[y][x]!==4)return true;return false;}   /* в лаве рыбы нет */
 const CAMP_BAN=300;   /* рядом с живым лагерем людей строить нельзя: иначе его стражу можно расстрелять башней или вышкой из тумана */
 function campBan(c,r,n){
   if(!G.camps.length)return false;
@@ -33,6 +33,7 @@ function campBan(c,r,n){
 function canPlace(c,r,n,type){
   if(campBan(c,r,n))return false;
   if(type&&TYPES[type]&&TYPES[type].needWater&&!nearWater(c,r,n))return false;   /* рыбацкий дом: рядом должна быть река */
+  if(type==='rare'&&!rareAt(c,r))return false;   /* промысел: только на земле с особым ресурсом */
   const h0=isHill(c,r);   /* большое здание: все клетки либо на холме, либо внизу, без «зависания» на склоне */
   for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(!isFree(c+i,r+j)||isHill(c+i,r+j)!==h0)return false;
   return true;
@@ -74,17 +75,15 @@ function repairCost(b){
   const o={};o[k]=Math.max(1,Math.ceil(miss/6));return o;
 }
 function refundOf(b){const o={};const base=TYPES[b.type].cost;Object.keys(base).forEach(k=>{o[k]=Math.floor(base[k]*0.5);});return o;}
-function newGame(diff,eternal){
-  G={res:{wood:45,stone:20,food:30,coin:0,lily:0},t:0,day:1,tt:0,buildings:[],villagers:[],mobs:[],parts:[],pops:[],shots:[],
+function newGame(diff){
+  G={res:{wood:45,stone:20,food:30,coin:0,lily:0,amber:0,obsid:0,glow:0,cryst:0},t:0,day:1,tt:0,buildings:[],villagers:[],mobs:[],parts:[],pops:[],shots:[],
      uid:1,speed:1,paused:false,over:false,sel:null,mode:null,hover:null,arrive:0,quotaDay:0,quota:0,spawned:0,spTimer:0,
      boss:false,bossDone:false,kills:0,phase:'day',assignCd:0,hudT:0,
-     booms:[],heroes:[],up:{fire:0,armor:0,sight:0,stonewall:0,tools:0,rapid:0,fishing:0,elixir:0,lilyburn:0},nights:0,foodBonus:0,env:{hp:{},cut:[]},hitFx:{},diff:diff||'hard',ai:{plan:null,pressure:1,lostB:0,lostV:0,hist:[]},seed:0,seen:{},rain:0,rainOn:false,rainT:rnd(80,160),season:'summer',seasonShift:0,snow:0,sv:{summer:1,autumn:0,winter:0},mods:Object.assign({},SEASONS.summer.mods),lily:null,lilyRolled:false,lilyFound:false,boostDay:0,dqDay:0,blessed:false,bossDead:false,tfPending:false,camps:[],legion:[],campsGen:false,campsKilled:0,selCamp:0,demon:false,transformDay:0,devDay:0,devTotal:0,caravan:null,caravanT:rnd(70,120),caravanN:0,trade:false,books:{},flag:null,vname:''};
-  Object.assign(G,SAGA0(),FATE0(),LEG0(),{tur:TUR0(),dark:null,col:null,colD:0,colL:'',worms:[],holes:[]});$('boon').hidden=$('win').hidden=$('log').hidden=$('fate').hidden=true;
-  G.eternal=(eternal===true)||(eternal===undefined&&Math.random()<1/20);   /* шанс 1 к 20 или выбор в меню: вся карта зимняя навсегда */
-  if(G.eternal){G.season='winter';G.sv={summer:0,autumn:0,winter:1};G.snow=1;G.mods=Object.assign({},SEASONS.winter.mods);}
-  G.seed=(Math.random()*4294967296)>>>0;G.rv=3;genMap(G.seed,3);spawnFauna();syncWallName();applyNight();addB('bell',BELL.c,BELL.r);addB('wood',BELL.c-2,BELL.r);addB('farm',BELL.c+2,BELL.r);
+     booms:[],heroes:[],up:{fire:0,armor:0,sight:0,stonewall:0,tools:0,rapid:0,fishing:0,elixir:0,lilyburn:0,edge:0,lens:0,mend:0,ward:0},nights:0,foodBonus:0,env:{hp:{},cut:[]},hitFx:{},diff:diff||'hard',ai:{plan:null,pressure:1,lostB:0,lostV:0,hist:[]},seed:0,seen:{},rain:0,rainOn:false,rainT:rnd(80,160),season:'summer',seasonShift:0,snow:0,sv:{summer:1,autumn:0,winter:0},mods:Object.assign({},SEASONS.summer.mods),lily:null,lilyRolled:false,lilyFound:false,boostDay:0,dqDay:0,blessed:false,bossDead:false,tfPending:false,camps:[],legion:[],campsGen:false,campsKilled:0,selCamp:0,demon:false,transformDay:0,devDay:0,devTotal:0,caravan:null,caravanT:rnd(70,120),caravanN:0,trade:false,books:{},flag:null,vname:''};
+  Object.assign(G,SAGA0(),FATE0(),LEG0(),{tur:TUR0(),dark:null,col:null,colD:0,colL:'',worms:[],holes:[]},AIR0());$('boon').hidden=$('win').hidden=$('log').hidden=$('fate').hidden=true;
+  G.seed=(worldForce&&worldForce.seed)||(Math.random()*4294967296)>>>0;G.rv=4;genMap(G.seed,4);spawnFauna();syncWallName();applyNight();addB('bell',BELL.c,BELL.r);addB('wood',BELL.c-2,BELL.r);addB('farm',BELL.c+2,BELL.r);
   for(let i=0;i<3;i++)spawnVillager(BELL.c*S+S/2+rnd(-30,30),BELL.r*S+S+rnd(10,40));
-  adminStart();diffStart();ruinsMake();
+  adminStart();diffStart();{const g=HOME_GIFT[WORLD.home];if(g)for(const k in g)G.res[k]+=g[k];}G.ruins=[];G.bio=WORLD.home;
   $('bPause').textContent='II';$('bSpeed').textContent='×1';
   hideToast();
   $('trade').hidden=true;tradeCam0=null;camAnim=null;

@@ -17,14 +17,14 @@ function m4look(e,t,up){const z=v3norm([e[0]-t[0],e[1]-t[1],e[2]-t[2]]),x=v3norm
 const LM_M=8,LM_W=COLS+LM_M*2,LM_H=ROWS+LM_M*2;
 /* ---------- шейдеры ---------- */
 const GLSL_HEAD='#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DShadow;\n'+
-'layout(std140) uniform Frame{mat4 uVP;mat4 uSM;vec4 uSun;vec4 uSunC;vec4 uSky;vec4 uGnd;vec4 uFog;vec4 uSeason;vec4 uTime;vec4 uCam;vec4 uFx;vec4 uQk;vec4 uWk;vec4 uDr;};\n'+
+'layout(std140) uniform Frame{mat4 uVP;mat4 uSM;vec4 uSun;vec4 uSunC;vec4 uSky;vec4 uGnd;vec4 uFog;vec4 uSeason;vec4 uTime;vec4 uCam;vec4 uFx;vec4 uQk;vec4 uWk;vec4 uDr;vec4 uBl;};\n'+
 /* землетрясение: uQk — эпицентр xz, секунды, сила. Все вершины мира качает одна и та же волна, поэтому дома едут вместе с землёй */
 'vec3 quake(vec3 p){p.y+=uWk.x+uWk.y*(p.x-20.)+uWk.z*(p.z-26.);if(uQk.w<.0005)return p;vec2 d=p.xz-uQk.xy;float r=length(d),k=uQk.w*exp(-r*.055)*smoothstep(0.,2.,uQk.z*6.-r);p.y+=k*(sin(r*1.7-uQk.z*8.5)+.35*sin(p.x*3.1+uQk.z*17.));p.xz+=(d/max(r,.3))*k*.35*cos(r*1.7-uQk.z*8.5);return p;}\n'+
 '#define LMAPV vec4('+LM_M.toFixed(1)+','+(1/LM_W).toFixed(8)+','+(1/LM_H).toFixed(8)+',0.)\n'+
 '#define MAPSZ vec2('+COLS.toFixed(1)+','+ROWS.toFixed(1)+')\n';
 /* uSun: xyz направление, w сила; uSeason: лето, осень, зима, снег; uTime: секунды, ветер, дождь, ночь; uCam: xyz, w=без тумана; uFx: обморожение, гроза, вспышка, масштаб */
 const GLSL_LIGHT=`
-uniform sampler2D uLM;uniform sampler2D uZone;uniform sampler2D uNoise;uniform sampler2DShadow uShadow;
+uniform sampler2D uLM;uniform sampler2D uZone;uniform sampler2D uZone2;uniform sampler2D uNoise;uniform sampler2DShadow uShadow;
 in vec3 vW;in vec3 vN;in vec4 vS;
 vec2 lmUV(vec2 p){return (p+LMAPV.x)*LMAPV.yz;}
 /* uZone.a: 1 пустыня, .5 обычная земля, 0 болото */
@@ -93,10 +93,10 @@ void place(out vec3 w,out vec3 n){
   w+=iA.xyz;
 }`;
 const VS_MODEL=GLSL_HEAD+GLSL_INST+`
-uniform sampler2D uZone;out vec3 vW;out vec3 vN;out vec4 vS;out vec3 vC;flat out vec4 vI;out float vF;flat out float vH;
+uniform sampler2D uZone;uniform sampler2D uZone2;out vec3 vW;out vec3 vN;out vec4 vS;out vec3 vC;flat out vec4 vI;out float vF;flat out float vH;
 void main(){
   vec3 w,n;place(w,n);w=quake(w);vW=w;vN=n;vS=uSM*vec4(w+n*.02,1.);vF=aBF.y;vec3 c=aCol.rgb;
-  vec4 zz=texture(uZone,(iA.xz+LMAPV.x)*LMAPV.yz);float tz=zz.r,sn=max(tz,uSeason.w*(1.-smoothstep(.62,.85,zz.a)));
+  vec4 zz=texture(uZone,(iA.xz+LMAPV.x)*LMAPV.yz);float tz=zz.r,sn=max(tz,uSeason.w*(1.-smoothstep(.62,.85,zz.a))*(1.-texture(uZone2,(iA.xz+LMAPV.x)*LMAPV.yz).r));
   if(aBF.y>.5&&aBF.y<1.5){
     vec3 t=iC.rgb;
     if(iD.w>0.){float h=fract(sin(dot(floor(iA.xz*7.),vec2(12.99,78.23)))*43758.5);   /* листва: осенью желтеет и краснеет вразнобой */
@@ -109,7 +109,10 @@ void main(){
   else if(iD.x<0.){if(aBF.y<.5){   /* материал местности: песчаник, замшелое дерево, тёмный сруб */
     if(iD.x>-1.5)c=mix(c,mix(vec3(.46,.27,.15),vec3(1.,.90,.70),L),.82);
     else if(iD.x>-2.5)c=mix(c,mix(vec3(.12,.15,.08),vec3(.70,.74,.48),L),.78);
-    else c=mix(c,mix(vec3(.17,.11,.09),vec3(.86,.78,.72),L),.72);}}
+    else if(iD.x>-3.5)c=mix(c,mix(vec3(.17,.11,.09),vec3(.86,.78,.72),L),.72);
+    else if(iD.x>-4.5)c=mix(c,mix(vec3(.09,.07,.08),vec3(.60,.52,.50),L),.84);
+    else if(iD.x>-5.5)c=mix(c,mix(vec3(.20,.13,.26),vec3(.93,.86,.90),L),.74);
+    else c=mix(c,mix(vec3(.24,.24,.40),vec3(.90,.92,1.),L),.78);}}
   else c=mix(c,iC.rgb*(.35+.8*L),iD.x);
   c*=c;c=mix(c,vec3(1.,.95,.9),clamp(iC.w,0.,1.)*.75);
   vC=c;vI=vec4(iD.y,sn,iD.w,iC.w);vH=fract(iA.x*3.7+iA.z*5.3);
@@ -145,32 +148,36 @@ void main(){
   float zb=z.a+(n2.r-.5)*.30+(n3.g-.5)*.12,ds=smoothstep(.66,.80,zb),sw=smoothstep(.34,.20,zb);
   if(ds>0.){float du=sin(p.x*2.1+p.y*5.6+(n1.g-.5)*22.+(n2.b-.5)*3.);vec3 sd=mix(vec3(.80,.63,.39),vec3(.90,.76,.51),a);sd*=.965+.035*du;sd=mix(sd,vec3(.74,.55,.33),tuft*.35);sd=mix(sd,vec3(.93,.80,.56),hi*.4);c=mix(c,sd,ds);}
   if(sw>0.){vec3 sg=mix(vec3(.25,.34,.17),vec3(.36,.41,.20),a);sg=mix(sg,vec3(.44,.42,.20),uSeason.y*.5);sg=mix(sg,vec3(.26,.25,.15),smoothstep(.50,.68,n2.g*.75+n3.b*.25)*.65);sg=mix(sg,vec3(.40,.50,.18),tuft*.4);c=mix(c,sg,sw);}
+  vec3 zv=texture(uZone2,lmUV(p)).rgb;float hot=0.,asz=smoothstep(.36,.62,zv.r+(n2.r-.5)*.34+(n3.g-.5)*.12),shz=smoothstep(.36,.62,zv.g+(n2.g-.5)*.34),crz=smoothstep(.36,.62,zv.b+(n2.b-.5)*.34);
+  if(asz>0.){vec3 as=mix(vec3(.25,.215,.215),vec3(.36,.31,.30),a);as=mix(as,vec3(.18,.15,.155),smoothstep(.52,.66,n2.g*.7+n3.b*.3)*.8);as=mix(as,vec3(.47,.42,.40),tuft*.35);float cr=abs(n2.b*.62+n1.g*.38-.5),k=smoothstep(.022,.004,cr)*smoothstep(.50,.62,n1.b*.7+n2.r*.3);as=mix(as,vec3(1.,.36,.08),k);hot=k*asz*(1.3+.4*sin(uTime.x*1.3+p.x));c=mix(c,as,asz);}
+  if(shz>0.){vec3 sg=mix(vec3(.20,.34,.32),vec3(.28,.44,.38),a);sg=mix(sg,vec3(.42,.31,.52),smoothstep(.52,.68,n2.g*.7+n3.r*.3)*.75);sg=mix(sg,vec3(.38,.66,.58),tuft*.45);c=mix(c,sg,shz);}
+  if(crz>0.){vec3 cg=mix(vec3(.54,.58,.70),vec3(.68,.69,.82),a);cg=mix(cg,vec3(.76,.66,.86),smoothstep(.52,.68,n2.r*.7+n3.b*.3)*.6);cg=mix(cg,vec3(.90,.92,1.),smoothstep(.70,.76,n3.g*.6+n2.b*.4)*.8);c=mix(c,cg,crz);}
   /* тёмная кромка леса */
   c*=1.-.16*z.g;
   vec3 dc=mix(vec3(.62,.47,.31),vec3(.71,.56,.38),n3.r);dc=mix(dc,dc*.86,smoothstep(.6,.7,n3.g));dc=mix(dc,vec3(.40,.33,.22),sw*.75);
   float dk=smoothstep(.38,.62,dirt+(n2.r-.5)*.35+(n3.b-.5)*.25);c=mix(c,dc,dk);
   /* берег */
   float bk=smoothstep(.0,-.10,vW.y+(n2.g-.5)*.06);c=mix(c,mix(mix(vec3(.75,.65,.45),vec3(.66,.56,.39),n3.r),vec3(.24,.21,.14),sw),bk);
-  c=mix(c,vec3(.33,.36,.33),smoothstep(-.16,-.34,vW.y));
+  c=mix(c,vec3(.17,.13,.13),bk*asz);c=mix(c,mix(vec3(.33,.36,.33),vec3(.3,.1,.05),asz),smoothstep(-.16,-.34,vW.y));
   /* брусчатка у колокола */
-  vec2 q=p-vec2(${(BELL.c+.5).toFixed(1)},${(BELL.r+.5).toFixed(1)});float rd=length(q)+(n2.b-.5)*.35;
+  vec2 q=p-uBl.xy;float rd=length(q)+(n2.b-.5)*.35;
   if(rd<1.75){float ring=floor(length(q)*4.2),an=atan(q.y,q.x)*max(3.,ring*3.)/3.14159+ring*.5;vec2 ce=vec2(fract(length(q)*4.2),fract(an));float g=min(min(ce.x,1.-ce.x),min(ce.y,1.-ce.y));float id=fract(sin(ring*17.3+floor(an)*7.7)*431.);vec3 st=mix(vec3(.58,.56,.52),vec3(.70,.66,.60),id);st*=mix(.62,1.,smoothstep(.04,.16,g));c=mix(c,st,smoothstep(1.75,1.55,rd));dk=max(dk,1.);}
   /* склоны */
-float sl=smoothstep(.93,.78,n.y)*(1.-z.b),st=smoothstep(.76,.60,n.y+(n3.g-.5)*.28+(n2.g-.5)*.12)*(1.-z.b);vec3 rk=mix(mix(vec3(.42,.39,.35),vec3(.58,.54,.48),n3.r),mix(vec3(.62,.41,.26),vec3(.80,.58,.38),fract(vW.y*3.2+n2.r*.6)),ds);c=mix(c,c*mix(vec3(.74,.80,.72),vec3(.90,.82,.74),ds),sl);c=mix(c,rk,st*.9);sl=st;
+float sl=smoothstep(.93,.78,n.y)*(1.-z.b),st=smoothstep(.76,.60,n.y+(n3.g-.5)*.28+(n2.g-.5)*.12)*(1.-z.b);vec3 rk=mix(mix(vec3(.42,.39,.35),vec3(.58,.54,.48),n3.r),mix(vec3(.62,.41,.26),vec3(.80,.58,.38),fract(vW.y*3.2+n2.r*.6)),ds);rk=mix(rk,rk*vec3(.48,.42,.44),asz);rk=mix(rk,vec3(.60,.58,.78)*(.8+.4*n3.r),crz);c=mix(c,c*mix(vec3(.74,.80,.72),vec3(.90,.82,.74),ds),sl);c=mix(c,rk,st*.9);sl=st;
   c=mix(c,dc,z.b*smoothstep(.45,.6,z.b+(n2.r-.5)*.4));
   /* снег */
-  float sn=max(uSeason.w*(1.-ds),tz);float sk=smoothstep(1.02,.55,(1.-sn)*1.25+.28*(n2.r-.5)+dk*.33+sl*.55+bk*.8);
+  float sn=max(uSeason.w*(1.-ds)*(1.-asz),tz);float sk=smoothstep(1.02,.55,(1.-sn)*1.25+.28*(n2.r-.5)+dk*.33+sl*.55+bk*.8);
   vec3 snow=mix(vec3(.78,.84,.91),vec3(.87,.91,.95),a);snow*=.97+.05*n3.r;c=mix(c,snow,sk*step(.02,sn));
   if(uDr.w>.01){vec3 d=uDr.z<1.5?vec3(.96,1.10,.82):uDr.z<2.5?vec3(.90,1.,1.12):uDr.z<3.5?vec3(1.10,.97,.98):vec3(1.22,.92,.66);c*=mix(vec3(1.),d,uDr.w*(1.-dk*.6));if(uDr.z>2.5&&uDr.z<3.5)c=mix(c,vec3(.98,.76,.84),uDr.w*.75*smoothstep(.66,.74,n3.g*.55+n2.r*.45)*(1.-sk*step(.02,sn)));}
   c*=1.-.35*uTime.z*(1.-tz)*(1.-uSeason.w)*(1.-ds);
-  c*=c;
-  o=vec4(finish(lit(c,n,0.,0.)),1.);
+  c*=c;hot*=1.-dk;
+  o=vec4(finish(lit(c,n,hot,0.)),1.);
 }`;
 const VS_WATER=GLSL_HEAD+`layout(location=0) in vec4 aP;out vec3 vW;out vec3 vN;out vec4 vS;out float vD;void main(){vW=aP.xyz;vW.y+=sin(uTime.x*1.3+aP.x*2.+aP.z*1.4)*.008;vW=quake(vW);vD=aP.w;vN=vec3(0,1,0);vS=uSM*vec4(vW,1.);gl_Position=uVP*vec4(vW,1.);}`;
 const FS_WATER=GLSL_HEAD+GLSL_LIGHT+`in float vD;out vec4 o;
 void main(){
   vec2 p=vW.xz;float t=uTime.x;vec3 a=texture(uNoise,p*.16+vec2(t*.013,t*.021)).rgb,b=texture(uNoise,p*.27-vec2(t*.017,-t*.012)).rgb;
-  vec4 zz=texture(uZone,lmUV(p));float tz=zz.r,sw=smoothstep(.36,.16,zz.a),cold=max(uSeason.w*(1.-smoothstep(.62,.85,zz.a)),tz);
+  vec4 zz=texture(uZone,lmUV(p));float tz=zz.r,sw=smoothstep(.36,.16,zz.a),lv=smoothstep(.40,.60,texture(uZone2,lmUV(p)).r),cold=max(uSeason.w*(1.-smoothstep(.62,.85,zz.a))*(1.-lv),tz);
   float dp=smoothstep(.0,.30,vD);
   vec3 c=mix(mix(vec3(.38,.72,.76),vec3(.16,.44,.66),dp),mix(vec3(.46,.68,.80),vec3(.24,.44,.62),dp),cold);c=mix(c,mix(vec3(.22,.33,.20),vec3(.12,.22,.17),dp),sw*(1.-cold*.6));
   float rip=smoothstep(.54,.60,a.r*.5+b.g*.5)-smoothstep(.60,.66,a.r*.5+b.g*.5);c+=rip*.10*(1.-.6*sw);
@@ -178,7 +185,8 @@ void main(){
   float ice=smoothstep(.50,.58,texture(uNoise,p*.09).g*.55+texture(uNoise,p*.33).r*.25+.26*cold+smoothstep(.3,.0,vD)*.16-.06)*smoothstep(.55,.9,cold);c=mix(c,vec3(.84,.92,.98),ice*.92);
   vec3 n=normalize(vec3((a.g-.5)*.5,1.,(b.b-.5)*.5));n=mix(n,vec3(0,1,0),ice);
   vec3 v=normalize(uCam.xyz-vW),h=normalize(v+uSun.xyz);float sp=pow(max(dot(n,h),0.),90.)*uSun.w*.8*(1.-ice);
-  c*=c;o=vec4(finish(lit(c,n,0.,sp)),mix(mix(mix(.55,.92,dp),.93,sw),1.,max(ice,foam*.6)));
+  float gw=0.;if(lv>0.){float f=texture(uNoise,p*.19+vec2(t*.010,t*.006)).g*.6+texture(uNoise,p*.47-vec2(t*.013,0.)).r*.4,ck=smoothstep(.47,.60,f+smoothstep(.20,.02,vD)*.10);vec3 l=mix(mix(vec3(1.,.62,.16),vec3(.96,.27,.05),smoothstep(.36,.50,f)),vec3(.20,.10,.09),ck);c=mix(c,l,lv);gw=lv*(1.-ck)*1.5;sp*=1.-lv;}
+  c*=c;o=vec4(finish(lit(c,n,gw,sp)),max(lv,mix(mix(mix(.55,.92,dp),.93,sw),1.,max(ice,foam*.6))));
 }`;
 /* карта света и видимости */
 const VS_LM=GLSL_HEAD+`layout(location=0) in vec2 aQ;layout(location=1) in vec4 aL;layout(location=2) in vec4 aK;out vec2 vQ;out vec4 vK;void main(){vQ=aQ;vK=aK;vec2 w=aL.xy+aQ*aL.z;gl_Position=vec4((w+LMAPV.x)*LMAPV.yz*2.-1.,0.,1.);}`;
@@ -232,7 +240,7 @@ function mkProg(vs,fs,defs){
   return {p:p,a:a,b:b,u:null};
 }
 /* проверку отложили: драйвер успевает собрать все программы параллельно */
-const TEX_UNIT={uLM:0,uZone:1,uNoise:2,uShadow:3,uBones:4,uDirt:5,uAt:6,uFlag:7};
+const TEX_UNIT={uLM:0,uZone:1,uNoise:2,uShadow:3,uBones:4,uDirt:5,uAt:6,uFlag:7,uZone2:8};
 function useProg(q){
   gl.useProgram(q.p);
   if(!q.u){

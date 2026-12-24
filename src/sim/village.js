@@ -164,7 +164,7 @@ function spawnMob(type,at){
 }
 function pickType(){
   const sp=SEASONS[G.season].spawn||{};
-  for(const k in sp)if(!(k==='golem'&&G.day<3)&&Math.random()<sp[k])return k;   /* вечная зима: в первые две ночи без големов */
+  for(const k in sp)if(!(k==='golem'&&G.day<3)&&Math.random()<sp[k])return k;
   return pickBase();
 }
 function spawnWave(type){
@@ -341,7 +341,7 @@ function updateVillagers(dt){
         const def=TYPES[b.type];
         if(def.prod&&!(b.stun>0)){
           const m=1+0.6*(b.lvl-1),f=(G.demon||G.res.food>0)?1:0.5;
-          Object.keys(def.prod).forEach(k=>{G.res[k]+=def.prod[k]*m*f*dt*curMod(k+'Prod',b)*coldMul(b)*(b.type==='farm'?farmFactor(b):1);});
+          Object.keys(def.prod).forEach(k=>{G.res[k==='rare'?rareAt(b.c,b.r)||'stone':k]+=def.prod[k]*m*f*dt*curMod(k+'Prod',b)*coldMul(b)*(b.type==='farm'?farmFactor(b):1);});
         }
       }
     }else if(v.state==='flee'){
@@ -417,7 +417,7 @@ function shootFrom(b){
   const fire=best&&upLv('fire')>0,air=best?flyH(best):0;
   fxShot({x1:cx,y1:cy,h1:58,x2:o.x,y2:o.y,h2:10,life:0.12,col:fire?'#ff8a2a':'#ffe9a0',a2:air,big:bal});
   if(bestA){hitAnimal(bestA,lvlDmg(b));return;}
-  const dm=lvlDmg(b)*ironMul()*(1+.15*boon('sharp'))*(fire?1.25:1)*(bal&&air?1.5:1)*dmgOut();hitMob(best,dm,bal?'bolt':'arrow');chainShot(b,best,dm);
+  const dm=lvlDmg(b)*(1+.1*upLv('edge'))*ironMul()*(1+.15*boon('sharp'))*(fire?1.25:1)*(bal&&air?1.5:1)*dmgOut();hitMob(best,dm,bal?'bolt':'arrow');chainShot(b,best,dm);
   if(fire){best.burn=3;dust(best.x,best.y-10,'#ff8a2a',4,air);}
 }
 /* ледяной шпиль: волна холода по всем врагам вокруг */

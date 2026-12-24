@@ -1,5 +1,5 @@
 /* ---------- рубка деревьев и камней (улучшение «Топор и кирка») ---------- */
-const CHOP={1:{hits:3,res:'wood',get:3,col:'#8a6238',snd:'chop'},3:{hits:4,res:'wood',get:4,col:'#5a4028',snd:'chop'},2:{hits:5,res:'stone',get:3,col:'#a9afb6',snd:'mine'},
+const CHOP={7:{hits:3,res:'wood',get:3,col:'#3a3230',snd:'chop'},8:{hits:4,res:'wood',get:4,col:'#cdbfe0',snd:'chop'},9:{hits:5,res:'stone',get:4,col:'#c9b4ff',snd:'mine'},1:{hits:3,res:'wood',get:3,col:'#8a6238',snd:'chop'},3:{hits:4,res:'wood',get:4,col:'#5a4028',snd:'chop'},2:{hits:5,res:'stone',get:3,col:'#a9afb6',snd:'mine'},
   4:{hits:2,res:'food',get:3,col:'#5fae5a',snd:'chop'},5:{hits:3,res:'wood',get:3,col:'#a87b4e',snd:'chop'},6:{hits:4,res:'wood',get:5,col:'#5d5546',snd:'chop'}};   /* кактус, пальма, болотное дерево */
 function cutDecor(c,r,silent){
   const rk=rockOf(c,r);decorVer++;

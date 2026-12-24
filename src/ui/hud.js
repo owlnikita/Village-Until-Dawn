@@ -9,6 +9,7 @@ function updateHud(){
   {const lv=Math.floor(G.res.lily||0),lc=$('chip-lily'),sh=lv>0;
     if(lc._s!==sh){lc._s=sh;lc.style.display=sh?'':'none';$('res').classList.toggle('lily',sh);}
     const le=$('r-lily');if(le._v!==lv){le._v=lv;le.textContent=lv;}}
+  {const h=RARES.filter(k=>G.res[k]>=1).map(k=>'<span><i class="ico s" style="background-image:url(&quot;'+ICON[k]+'&quot;)"></i>'+Math.floor(G.res[k])+'</span>').join('');setHtml($('sgR'),h);}
   const pv=G.villagers.length+'/'+popCap(),pe=$('r-pop');
   if(pe._v!==pv){pe._v=pv;pe.textContent=pv;}
   $('chip-pop').classList.toggle('full',G.villagers.length>=popCap());
@@ -24,8 +25,8 @@ function updateHud(){
   if(dl._v!==lbl){dl._v=lbl;dl.textContent=lbl;}
   if(di._v!==info){di._v=info;di.textContent=info;}
   const fr=!!(G.event&&G.event.id==='frost'),wh=!!(G.event&&G.event.id==='whirl');$('wthr').hidden=!fr&&!wh&&G.rain<0.3;$('wthr').textContent=fr?'мороз':(wh?'вихрь':((G.event&&G.event.id==='storm')?'гроза':'дождь'));
-  const sn=SEASONS[G.season],se=$('ssn'),sk=G.season+(G.eternal?'*':'');
-  if(se._v!==sk){se._v=sk;se.textContent=G.eternal?'зима ∞':sn.name;se.className='ssn '+sn.cls;}
+  const sn=SEASONS[G.season],se=$('ssn'),sk=G.season;
+  if(se._v!==sk){se._v=sk;se.textContent=sn.name;se.className='ssn '+sn.cls;}
   se.hidden=UITH.wc&&vw<500&&ph!=='day';syncSkinUi();
   const tk=Math.round(T)+(G.demon?1000:0)+(G.blessed?500:0);
   if(updateHud._tk!==tk){updateHud._tk=tk;const pc=x=>(x/T*100).toFixed(2);document.querySelector('.track').style.background='linear-gradient(90deg,#ffc65a 0 '+pc(DUSK)+'%,#e0703f 0 '+pc(NSTART)+'%,#35477f 0 '+pc(BURN)+'%,#d99a6a 0 100%)';}

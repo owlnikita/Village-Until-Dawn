@@ -7,7 +7,7 @@ function sfxAt(name,x,y,v){
 /* местность в кадре для музыки: своя пьеса, когда биом занимает почти половину экрана дольше 4 секунд; уходит она позже, чем приходит */
 const biMus={now:'',cand:'',t:0};
 function musicBiome(){
-  const f={desert:desertFrac(),swamp:swampFrac(),taiga:taigaFrac()};let c=biMus.now&&f[biMus.now]>.25?biMus.now:'';
+  const f={desert:desertFrac(),swamp:swampFrac(),taiga:taigaFrac(),ash:bioFrac(4),shroom:bioFrac(5),crystal:bioFrac(6)};let c=biMus.now&&f[biMus.now]>.25?biMus.now:'';
   if(!c)for(const k in f)if(f[k]>.45)c=k;
   const n=performance.now();if(c!==biMus.cand){biMus.cand=c;biMus.t=n;}
   if(c!==biMus.now&&n-biMus.t>4000)biMus.now=c;
