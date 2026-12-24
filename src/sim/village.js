@@ -134,11 +134,11 @@ function destroyB(b){
   toast('Разрушено: '+TYPES[b.type].name,'bad',2200);
 }
 function hitBuilding(b,d){
-  if(ADM.god)return;
+  if(ADM.god||inDome(b))return;
   d*=(1-0.05*upLv('armor'))*dmgIn()*(1+.15*boon('blood'));
   b.hp-=d;b.flash=0.12;sfxAt('bhit',ex(b),bcy(b));
   popText(ex(b),b.r*S,'-'+Math.round(d),'#ff8a7a');
-  if(b.hp<=0&&!phoenix(b))destroyB(b);
+  bellHurt(b);if(b.hp<=0&&!phoenix(b))destroyB(b);
 }
 function hitVillager(v,d){
   if(ADM.god)return;
@@ -163,7 +163,7 @@ function spawnMob(type,at){
 }
 function pickType(){
   const sp=SEASONS[G.season].spawn||{};
-  for(const k in sp)if(Math.random()<sp[k])return k;
+  for(const k in sp)if(!(k==='golem'&&G.day<3)&&Math.random()<sp[k])return k;   /* вечная зима: в первые две ночи без големов */
   return pickBase();
 }
 function spawnWave(type){
@@ -412,11 +412,11 @@ function shootFrom(b){
   let bestA=null;   /* нападающие звери: стреляем только по тем, кто сейчас кусает */
   if(!best&&G.fauna)G.fauna.animals.forEach(a=>{if(a.away||!(a.hostile>0))return;const d=dist(cx,cy,a.x,a.y-8);if(d<=range&&d<bd){bd=d;bestA=a;}});
   const o=best||bestA;if(!o)return;
-  b.cd=def.rate/(1+0.25*upLv('rapid'));b.ax=o.x-cx;b.ay=o.y-cy;
+  b.cd=def.rate/(1+0.25*upLv('rapid'))/songMul(b);b.ax=o.x-cx;b.ay=o.y-cy;
   const fire=best&&upLv('fire')>0,air=best?flyH(best):0;
   fxShot({x1:cx,y1:cy,h1:58,x2:o.x,y2:o.y,h2:10,life:0.12,col:fire?'#ff8a2a':'#ffe9a0',a2:air,big:bal});
   if(bestA){hitAnimal(bestA,lvlDmg(b));return;}
-  const dm=lvlDmg(b)*(1+.15*boon('sharp'))*(fire?1.25:1)*(bal&&air?1.5:1)*dmgOut();hitMob(best,dm,bal?'bolt':'arrow');chainShot(b,best,dm);
+  const dm=lvlDmg(b)*ironMul()*(1+.15*boon('sharp'))*(fire?1.25:1)*(bal&&air?1.5:1)*dmgOut();hitMob(best,dm,bal?'bolt':'arrow');chainShot(b,best,dm);
   if(fire){best.burn=3;dust(best.x,best.y-10,'#ff8a2a',4,air);}
 }
 /* ледяной шпиль: волна холода по всем врагам вокруг */

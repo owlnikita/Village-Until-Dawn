@@ -315,4 +315,34 @@ def('aerostat', g => {
 });
 def('skylamp', g => { g.cyl(0, 0, 0, .1, .15, .26, 8, '#ffb45a', { f: GLOW, bottom: 1 }); g.cyl(0, .26, 0, .15, .05, .07, 8, '#ffdc96', { f: GLOW }); g.cyl(0, -.015, 0, .105, .105, .025, 8, '#8a4a2a'); });
 def('skyfish', g => { g.ball(0, .08, 0, .05, .08, .17, p => p[1] < -.2 ? [236, 240, 244] : [92, 160, 206], { sub: 1 }); two_(g, [[0, .08, -.13], [0, .19, -.27], [0, .08, -.22], [0, -.02, -.27]], '#3f86b8', '#3f86b8', 0); for (const s of [-1, 1]) g.box(s * .045, .1, .1, .015, .025, .025, '#1c1a1e'); });
+/* ---------- колокол, уровни 2–5: звонница, башня, золотой купол, сердце рассвета ---------- */
+const WH = '#e9e4d6', WHD = '#c9c2b0', GOLDD = '#c98f22', TR = [225, 225, 225], TR2 = [255, 255, 255];
+const ring8 = (g, r, y, fn) => { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + .3927; fn(Math.cos(a) * r, y, Math.sin(a) * r, a, i); } };
+const torch = (g, x, y, z) => { g.box(x, y, z, .035, .12, .035, WOODD); g.box(x, y + .11, z, .075, .09, .075, '#ffd98a', { f: WINDOW }); };
+def('bell2', g => {
+  g.cyl(0, 0, 0, .52, .5, .12, 8, STONED, { ph: .39, top: STONE }); g.cyl(0, .12, 0, .45, .42, .1, 8, STONE, { ph: .39, top: STONE2 });
+  for (const x of [-.27, .27]) for (const z of [-.27, .27]) { g.box(x, .2, z, .19, .14, .19, STONED, { tx: .85 }); g.box(x, .32, z, .14, .86, .14, STONE, { tx: .92, top: STONE2 }); g.box(x, 1.16, z, .19, .08, .19, STONE2); }
+  for (const s of [-.27, .27]) { g.box(0, 1.22, s, .74, .11, .13, STONE2); g.box(s, 1.22, 0, .13, .11, .74, STONE2); g.box(-.17, 1.06, s, .06, .22, .1, STONE, { rz: -.75 }); g.box(.17, 1.06, s, .06, .22, .1, STONE, { rz: .75 }); }
+  g.box(0, 1.24, 0, .09, .09, .5, WOODD); g.cyl(0, 1.32, 0, .62, .6, .05, 4, WOODD, { ph: .785, bottom: 1 }); g.cyl(0, 1.36, 0, .59, .3, .26, 4, TR, { ph: .785, f: TINT }); g.cyl(0, 1.62, 0, .24, .24, .1, 4, WOOD, { ph: .785 }); g.cyl(0, 1.7, 0, .34, 0, .34, 4, TR2, { ph: .785, f: TINT }); g.ball(0, 2.06, 0, .05, .07, .05, GOLD, { sub: 0 });
+  for (const s of [-1, 1]) torch(g, s * .4, .5, .4);
+});
+def('bell3', g => {
+  g.cyl(0, 0, 0, .66, .62, .14, 4, STONED, { ph: .785, top: STONE }); g.box(0, .12, 0, .72, .84, .72, STONE, { tx: .9, top: STONE2 });
+  for (const x of [-1, 1]) for (const z of [-1, 1]) { g.box(x * .36, .1, z * .36, .16, .72, .16, STONED, { tx: .7 }); g.box(x * .26, 1.02, z * .26, .11, .62, .11, STONE2, { tx: .95 }); }
+  g.box(0, .12, .35, .2, .34, .06, WOODD); g.box(0, .44, .34, .26, .06, .09, STONE2); for (const s of [-1, 1]) { g.box(s * .2, .62, .335, .07, .16, .04, '#ffd98a', { f: WINDOW }); g.box(s * .345, .55, 0, .04, .2, .09, '#ffd98a', { f: WINDOW }); }
+  g.box(0, .94, 0, .8, .09, .8, STONE2); g.box(0, 1.6, 0, .74, .09, .74, STONE2); g.box(0, 1.56, 0, .08, .08, .5, WOODD);
+  g.cyl(0, 1.68, 0, .6, .22, .4, 4, TR, { ph: .785, f: TINT, bottom: 1 }); g.cyl(0, 2.08, 0, .22, 0, .42, 4, TR2, { ph: .785, f: TINT }); g.ball(0, 2.52, 0, .055, .075, .055, GOLD, { sub: 0 });
+  for (const s of [-1, 1]) { g.box(s * .43, .44, .2, .02, .46, .16, TR, { f: TINT }); g.box(s * .43, .9, .2, .04, .03, .2, GOLD); torch(g, s * .3, .3, .42); }
+});
+const bell45 = (g, h, top) => {
+  g.cyl(0, 0, 0, .54, .52, .1, 8, WHD, { ph: .39, top: WH }); g.cyl(0, .1, 0, .47, .45, .08, 8, GOLD, { ph: .39, top: WH }); g.cyl(0, .16, 0, .39, .34, h - .16, 8, WH, { ph: .39, top: WHD });
+  ring8(g, .355, .34, (x, y, z, a, i) => { if (i % 2) g.box(x, y, z, .1, .24, .1, '#ffd98a', { f: WINDOW, ry: -a }); }); g.cyl(0, h * .72, 0, .375, .37, .05, 8, GOLD, { ph: .39 });
+  g.box(0, .12, .36, .2, .3, .08, GOLDD); g.box(0, .14, .385, .13, .24, .06, WOODD);
+  for (const x of [-1, 1]) for (const z of [-1, 1]) { g.cyl(x * .36, 0, z * .36, .11, .09, h * .82, 6, WHD, { top: WH }); g.ball(x * .36, h * .82, z * .36, .11, .1, .11, GOLD, { sub: 1 }); g.cyl(x * .36, h * .82 + .08, z * .36, .018, 0, .16, 4, GOLD); }
+  g.cyl(0, h, 0, .43, .43, .07, 8, GOLD, { ph: .39, top: WH }); ring8(g, .33, h + .06, (x, y, z) => g.cyl(x, y, z, .035, .032, .56, 5, WH)); g.cyl(0, h + .6, 0, .42, .44, .08, 8, GOLD, { ph: .39, bottom: 1 });
+  g.ball(0, h + .68, 0, .4, .42, .4, p => (Math.floor((Math.atan2(p[2], p[0]) + 3.1416) / .3927) % 2 ? [246, 194, 66] : [255, 218, 110]), { sub: 2, fn: q => [q[0], Math.max(q[1], 0), q[2]] }); top(g, h + 1.08);
+};
+def('bell4', g => bell45(g, 1.0, (g, y) => { g.cyl(0, y, 0, .07, .05, .08, 8, GOLDD); g.cyl(0, y + .07, 0, .035, 0, .34, 6, GOLD); g.ball(0, y + .16, 0, .055, .055, .055, '#fff0b8', { sub: 1, f: GLOW }); }));
+def('bell5', g => { bell45(g, 1.3, (g, y) => { g.cyl(0, y, 0, .1, .06, .1, 8, GOLDD); }); ring8(g, .395, .62, (x, y, z, a, i) => { if (!(i % 2)) g.box(x * .95, y, z * .95, .05, .3, .05, '#7fe9ff', { f: GLOW, ry: -a }); }); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) g.box(s * (.46 + i * .035), .95 + i * .13, -.1 - i * .03, .05, .34 - i * .04, .16, i % 2 ? '#fff3cf' : WH, { rz: -s * (.35 + i * .12) }); });
+def('bellsun', g => { g.ball(0, 0, 0, .15, .15, .15, '#ffd45a', { sub: 2, smooth: 1, f: GLOW }); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, l = i % 2 ? .13 : .2; g.cyl(Math.cos(a) * .18, Math.sin(a) * .18, 0, .035, 0, l, 4, '#ffe9a0', { f: GLOW, rz: a - 1.5708 }); } });
 export { S as statics, rigs, rigSkins, def, rig, rigSkin, two_, lumc, ramp3, hornsAt, log, blob };

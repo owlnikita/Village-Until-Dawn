@@ -135,7 +135,7 @@ function aiPoint(k){
 }
 function aiSeason(t){
   const sp=SEASONS[G.season].spawn||{};
-  if(t==='rot'||t==='gnaw'){for(const k in sp)if(Math.random()<sp[k])return k;}
+  if(t==='rot'||t==='gnaw'){for(const k in sp)if(!(k==='golem'&&G.day<3)&&Math.random()<sp[k])return k;}
   return t;
 }
 function aiRelease(g){

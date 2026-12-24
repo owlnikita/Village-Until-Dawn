@@ -21,7 +21,7 @@ const UPG={
     desc:l=>l?'Куплено: касайтесь деревьев и камней, чтобы рубить их ради дерева и камня и освобождать место':'Жители получат инструменты: деревья и камни можно рубить касанием, это даёт дерево и камень и освобождает клетку'}
 };
 function upLv(k){return (G&&G.up&&G.up[k])|0;}
-function noUp(b){return b.type==='bell'||b.type==='barracks'||b.type==='academy'||b.type==='statue'||b.type==='lookout'||b.type==='hearth'||b.type==='den'||b.type==='roost';}
+function noUp(b){return b.type==='barracks'||b.type==='academy'||b.type==='statue'||b.type==='lookout'||b.type==='hearth'||b.type==='den'||b.type==='roost';}
 function rsCost(k){const u=UPG[k],m=Math.pow(u.k,effLv(k)),c={};Object.keys(u.base).forEach(r=>{c[r]=Math.round(u.base[r]*m);});return c;}
 /* время исследования уровня (игровые секунды): растёт с уровнем */
 const WALL_LVL=0;

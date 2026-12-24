@@ -3,9 +3,9 @@
    Новое чудо: запись в WONDERS и рисунок с тем же именем в WDRAW (src/view/wonder.js).
    w: {id,t,dur,a,cx,cy — середина пути в пикселях карты, L — полупуть, p:[x,y,z] — куда нажимать, v:[] — анимации}. */
 const WONDERS={
-  whale:{n:'Небесный кит',s:'Над деревней проплывает небесный кит.',d:'Плывёт над облаками и поёт. На спине у него звёзды.',when:'day',dur:44,L:9,off:1,h:3.2,r:80,
+  whale:{n:'Небесный кит',s:'Над деревней проплывает небесный кит.',d:'Плывёт над облаками и поёт. На спине у него звёзды.',when:'day',dur:44,L:9,off:4,h:3.2,r:80,
     tap(w){AUD.play('howl',{rate:.36,v:1});w.jet=2.2;}},
-  balloon:{n:'Воздушный шар',s:'Мимо летит путешественник на воздушном шаре. Помашите ему!',d:'Путешественник облетает весь свет и всегда машет в ответ.',when:'day',dur:40,L:8,off:0,h:2.2,r:64,
+  balloon:{n:'Воздушный шар',s:'Мимо летит путешественник на воздушном шаре. Помашите ему!',d:'Путешественник облетает весь свет и всегда машет в ответ.',when:'day',dur:40,L:8,off:4,h:2.2,r:64,
     tap(w){if(w.gift){popText(w.p[0]*S,w.p[2]*S,'Счастливо!','#ffe9a0',w.p[1]+1);return;}w.gift=1;G.res.coin+=10;popText(w.p[0]*S,w.p[2]*S,'+10 монет','#ffd84a',w.p[1]+1);AUD.play('coins');w.conf=1.2;}},
   slimes:{n:'Парад слизней',s:'Парад слизней! Идут строго по росту.',d:'Семь слизней, семь цветов, ни одного врага.',when:'day',dur:40,walk:1,L:7,r:60,
     tap(w){w.hop=1.2;AUD.play('pet');}},
@@ -22,7 +22,7 @@ const WONDERS={
   ghosts:{n:'Шествие призраков',s:'Мимо деревни идут призраки с фонарями. Они никого не тронут.',d:'Прежние жители обходят деревню и смотрят, всё ли в порядке.',when:'night',dur:36,walk:1,L:7,r:70,
     tap(w){popText(w.p[0]*S,w.p[2]*S,['Береги колокол…','Мы помним…','Хорошая деревня…'][(w.k=(w.k|0)+1)%3],'#bfe0ff',.8);AUD.play('morph',{v:.5});}},
   lamps:{n:'Ночь фонариков',s:'Жители запускают в небо фонарики.',d:'В каждом фонарике чьё-то желание.',when:'night',dur:36,L:0,r:0},
-  sky:{n:'Ожившее созвездие',s:'Созвездие сошло с неба и гуляет над деревней.',d:'Звёзды сложились в зверя и ушли гулять.',when:'night',dur:34,L:8,off:0,h:3.6,r:90,
+  sky:{n:'Ожившее созвездие',s:'Созвездие сошло с неба и гуляет над деревней.',d:'Звёзды сложились в зверя и ушли гулять.',when:'night',dur:34,L:8,off:4,h:3.6,r:90,
     tap(w){w.flare=1.5;AUD.play('dawnChime');}}
 };
 const WKEY='derevnya-wonders',WSEEN=(()=>{try{return JSON.parse(localStorage.getItem(WKEY)||'{}')||{};}catch(e){return {};}})();
@@ -30,7 +30,7 @@ function wonderCount(){return Object.keys(WONDERS).filter(k=>WSEEN[k]).length;}
 /* раз на рассвете: не чаще раза в 5 дней, в среднем примерно раз в 10; не в дни боссов и знамений */
 function wonderDawn(){
   G.wonP=null;const d=G.day,gap=d-(G.wonD||0);
-  if(d<3||gap<5||G.omen||isBossDay(d)||G.transformDay===d||G.boostDay===d||G.lily)return;
+  if(d<3||gap<5||G.fateP||G.omen||isBossDay(d)||G.transformDay===d||G.boostDay===d||G.lily)return;
   if(gap<16&&Math.random()>.22)return;
   const w={};for(const k in WONDERS)w[k]=WSEEN[k]?.2:1;const id=aiPick(w),q=WONDERS[id].when;
   G.wonP={id:id,at:q==='dawn'?4:q==='night'?NSTART+rnd(0,2):rnd(12,Math.max(14,DUSK-50))};
@@ -38,13 +38,17 @@ function wonderDawn(){
 /* место: летающие проплывают над деревней, пешие идут по краю, где меньше построек, воды и деревьев */
 function wonderPlace(w,o){
   const bx=BELL.c*S+S/2,by=BELL.r*S+S/2;let R=3*S;G.buildings.forEach(b=>{if(b.type!=='wall'&&b.type!=='trap')R=Math.max(R,dist(bx,by,ex(b),bcy(b)));});R=Math.min(R,8*S);
-  let bestQ=1e9;
-  for(let i=0;i<(o.walk?40:1);i++){
-    const n=rnd(0,6.283),e=o.walk?R+(1.6+(o.far||0)+rnd(0,1.5))*S:(o.off||0)*rnd(-1,1)*S,x=bx+Math.cos(n)*e,y=by+Math.sin(n)*e,a=n+1.5708*(Math.random()<.5?1:-1);let q=0;
-    if(o.walk)for(let j=-6;j<=6;j++){const l=j/6*Math.max(o.L,1.6)*S,X=x+Math.cos(a)*l,Y=y+Math.sin(a)*l,k=7-Math.abs(j)*.6;if(X<S||Y<S||X>W-S||Y>H-S){q+=k*3;continue;}const c=tcol(X),r=trow(Y);if(buildingAt(c,r))q+=k*2;if(decor[r][c])q+=o.far?.2:k*.7;if(blockedW(c,r))q+=k*2;if(inFog(X,Y))q+=k*.5;}
-    if(q<bestQ){bestQ=q;w.cx=x;w.cy=y;w.a=a;}
+  /* не лучшее место, а случайное из подходящих, и подальше от прошлых двух: иначе вокруг одной деревни оно всегда одно и то же */
+  const l=[];
+  for(let i=0;i<70;i++){
+    const n=rnd(0,6.283),e=(o.walk?R+(1.4+(o.far||0)+rnd(0,2.6))*S:(o.off||0)*Math.sqrt(Math.random())*S),x=bx+Math.cos(n)*e,y=by+Math.sin(n)*e,a=o.walk?n+1.5708*(Math.random()<.5?1:-1):rnd(0,6.283);let q=0;
+    if(o.walk)for(let j=-6;j<=6;j++){const u=j/6*Math.max(o.L,1.6)*S,X=x+Math.cos(a)*u,Y=y+Math.sin(a)*u,k=7-Math.abs(j)*.6;if(X<S||Y<S||X>W-S||Y>H-S){q+=k*3;continue;}const c=tcol(X),r=trow(Y);if(buildingAt(c,r))q+=k*2;if(decor[r][c])q+=o.far?.1:k*.3;if(blockedW(c,r))q+=k;}
+    WPAST.forEach((p,i)=>{const d=dist(p[0],p[1],x,y)/S;if(d<5)q+=(o.walk?22:8)*(1-d/5)/(i+1);});l.push([q,x,y,a]);
   }
+  l.sort((p,q)=>p[0]-q[0]);const g=l.filter((p,i)=>i<12||p[0]<l[0][0]+8),p=g[Math.floor(Math.random()*g.length)];
+  w.cx=p[1];w.cy=p[2];w.a=p[3];WPAST.unshift([p[1],p[2]]);WPAST.length=Math.min(WPAST.length,3);
 }
+const WPAST=[];
 function blockedW(c,r){return !!(waterT[r]&&waterT[r][c]);}
 function wonderStart(id){
   const o=WONDERS[id];if(!o||G.wonder)return false;
@@ -59,7 +63,7 @@ function wonderSeen(id){const f=!WSEEN[id];WSEEN[id]=(WSEEN[id]|0)+1;try{localSt
 function wonderAt(w,s,fw,sd){const l=w.L*s+(fw||0)*S,c=Math.cos(w.a),n=Math.sin(w.a),q=(sd||0)*S;return [w.cx+c*l-n*q,w.cy+n*l+c*q];}
 function updateWonder(dt){
   const w=G.wonder;
-  if(!w){const p=G.wonP;if(p&&G.t>=p.at&&!G.cine&&!G.event){if(G.t>p.at+25)G.wonP=null;else wonderStart(p.id);}return;}
+  if(!w){const p=G.wonP;if(p&&G.t>=p.at&&!G.cine&&!G.event&&!G.fate){if(G.t>p.at+25)G.wonP=null;else wonderStart(p.id);}return;}
   w.t+=dt;for(const k of ['jet','conf','hop','burst','wave','hum','blink','flare'])if(w[k]>0)w[k]-=dt;
   if(!w.seen&&w.t>6){w.seen=1;wonderSeen(w.id);}
   if(w.t>=w.dur)G.wonder=null;

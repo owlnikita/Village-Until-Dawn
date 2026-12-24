@@ -42,7 +42,7 @@ function refreshUiCore(force){
   }
   inDef.hidden=true;inSel.hidden=false;
   const d=TYPES[sb.type];
-  $('sName').textContent=d.name;{const p=$('sPort'),u=BICON[sb.type]||'';if(p._u!==u){p._u=u;p.src=u;}}
+  $('sName').textContent=d.name;{const p=$('sPort'),u=(sb.type==='bell'&&BICON['bell'+sb.lvl])||BICON[sb.type]||'';if(p._u!==u){p._u=u;p.src=u;}}
   $('sLvl').textContent=(noUp(sb))?'':'ур. '+sb.lvl;
   $('sHp').textContent=Math.ceil(sb.hp)+' / '+sb.maxHp;
   const p=clamp(sb.hp/sb.maxHp,0,1),bar2=$('sHpBar');
@@ -70,16 +70,17 @@ function refreshUiCore(force){
   else if(sb.type==='barracks'||sb.type==='roost'){
     const hs=G.heroes.filter(h=>h.home===sb.id);
     info=(sb.type==='roost'?'Летуны ':'Герои ')+hs.length+'/'+heroCap(sb)+(hs.length?': '+hs.map(h=>HERO[h.kind].name+' '+Math.ceil(h.hp)+'/'+h.maxHp).join(', '):'. Создайте '+(sb.type==='roost'?'летуна':'героя')+' ниже.')+(heroKinds(sb.type).some(k=>!hasBook(HERO[k].book))?' Новых откроют книги каравана.':'');
-  }else info='Укрытие на 4 жителей: ночью они отбиваются камнями. Если колокол разрушен, игра окончена.';
+  }else{const p=BELLP[sb.lvl],q=BELLP[sb.lvl+1];info=(sb.lvl>1?p.n+': '+p.d+'. ':'')+'Укрытие на '+shelterCap(sb)+'. Если колокол разрушен, игра окончена.'+(q?' Дальше «'+q.n+'»: '+q.d+'. Ещё +2 жителя.':'');}
   if(sb.stun>0)info=sb.iced?'Покрыта льдом: коснитесь, чтобы разбить, или ещё '+Math.ceil(sb.stun)+' с':'Остановлена паразитом: ещё '+Math.ceil(sb.stun)+' с';
   $('sInfo').textContent=info;
   updateHeroActs(sb);
   {const k=sb.type==='kennel';$('wolfActs').hidden=!k;if(k){const c=wolfLureCost();$('wLure').disabled=!canAfford(c)||hideTime();setHtml($('wLureC'),costHtml(c));}}
+  $('bellActs').hidden=sb.type!=='bell'||sb.lvl<2;if(sb.type==='bell')ringUi();
   updateDenActs(sb);
   updateJobActs(sb);
   $('upgActs').hidden=sb.type!=='academy';
   const up=$('aUp'),rep=$('aRep'),del=$('aDel');
-  if(noUp(sb)||sb.lvl>=3){
+  if(noUp(sb)||sb.lvl>=maxLvl(sb)){
     up.disabled=true;$('aUpT').textContent=(noUp(sb))?'Без улучшений':'Макс. уровень';setHtml($('aUpC'),'');
   }else{
     const c=upCost(sb);up.disabled=!canAfford(c);$('aUpT').textContent='До ур. '+(sb.lvl+1);
@@ -173,17 +174,17 @@ function updateHeroActs(sb){
 }
 function lvlUp(b){b.lvl++;taskEv('upg');b.maxHp=calcMaxHp(b);b.hp=b.maxHp;dust(ex(b),bcy(b),'#f2c94c',8);popText(ex(b),b.r*S,'ур. '+b.lvl,'#f2c94c');}
 function upgradeB(b){
-  if(!b||b.lvl>=3||noUp(b))return;
+  if(!b||b.lvl>=maxLvl(b)||noUp(b))return;
   const c=upCost(b);
   if(!canAfford(c)){AUD.play('deny');toast('Не хватает: '+missingList(c),'warn',1800);return;}
-  pay(c);lvlUp(b);AUD.play('upgrade');
+  pay(c);lvlUp(b);AUD.play('upgrade');if(b.type==='bell'){b.rang=2.6;AUD.play('bellToll');fxPulse(ex(b),bcy(b),260,'#ffd76a');const p=BELLP[b.lvl];toast('Колокол вырос до уровня '+b.lvl+'. «'+p.n+'»: '+p.d+'.','good',6000);}
   refreshUi(true);
 }
 /* ---------- режим улучшения: выбираем сразу несколько построек ----------
    «Улучшить» в карточке открывает его, если таких построек больше одной. G.msel: {type, from, ids}. */
-const mselCan=b=>b.lvl<3&&!noUp(b);
+const mselCan=b=>b.type!=='bell'&&b.lvl<3&&!noUp(b);
 function mselOpen(b){
-  if(!b||noUp(b))return;
+  if(!b||noUp(b))return;if(b.type==='bell'){upgradeB(b);return;}
   if(G.buildings.filter(o=>o.type===b.type&&mselCan(o)).length<2){upgradeB(b);return;}
   G.msel={type:b.type,from:b.id,ids:{[b.id]:1}};AUD.play('mode');refreshUi(true);
 }
@@ -199,7 +200,7 @@ function fenceOf(b){
 function mselSet(l){const o={};l.forEach(b=>{o[b.id]=1;});G.msel.ids=o;AUD.play('select');refreshUi(true);}
 function mselTap(b){
   if(!b){return;}
-  if(noUp(b)){AUD.play('deny');toast(TYPES[b.type].name+' не улучшается','warn',1500);return;}
+  if(noUp(b)||b.type==='bell'){AUD.play('deny');toast(TYPES[b.type].name+' не улучшается','warn',1500);return;}
   if(G.msel.ids[b.id])delete G.msel.ids[b.id];else if(b.lvl>=3&&b.hp>=b.maxHp){AUD.play('deny');toast('Уже максимальный уровень','warn',1500);return;}else G.msel.ids[b.id]=1;
   AUD.play('select');refreshUi(true);
 }

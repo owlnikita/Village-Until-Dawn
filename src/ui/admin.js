@@ -25,6 +25,7 @@
     '<div class="asec">Враги</div><label class="arow">Тип<select id="admMob">'+Object.keys(MOBS).map(k=>'<option value="'+k+'">'+MOBS[k].n+'</option>').join('')+'</select></label>'+
     '<div class="agrid g3"><button class="ab" data-act="spawn" data-n="1" type="button">Создать ×1</button><button class="ab" data-act="spawn" data-n="5" type="button">Создать ×5</button><button class="ab" data-act="kill" type="button">Убить всех</button></div>'+'<div class="agrid"><button class="ab" data-act="plan" type="button">План командира</button></div>'+
     '<div class="asec">Чудеса</div><label class="arow">Какое<select id="admWon">'+Object.keys(WONDERS).map(k=>'<option value="'+k+'">'+WONDERS[k].n+'</option>').join('')+'</select></label><div class="agrid"><button class="ab" data-act="wonder" type="button">Вызвать чудо</button></div>'+
+    '<div class="asec">Повороты судьбы</div><div class="agrid">'+Object.keys(FATES).map(k=>'<button class="ab" data-act="fate" data-n="'+k+'" type="button">'+FATES[k].n+'</button>').join('')+'</div>'+
     '<div class="asec">Паучья лилия</div><div class="agrid g3"><button class="ab" data-act="lilyNear" type="button">Рядом</button><button class="ab" data-act="lilyFar" type="button">В тумане</button><button class="ab" data-act="lilyGive" type="button">+1 лилия</button></div>'+
     '<div class="agrid g3"><button class="ab" data-act="lilyBless" type="button">Сжечь (тест)</button></div>'+
     '<div class="agrid g3"><button class="ab" data-act="caravan" type="button">Вызвать караван</button><button class="ab" data-act="books" type="button">Все книги</button></div>'+
@@ -95,6 +96,7 @@
     lilyBless(){G.lilyFound=true;G.up.lilyburn=1;G.blessed=true;applyNight();say('Лилия сожжена: день длиннее, защитники сильнее');},
     lilyGive(){G.res.lily=(G.res.lily||0)+1;G.lilyFound=true;say('+1 паучья лилия');},
     books(){if(!G.books)G.books={};Object.keys(BOOKS).forEach(k=>{G.books[k]=true;});syncLocks();refreshUi(true);say('Все книги прочитаны');},
+    fate(b){G.fate=null;G.ask=null;if(fateStart(b.dataset.n))el.hidden=true;},
     wonder(){const k=$('admWon').value;G.wonder=null;if(WONDERS[k].when==='night'&&nightAlpha(G.t)<.5)G.t=NSTART+1;wonderStart(k);el.hidden=true;},
     caravan(){if(G.caravan){say('Караван уже на карте');return;}say(spawnCaravan(true)?'Караван выехал':'Не нашлось места или дороги для каравана');},
     kill(){const n=G.mobs.length;G.mobs.forEach(m=>killMob(m,false));say('Убито врагов: '+n);},

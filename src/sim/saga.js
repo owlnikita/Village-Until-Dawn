@@ -28,11 +28,11 @@ function sagaMod(k){
   if(!G||!G.boons)return 1;const o=G.omen&&G.omen.day===G.day?G.omen.id:'';
   switch(k){
     case 'towerRange':return (1+.08*boon('keen'))*(o==='fog'&&!isDayFree()?.82:1);
-    case 'woodProd':case 'stoneProd':return 1+.2*boon('hands');
-    case 'foodProd':return 1+.25*boon('larder');
-    case 'coinProd':return 1+.3*boon('trade');
-    case 'arrival':return 1+.25*boon('folk');
-    case 'villSpeed':return 1+.25*boon('swift');
+    case 'woodProd':case 'stoneProd':return (1+.2*boon('hands'))*(sickNow()?.5:1);
+    case 'foodProd':return (1+.25*boon('larder'))*(sickNow()?.6:1);
+    case 'coinProd':return (1+.3*boon('trade'))*(sickNow()?.5:1);
+    case 'arrival':return sickNow()?0:1+.25*boon('folk');
+    case 'villSpeed':return (1+.25*boon('swift'))*(sickNow()?.8:1);
     case 'mobSpeed':return o==='fog'?.78:1;
     case 'mobHp':return o==='blood'?1.6:1;
   }
@@ -89,6 +89,7 @@ function sagaKill(m,reward){
     if(n)popText(m.x,m.y-46,'Отряд дрогнул!','#ffe08a',flyH(m));if(reward){taskEv('cap');if(running)AUD.play('coins');}
   }
   if(m.bk&&!m.champ&&m.boss&&reward){G.boonNext=1;toast(m.nm+' повержен! На рассвете вас ждёт особый дар.','good',5200);if(m.fin){G.won=1;}}
+  if(m.drag&&reward){const c=60+15*G.day;G.res.coin+=c;G.boonNext=1;toast(m.nm+' повержен! Его сокровища ваши: +'+c+' монет. На рассвете вас ждёт дар.','good',5600);}
   if(m.gold&&reward){const c=60+12*G.day;G.res.coin+=c;toast('Золотая добыча поймана: +'+c+' монет!','good',3800);}
   if(reward&&omen('undead')&&!m.by&&!m.def.oneshot&&!m.def.boss&&!m.def.air&&Math.random()<.35){const s=spawnMob('skel',m);s.by=-1;dust(m.x,m.y,'#7cf0a0',8);}
   if(reward)taskEv('kill');
@@ -103,7 +104,7 @@ const BOSSES=[
   {t:'brute',n:'Король могил',h:'Инквизитор',a:['raise','slam']}
 ];
 const BFIN={t:'brute',n:'Повелитель ночи',h:'Король-Солнце',a:['slam','raise','freeze','swarm']};
-const CASTS={slam:'удар по земле',swarm:'зов стаи',freeze:'ледяное дыхание',raise:'восстание мёртвых'};
+const CASTS={fire:'огненное дыхание',slam:'удар по земле',swarm:'зов стаи',freeze:'ледяное дыхание',raise:'восстание мёртвых'};
 function bossFinal(d){return d>=30&&!G.won;}
 function bossDef(d){return bossFinal(d)?BFIN:BOSSES[(Math.floor(d/5)-1)%BOSSES.length];}
 function bossName(d){const b=bossDef(d);return G.demon?b.h:b.n;}
@@ -127,6 +128,7 @@ function castDone(m,k){
   if(k==='slam'){dust(m.x,m.y,'#b59a72',26);fxPulse(m.x,m.y,95,'#ffb070');sfxAt('boom',m.x,m.y);const d=m.def.dmg*m.dm*1.3;
     G.buildings.slice().forEach(b=>{if(b.type!=='trap'&&rectDist(b,m.x,m.y)<=95)hitBuilding(b,d*(b.type==='bell'?.6:1));});G.heroes.forEach(h=>{if(!h.dead&&!flyH(h)&&dist(h.x,h.y,m.x,m.y)<95)hitHero(h,d*.6);});}
   else if(k==='swarm'){const n=2+Math.floor(G.day/10);for(let i=0;i<n;i++){const s=spawnMob(m.def.air?'bat':'gnaw',m);s.by=-1;}dust(m.x,m.y,'#9be04a',16);}
+  else if(k==='fire'){fxPulse(m.x,m.y,130,'#ff8a3a');sfxAt('boom',m.x,m.y);G.buildings.filter(b=>b.type!=='trap').map(b=>[rectDist(b,m.x,m.y),b]).filter(q=>q[0]<150).sort((a,b)=>a[0]-b[0]).slice(0,4).forEach(q=>{const b=q[1];dust(ex(b),bcy(b),'#ff8a2a',12);hitBuilding(b,b.maxHp*(b.type==='bell'?.1:.24));});}
   else if(k==='raise'){for(let i=0;i<4;i++){const s=spawnMob('skel',m);s.by=-1;}dust(m.x,m.y,'#7cf0a0',20);}
   else if(k==='freeze'){fxPulse(m.x,m.y,130,'#9fe0ff');G.buildings.filter(b=>b.type!=='bell'&&b.type!=='wall'&&b.type!=='trap'&&!(b.stun>0)).map(b=>[rectDist(b,m.x,m.y),b]).filter(q=>q[0]<150).sort((a,b)=>a[0]-b[0]).slice(0,3).forEach(q=>{q[1].stun=9;q[1].iced=true;});}
 }
@@ -164,7 +166,7 @@ const TASKS={
   cap:{t:'Убейте капитана отряда',n:()=>1,ok:()=>G.day>=4&&ADM.ai&&!omen('calm')&&!omen('duel')},
   tap:{t:'Добейте врагов касанием',n:()=>Math.min(8,3+Math.floor(G.day/4)),ok:()=>!omen('calm')},
   safe:{t:'Ночь без разрушенных построек',n:()=>1,ok:()=>G.day>=3&&!omen('calm')},
-  upg:{t:'Улучшите постройки',n:()=>2,ok:()=>G.buildings.some(b=>!noUp(b)&&b.lvl<3)},
+  upg:{t:'Улучшите постройки',n:()=>2,ok:()=>G.buildings.some(b=>b.type!=='bell'&&!noUp(b)&&b.lvl<3)},
   build:{t:'Постройте: ',n:()=>1,ok:()=>taskTypes().length>0},
   chop:{t:'Срубите деревья или камни',n:()=>4,ok:()=>upLv('tools')>0}
 };
@@ -184,8 +186,8 @@ const CHAP=[[1,'Глава I. Первые огни'],[11,'Глава II. Дол
 function chapter(){if(G.won)return 'Бесконечная ночь';let s='';CHAP.forEach(c=>{if(G.day>=c[0])s=c[1];});return s;}
 function sagaBeforeDawn(){const t=G.task;if(t&&!t.done&&t.id==='safe'&&!(G.ai&&G.ai.lostB>0))taskEv('safe');}
 function sagaDawn(){
-  G.stars=[];G.starT=undefined;omenRoll();taskRoll();wonderDawn();
-  let s='';if(G.omen)s=' Знамение: «'+OMENS[G.omen.id].n+'». '+OMENS[G.omen.id].d;else if(isBossDay(G.day))s=' Сегодня придёт '+bossName(G.day)+'!';
+  G.stars=[];G.starT=undefined;omenRoll();taskRoll();fateDawn();wonderDawn();
+  let s='';if(BELLB_())BELLB_().rang=2.6;if(G.omen)s=' Знамение: «'+OMENS[G.omen.id].n+'». '+OMENS[G.omen.id].d;else if(isBossDay(G.day))s=' Сегодня придёт '+bossName(G.day)+'!';
   if(!G.won&&(G.day===11||G.day===21))s=' '+chapter()+'.'+s;
   if(G.won===1){G.won=2;setTimeout(sagaWin,900);}
   else if(G.boonNext||(G.day>1&&G.day%3===1))boonOffer(!!G.boonNext);

@@ -5,7 +5,7 @@ function dawn(){
   G.devDay=0;
   if(G.day>14&&!G.lilyRolled){G.lilyRolled=true;if(Math.random()<0.3)spawnLily();}   /* после 2 недель: один бросок 30% на синюю паучью лилию */
   const bonus=Math.round((8+2*G.day)*diffD().coin);G.res.coin+=bonus;
-  G.buildings.forEach(b=>{b.hp=Math.min(b.maxHp,b.hp+b.maxHp*0.3);});
+  G.buildings.forEach(b=>{b.hp=Math.min(b.maxHp,b.hp+b.maxHp*(bellLv()>=3?0.6:0.3));});
   G.phase='day';G.quotaDay=0;G.dqDay=0;G.heroes.forEach(h=>{h.hp=h.maxHp;});
   const sc=checkSeason(true);
   const wv=(G.day-1)%7===0,sg=sagaDawn();
@@ -100,7 +100,7 @@ function update(dt){
   updateExpeditions(dt);
   updateDens(dt);
   updateLegion(dt);
-  updateMobs(dt);sagaUpdate(dt);updateWonder(dt);
+  updateMobs(dt);sagaUpdate(dt);updateWonder(dt);updateBell(dt);updateFate(dt);
   updateFauna(dt);
   updateTowers(dt);
   updateBurn(dt);

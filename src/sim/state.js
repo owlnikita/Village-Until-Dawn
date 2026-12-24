@@ -42,8 +42,8 @@ function addB(type,c,r){
   const b={id:G.uid++,type:type,c:c,r:r,lvl:1,hp:0,maxHp:0,cd:0,flash:0};
   b.maxHp=calcMaxHp(b);b.hp=b.maxHp;G.buildings.push(b);navDirty();return b;
 }
-function shelterCap(b){return b.type==='bell'?4+3*boon('folk'):2+(b.lvl-1);}
-function popCap(){let n=4+3*boon('folk');G.buildings.forEach(b=>{if(b.type==='house')n+=shelterCap(b);});return n;}
+function shelterCap(b){return b.type==='bell'?4+2*(b.lvl-1)+3*boon('folk'):2+(b.lvl-1);}
+function popCap(){let n=4+2*(bellLv()-1)+3*boon('folk');G.buildings.forEach(b=>{if(b.type==='house')n+=shelterCap(b);});return n;}
 function countWorkers(b){let n=0;G.villagers.forEach(v=>{if(v.job===b.id&&(v.state==='work'||v.state==='walk'||v.state==='tower'))n++;});return n;}
 function isEvening(t){return t>=DUSK&&t<EVEN_END;}
 /* время, когда жители прячутся по домам: у людей ночью, у демонов днём (солнце) */
@@ -61,6 +61,7 @@ function canAfford(c){return ADM.free||Object.keys(c).every(k=>G.res[k]>=c[k]);}
 function pay(c){if(ADM.free)return;Object.keys(c).forEach(k=>{G.res[k]-=c[k];});}
 function missingList(c){return Object.keys(c).filter(k=>G.res[k]<c[k]).map(k=>RES_RU[k]).join(', ');}
 function upCost(b){
+  if(b.type==='bell')return Object.assign({},BELL_COST[b.lvl]);
   const base=TYPES[b.type].cost,o={};
   Object.keys(base).forEach(k=>{o[k]=Math.ceil(base[k]*b.lvl*1.3);});
   if(b.type!=='wall')o.coin=10*b.lvl;
@@ -78,7 +79,7 @@ function newGame(diff,eternal){
      uid:1,speed:1,paused:false,over:false,sel:null,mode:null,hover:null,arrive:0,quotaDay:0,quota:0,spawned:0,spTimer:0,
      boss:false,bossDone:false,kills:0,phase:'day',assignCd:0,hudT:0,
      booms:[],heroes:[],up:{fire:0,armor:0,sight:0,stonewall:0,tools:0,rapid:0,fishing:0,elixir:0,lilyburn:0},nights:0,foodBonus:0,env:{hp:{},cut:[]},hitFx:{},diff:diff||'hard',ai:{plan:null,pressure:1,lostB:0,lostV:0,hist:[]},seed:0,seen:{},rain:0,rainOn:false,rainT:rnd(80,160),season:'summer',seasonShift:0,snow:0,sv:{summer:1,autumn:0,winter:0},mods:Object.assign({},SEASONS.summer.mods),lily:null,lilyRolled:false,lilyFound:false,boostDay:0,dqDay:0,blessed:false,bossDead:false,tfPending:false,camps:[],legion:[],campsGen:false,campsKilled:0,selCamp:0,demon:false,transformDay:0,devDay:0,devTotal:0,caravan:null,caravanT:rnd(70,120),caravanN:0,trade:false,books:{}};
-  Object.assign(G,SAGA0());$('boon').hidden=$('win').hidden=$('log').hidden=true;
+  Object.assign(G,SAGA0(),FATE0());$('boon').hidden=$('win').hidden=$('log').hidden=$('fate').hidden=true;
   G.eternal=(eternal===true)||(eternal===undefined&&Math.random()<1/20);   /* шанс 1 к 20 или выбор в меню: вся карта зимняя навсегда */
   if(G.eternal){G.season='winter';G.sv={summer:0,autumn:0,winter:1};G.snow=1;G.mods=Object.assign({},SEASONS.winter.mods);}
   G.seed=(Math.random()*4294967296)>>>0;G.rv=3;genMap(G.seed,3);spawnFauna();syncWallName();applyNight();addB('bell',BELL.c,BELL.r);addB('wood',BELL.c-2,BELL.r);addB('farm',BELL.c+2,BELL.r);
