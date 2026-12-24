@@ -135,10 +135,10 @@ function aiPoint(k,n0){
   if(n0<7&&!inFog(x,y))return aiPoint(k+(n0%2?-1:1)*(n0+1),n0+1);   /* деревня у края карты: с этой стороны тьме взяться неоткуда */
   return {x:x,y:y};
 }
-function aiSeason(t){
+function aiSeason(t,pt){
   const sp=SEASONS[G.season].spawn||{};
   if(t==='rot'||t==='gnaw'){for(const k in sp)if(!(k==='golem'&&G.day<3)&&Math.random()<sp[k])return k;}
-  return t;
+  return locSwap(t,pt);
 }
 function aiRelease(g){
   const pt=aiPoint(g.sec);

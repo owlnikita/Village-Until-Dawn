@@ -33,7 +33,7 @@ function moveTo(o,tx,ty,sp,dt){
 }
 /* монстр упёрся в стену: она становится его целью */
 function mobWall(m){
-  if(!m.navWall)return;
+  if(!m.navWall||m.und)return;
   const w=getB(m.navWall);m.navWall=0;
   if(w&&w.type==='wall'&&!(m.target&&m.target.k==='b'&&m.target.id===w.id)){m.target={k:'b',id:w.id};m.tcd=1.2;}
 }
@@ -162,7 +162,8 @@ function spawnMob(type,at){
     if(NEWS[type]&&!G.seen[type]){G.seen[type]=true;toast((G.demon&&NEWS_D[type])||NEWS[type],'warn',5200);}
   return mob;
 }
-function pickType(){
+function pickType(){return locSwap(pickType0(),null);}
+function pickType0(){
   const sp=SEASONS[G.season].spawn||{};
   for(const k in sp)if(!(k==='golem'&&G.day<3)&&Math.random()<sp[k])return k;
   return pickBase();
@@ -212,7 +213,7 @@ function killMob(m,reward,boom){
 function hitMob(m,d,src){
   if(m.dead)return;
   const rs=src&&m.def.res&&m.def.res[src]||1;d*=rs;
-  d=sagaHit(m,d);m.hp-=d;m.flash=0.1;if(m.hp>0)sfxAt('hit',m.x,m.y);
+  d=locTake(m,d);if(!d)return;d=sagaHit(m,d);m.hp-=d;m.flash=0.1;if(m.hp>0)sfxAt('hit',m.x,m.y);
   popText(m.x+rnd(-4,4),m.y-26,String(Math.max(1,Math.round(d))),rs<0.7?'#93a7b8':'#ffffff',flyH(m));
   if(m.hp<=0)killMob(m,true);
 }
@@ -252,7 +253,7 @@ function acquire(m){
   else if((def.range||def.boom)&&!def.boss&&(wt=lookoutFor(m)))m.target={k:'b',id:wt.id};   /* стрелки и слаймы идут к вышке */
   else{   /* ближайшее здание ищем, только если нет более важной цели (раньше считали всегда) */
     let bestB=null,bdB=1e9;
-    for(let i=0;i<G.buildings.length;i++){const b=G.buildings[i];if(b.type==='trap'||(def.air&&b.type==='wall'))continue;const d=rectDist(b,m.x,m.y);if(d<bdB){bdB=d;bestB=b;}}
+    for(let i=0;i<G.buildings.length;i++){const b=G.buildings[i];if(b.type==='trap'||((def.air||def.dig)&&b.type==='wall'))continue;const d=rectDist(b,m.x,m.y);if(d<bdB){bdB=d;bestB=b;}}
     m.target=bestB?{k:'b',id:bestB.id}:null;
   }
 }
@@ -292,7 +293,7 @@ function raiseDead(m,dt){
 }
 function actMob(m,dt){
   if(m.def.para){actPara(m,dt);return;}
-  if(m.def.raise)raiseDead(m,dt);
+  if(m.def.raise)raiseDead(m,dt);if(m.def.dig)locStep(m,dt);
   const tg=m.target,def=m.def;if(!tg)return;
   let tx,ty,reach,obj;
   if(tg.k==='b'){
@@ -314,7 +315,7 @@ function actMob(m,dt){
     m.cd=def.rate;
     if(def.range){fxShot({x1:m.x,y1:m.y,h1:16,x2:tg.k==='b'?ex(obj):obj.x,y2:tg.k==='b'?bcy(obj):obj.y,h2:14,life:0.18,col:def.fire?(G.demon?'#ffd76a':'#ff7a2a'):def.raise?'#7cf0a0':'#ef5ff5',a1:def.air,a2:flyH(obj)});}
     if(def.splash){const k=def.dmg*m.dm*0.5;G.buildings.slice().forEach(b=>{if(b!==obj&&b.type!=='trap'&&rectDist(b,tx,ty)<=def.splash)hitBuilding(b,k);});dust(tx,ty,'#ff8a2a',14);}
-    if(tg.k==='b')hitBuilding(obj,def.dmg*m.dm);else if(tg.k==='h')hitHero(obj,def.dmg*m.dm);else if(tg.k==='l')hitLegion(obj,def.dmg*m.dm);else hitVillager(obj,def.dmg*m.dm);
+    if(tg.k==='b'){hitBuilding(obj,def.dmg*m.dm);if(getB(obj.id))locHit(m,obj);}else if(tg.k==='h')hitHero(obj,def.dmg*m.dm);else if(tg.k==='l')hitLegion(obj,def.dmg*m.dm);else hitVillager(obj,def.dmg*m.dm);
   }
 }
 function updateVillagers(dt){
@@ -430,7 +431,7 @@ function frostPulse(b){
 /* шипы: кусают всех, кто идёт по клетке; каждый укус их немного тупит. true — шипы сломались */
 function trapBite(b){
   const x0=b.c*S-3,y0=b.r*S-3;let n=0;
-  G.mobs.slice().forEach(m=>{if(m.dead||m.def.air||m.att||m.guard||m.x<x0||m.y<y0||m.x>x0+S+6||m.y>y0+S+6)return;n++;m.slow=Math.max(m.slow||0,0.9);hitMob(m,lvlDmg(b)*(1+.5*boon('thorn'))*dmgOut(),'spike');});
+  G.mobs.slice().forEach(m=>{if(m.dead||m.def.air||m.und||m.att||m.guard||m.x<x0||m.y<y0||m.x>x0+S+6||m.y>y0+S+6)return;n++;m.slow=Math.max(m.slow||0,0.9);hitMob(m,lvlDmg(b)*(1+.5*boon('thorn'))*dmgOut(),'spike');});
   if(!n){b.cd=0.12;return false;}
   b.cd=TYPES.trap.rate;b.hp-=(1.5+n*1.5)/(1+boon('thorn'));
   if(b.hp<=0){popText(ex(b),b.r*S,'Сломаны','#ff8a7a');removeB(b,true);return true;}

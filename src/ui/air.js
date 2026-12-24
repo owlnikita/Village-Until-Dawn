@@ -10,15 +10,19 @@ function airRender(){
   const a=G.air;$('airGo').hidden=!AU;$('airBk').hidden=!AU;
   if(a){const left=a.st?a.T-a.t:2*a.T-a.t;el.appendChild(airRow(a.flag,a.k==='r'?'Руины «'+a.n+'»':'«'+a.n+'»',(a.st?'Возвращается':'В пути туда')+', вернётся через '+secT(left)));para('Корабль у деревни один. Он летит и ночью, туман и враги ему не страшны.');return;}
   if(AU){airCargo(el);return;}
+  {const l=shipLv(),d=SHIPS[l],n=SHIPS[l+1],r=document.createElement('div');r.className='shipr';r.innerHTML='<img alt="" src="'+shipIcon(l)+'"><span><b>'+d.n+' · ур. '+l+'</b><small>'+d.d+'. Мест: '+d.cap+(n?'. Дальше «'+n.n+'»: мест '+n.cap+', быстрее':'. Больше не бывает')+'</small></span>'+(n?'<button class="ab" type="button" id="shipUp"'+(canAfford(shipCost(l+1))?'':' disabled')+'><span>Построить</span><span class="bc">'+costHtml(shipCost(l+1))+'</span></button>':'');el.appendChild(r);
+    const u=$('shipUp');if(u)u.addEventListener('click',()=>{if(shipUp()){airRender();$('airMsg').textContent='Готово: '+shipD().n.toLowerCase()+'. Мест: '+shipD().cap+'.';}else AUD.play('deny');});}
   const shut=hideTime()?'Корабль отправляют '+(G.demon?'ночью':'днём')+'.':isBossTime()?'Рядом враги: корабль сейчас не поднять.':'';if(shut)para(shut);
   head('Свои деревни');const l=slotsByTime().filter(m=>m.id!==slotCur);if(!l.length)para('Пока у вас одна деревня. Начните в меню вторую, и между ними можно будет торговать.');
-  l.forEach(m=>{const o=airSave(m.id);if(!o)return;const ln=G.links[o.seed];el.appendChild(airRow(flagOf(o),o.vname||'Деревня','День '+o.day+(o.bio>=0&&BIOMES[o.bio]?' · '+BIOMES[o.bio].on:'')+' · '+(ln?'путь проложен, ':'первый полёт, ')+secT(2*(ln?AIR_T1:AIR_T0))+' туда и обратно',shut?null:()=>{AU={id:m.id,o:o,out:{},want:{}};AUD.play('select');airRender();}));});
+  l.forEach(m=>{const o=airSave(m.id);if(!o)return;const ln=G.links[o.seed];el.appendChild(airRow(flagOf(o),o.vname||'Деревня','День '+o.day+(o.bio>=0&&BIOMES[o.bio]?' · '+BIOMES[o.bio].on:'')+' · '+(ln?'путь проложен, ':'первый полёт, ')+secT(2*airT(ln?AIR_T1:AIR_T0))+' туда и обратно',shut?null:()=>{AU={id:m.id,o:o,out:{},want:{}};AUD.play('select');airRender();}));});
   head('Руины павших деревень');if(G.day<AIR_FROM){para('Экспедиции к руинам начинаются с '+AIR_FROM+'-го дня.');return;}
   const rl=ruinList(),c=airCost('r');if(!rl.length)para('Все руины уже обысканы.');
-  rl.forEach(p=>{const r=p.bio>=0&&BIOMES[p.bio]&&BIOMES[p.bio].rare;el.appendChild(airRow(p.flag,p.first?'Безымянный огонь':'«'+p.n+'»',(p.first?'Кто-то подаёт знаки из-за края карты':'Продержалась '+nights(p.day)+(r?' · там есть '+RES_NOM[r]:''))+' · '+secT(2*AIR_TR),shut?null:()=>{if(!canAfford(c)){AUD.play('deny');$('airMsg').textContent='Не хватает: '+missingList(c)+'.';return;}if(ruinSend(p.ts)){airClose();toast('Корабль ушёл к руинам. Вернётся через '+secT(2*AIR_TR)+'.','good',4200);}}));});
+  rl.forEach(p=>{const r=p.bio>=0&&BIOMES[p.bio]&&BIOMES[p.bio].rare;el.appendChild(airRow(p.flag,p.first?'Безымянный огонь':'«'+p.n+'»',(p.first?'Кто-то подаёт знаки из-за края карты':'Продержалась '+nights(p.day)+(r?' · там есть '+RES_NOM[r]:''))+' · '+secT(2*airT(AIR_TR)),shut?null:()=>{if(!canAfford(c)){AUD.play('deny');$('airMsg').textContent='Не хватает: '+missingList(c)+'.';return;}if(ruinSend(p.ts)){airClose();toast('Корабль ушёл к руинам. Вернётся через '+secT(2*airT(AIR_TR))+'.','good',4200);}}));});
   $('airMsg').innerHTML='Полёт в деревню '+costHtml(airCost('v'))+' К руинам '+costHtml(c);
 }
-function airStep(k,cap){return RARES.indexOf(k)>=0?2:cap>80?20:10;}
+function airStep(k,cap){return RARES.indexOf(k)>=0?cap>150?4:2:cap>220?40:cap>80?20:10;}
+const SHIC={};
+function shipIcon(l){const t=flagRgb(flagOf().a),k=l+':'+flagOf().a;return SHIC[k]||(SHIC[k]=iconRender([['airship'+(l===2?'':l),0,0,0,2.2,1,t]],{el:.18,az:.0}));}
 function airCargo(el){
   const o=AU.o,cap=airCap(o.day);el.appendChild(airRow(flagOf(o),o.vname||'Деревня','День '+o.day+'. За рейс: до '+cap+' мест в каждую сторону, особые ресурсы занимают по три'));
   const list=(t,key,have)=>{const h=document.createElement('div');h.className='asec';h.textContent=t+': '+airLoad(AU[key])+' из '+cap;el.appendChild(h);const g=document.createElement('div');g.className='airg';
