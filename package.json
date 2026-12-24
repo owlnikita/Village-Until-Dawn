@@ -1,0 +1,22 @@
+{
+  "name": "village-until-dawn",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Деревня до рассвета — 3D-стратегия для телефонов и планшетов",
+  "type": "module",
+  "scripts": {
+    "assets": "node tools/build-assets.mjs",
+    "build": "node tools/build.mjs",
+    "test": "node tools/smoke.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource/philosopher": "^5.3.1",
+    "@gltf-transform/core": "^4.0.0",
+    "@gltf-transform/extensions": "^4.0.0",
+    "esbuild": "^0.24.0",
+    "fflate": "^0.8.2",
+    "meshoptimizer": "^0.22.0",
+    "pngjs": "^7.0.0"
+  }
+}

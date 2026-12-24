@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Деревня до рассвета</title>
+<meta name="description" content="Днём растите деревню, ночью держите оборону. 3D-стратегия для телефона и планшета, работает без интернета.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#131c24">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="shortcut icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Деревня">
+<style>/*CSS*/</style>
+</head><body>
+<div id="stage">
+  <canvas id="c" role="img" aria-label="Поселение жителей"></canvas>
+  <div id="cineUi" hidden><i></i><b></b><i></i></div>
+</div>
+<div id="hud">
+<div class="top">
+<div class="res" id="res">
+  <div class="chip" id="chip-wood" title="Дерево"><i class="ico" data-i="wood"></i><b id="r-wood">0</b></div>
+  <div class="chip" id="chip-stone" title="Камень"><i class="ico" data-i="stone"></i><b id="r-stone">0</b></div>
+  <div class="chip" id="chip-food" title="Еда"><i class="ico" data-i="food"></i><b id="r-food">0</b></div>
+  <div class="chip" id="chip-coin" title="Монеты"><i class="ico" data-i="coin"></i><b id="r-coin">0</b></div>
+  <div class="chip" id="chip-lily" title="Синяя паучья лилия" style="display:none"><i class="ico" data-i="lily"></i><b id="r-lily">0</b></div>
+  <div class="chip" id="chip-pop" title="Жители / максимум"><i class="ico" data-i="pop"></i><b id="r-pop">0</b></div>
+</div>
+
+<div class="ctl"><button class="sb" id="bSpeed" type="button" aria-label="Скорость игры">×1</button><button class="sb" id="bPause" type="button" aria-label="Пауза">II</button><button class="sb" id="bMenu" type="button" aria-label="Меню"><img alt="" data-u="menu"></button></div>
+<div class="clock">
+  <div class="orb" id="orb" aria-hidden="true"><i></i></div>
+  <div class="cl-top"><span class="dl" id="dayLbl">День 1</span><span class="ssn s" id="ssn">лето</span><span class="ssn r" id="wthr" hidden>дождь</span></div>
+  <div class="track"><div class="mark" id="mark"></div></div>
+  <span class="di" id="dayInfo"></span>
+</div>
+</div>
+<button class="saga" id="saga" type="button" aria-label="Летопись: цели и дары"><b id="sgB"></b><small id="sgS" hidden></small></button>
+<div class="bossb" id="boss" hidden><b id="bsN"></b><div class="hpbar"><i id="bsB"></i></div></div>
+<div class="rail"><button class="sb" id="zNorth" type="button" aria-label="Север наверх" hidden><img alt="" data-u="north"></button><button class="sb" id="zHome" type="button" aria-label="К колоколу"><img alt="" data-u="home"></button><button class="sb" id="bSnd" type="button" aria-label="Настройки"><img alt="" data-u="snd"></button><button class="sb" id="bAdm" type="button" aria-label="Админ-панель"><img alt="" data-u="gear"></button></div>
+<div class="dock">
+<div class="mini" id="mini"><canvas id="mapC" width="160" height="208" role="img" aria-label="Мини-карта: коснитесь, чтобы перейти"></canvas></div>
+<div class="insp" id="insp">
+  <div class="tiprow"><div class="tip" id="inDef"></div><button class="ab x" id="mX" type="button" aria-label="Отменить стройку">✕</button></div>
+  <div id="inSel" hidden>
+    <div class="srow"><img class="port" id="sPort" alt=""><b id="sName"></b><span class="lv" id="sLvl"></span><span class="sp"></span><span class="hpn" id="sHp"></span><button class="ab x" id="sX" type="button" aria-label="Закрыть">✕</button></div>
+    <div class="hpbar"><i id="sHpBar"></i></div>
+    <div class="info" id="sInfo"></div>
+    <div class="acts" id="upgActs" hidden>
+      <button class="ab" id="bUpg" type="button"><span>Улучшения деревни</span></button>
+    </div>
+    <div class="acts" id="jobActs" hidden></div>
+    <div class="acts" id="denActs" hidden></div>
+    <div class="acts" id="heroActs" hidden></div>
+    <div class="acts" id="wolfActs" hidden><button class="ab" id="wLure" type="button"><span>Приманить стаю</span><span class="bc" id="wLureC"></span></button></div>
+    <div class="acts">
+      <button class="ab" id="aUp" type="button"><span id="aUpT">Улучшить</span><span class="bc" id="aUpC"></span></button>
+      <button class="ab" id="aRep" type="button"><span>Починить</span><span class="bc" id="aRepC"></span></button>
+      <button class="ab" id="aDel" type="button"><span>Снести</span><span class="bc" id="aDelC"></span></button>
+    </div>
+  </div>
+  <div id="inMul" hidden>
+    <div class="srow"><b>Улучшение</b><span class="lv" id="uCnt"></span><span class="sp"></span><button class="ab x" id="uX" type="button" aria-label="Закрыть">✕</button></div>
+    <div class="info" id="uInfo"></div>
+    <div class="acts">
+      <button class="ab" id="uFence" type="button"><span>Весь забор</span><span class="bc" id="uFenceN"></span></button>
+      <button class="ab" id="uAll" type="button"><span id="uAllT"></span><span class="bc" id="uAllN"></span></button>
+      <button class="ab" id="uNone" type="button"><span>Снять выбор</span></button>
+    </div>
+    <div class="acts">
+      <button class="ab" id="uGo" type="button"><span id="uGoT">Улучшить</span><span class="bc" id="uGoC"></span></button>
+      <button class="ab" id="uRep" type="button"><span id="uRepT">Починить</span><span class="bc" id="uRepC"></span></button>
+    </div>
+  </div>
+  <div id="inWolf" hidden>
+    <div class="srow"><b id="wName"></b><span class="lv" id="wCnt"></span><span class="sp"></span><span class="wh" id="wHearts"></span><button class="ab x" id="wX" type="button" aria-label="Закрыть">✕</button></div>
+    <div class="info" id="wInfo"></div>
+    <div class="acts"><button class="ab" id="wFeed" type="button"><span>Бросить мяса</span><span class="bc" id="wFeedC"></span></button></div>
+  </div>
+  <div id="inCamp" hidden>
+    <div class="srow"><b id="cName"></b><span class="sp"></span><span class="hpn" id="cHp"></span><button class="ab x" id="cX" type="button" aria-label="Закрыть"><span>✕</span></button></div>
+    <div class="hpbar"><i id="cHpBar"></i></div>
+    <div class="info" id="cInfo"></div>
+    <div class="acts">
+      <button class="ab st" id="cVm" type="button"><span>−</span></button>
+      <button class="ab" id="cVL" type="button" disabled><span id="cVT"></span></button>
+      <button class="ab st" id="cVp" type="button"><span>+</span></button>
+    </div>
+    <div class="acts">
+      <button class="ab st" id="cHm" type="button"><span>−</span></button>
+      <button class="ab" id="cHL" type="button" disabled><span id="cHT"></span></button>
+      <button class="ab st" id="cHp2" type="button"><span>+</span></button>
+    </div>
+    <div class="acts">
+      <button class="ab st" id="cMm" type="button"><span>−</span></button>
+      <button class="ab" id="cML" type="button" disabled><span id="cMT"></span></button>
+      <button class="ab st" id="cMp" type="button"><span>+</span></button>
+    </div>
+    <div class="acts">
+      <button class="ab" id="cGo" type="button"><span id="cGoT">В поход</span></button>
+      <button class="ab" id="cBack" type="button"><span>Отозвать</span></button>
+    </div>
+  </div>
+</div>
+<div class="bar" id="bar"></div>
+</div>
+</div>
+<div id="layer">
+  <div class="toast" id="toast" hidden></div>
+  <div id="perf" hidden></div>
+  <div class="achbn" id="achBn"></div>
+  <div class="overlay" id="ach" hidden>
+    <div class="card">
+      <div class="adm-h"><b>Достижения</b><span id="achCnt" class="mt2"></span><button class="ab" id="achX" type="button" aria-label="Закрыть">✕</button></div>
+      <div id="achList"></div>
+    </div>
+  </div>
+  <div class="overlay adm" id="adm" hidden>
+    <div class="card">
+      <div class="adm-h"><b>Админ-панель</b><button class="ab on" data-tab="s" type="button">Старт</button><button class="ab" data-tab="l" type="button">Сейчас</button><button class="ab" id="admX" type="button" aria-label="Закрыть">✕</button></div>
+      <div id="admBody"></div>
+      <div class="amsg" id="admMsg"></div>
+    </div>
+  </div>
+  <div class="overlay adm" id="upg" hidden>
+    <div class="card">
+      <div class="adm-h"><b>Академия: улучшения деревни</b><button class="ab" id="upgX" type="button" aria-label="Закрыть">✕</button></div>
+      <div id="upgRows"></div>
+    </div>
+  </div>
+  <div class="overlay adm" id="snd" hidden>
+    <div class="card">
+      <div class="adm-h"><b>Настройки</b><button class="ab" id="sndX" type="button" aria-label="Закрыть">✕</button></div>
+      <div class="asec">Интерфейс</div>
+      <div class="agrid" id="uiTh"><button class="ab" data-th="wc" type="button">Крепость</button><button class="ab" data-th="old" type="button">Прежний</button></div>
+      <div class="asec">Звук</div>
+      <label class="arow"><span>Выключить звук</span><input type="checkbox" id="sndMute"></label>
+      <div id="sndRows"></div>
+      <div class="asec">Графика</div>
+      <div class="agrid g4" id="gfx"><button class="ab" data-g="a" type="button">Авто</button><button class="ab" data-g="0" type="button">Низкая</button><button class="ab" data-g="1" type="button">Средняя</button><button class="ab" data-g="2" type="button">Высокая</button></div>
+      <div class="arow"><span id="sndSt" class="mt2"></span><button class="ab" id="sndTest" type="button">Проверить</button></div>
+    </div>
+  </div>
+  <div class="overlay adm" id="trade" hidden>
+    <div class="card">
+      <div class="adm-h"><b id="trName">Торговец</b><button class="ab" id="trX" type="button" aria-label="Закрыть">✕</button></div>
+      <div class="trsub" id="trLeft"></div>
+      <div class="trres" id="trRes"></div>
+      <div class="trtabs"><button class="ab on" data-t="buy" type="button">Купить</button><button class="ab" data-t="sell" type="button">Продать</button><button class="ab" data-t="book" type="button">Книги</button></div>
+      <div id="trRows"></div>
+      <div class="amsg" id="trMsg"></div>
+    </div>
+  </div>
+  <div class="overlay" id="boon" hidden>
+    <div class="card">
+      <h2>Дар рассвета</h2><p>Выберите один. Он останется с деревней до конца игры.</p>
+      <div id="boonL"></div>
+      <button class="ab" id="boonR" type="button"></button>
+    </div>
+  </div>
+  <div class="overlay adm" id="log" hidden>
+    <div class="card">
+      <div class="adm-h"><b>Летопись</b><button class="ab" id="logX" type="button" aria-label="Закрыть">✕</button></div>
+      <div id="sagaL"></div>
+    </div>
+  </div>
+  <div class="overlay" id="win" hidden>
+    <div class="card">
+      <h2>Рассвет наступил</h2><p>Главный враг повержен, и деревня выстояла. Можно продолжить: тьма за туманом ещё не кончилась.</p>
+      <div class="stat"><span>Пережито ночей</span><b id="wDay"></b></div><div class="stat"><span>Убито врагов</span><b id="wKills"></b></div><div class="stat"><span>Собрано даров</span><b id="wBoon"></b></div><div class="stat"><span>Выполнено поручений</span><b id="wTask"></b></div>
+      <button class="big" id="winGo" type="button">Продолжить без конца</button>
+    </div>
+  </div>
+  <div class="overlay" id="intro">
+    <div class="mm">
+      <h1>Деревня<span>до рассвета</span></h1>
+      <p>Растите поселение днём и держите оборону ночью.</p>
+      <button class="big" id="bContinue" type="button">Продолжить</button>
+      <div class="sub" id="saveInfo"></div>
+      <button class="big alt" id="bNew" type="button">Новая игра</button>
+      <div class="mrow"><button class="lk" id="bHow" type="button">Как играть</button><button class="lk" id="bAchMenu" type="button">Достижения</button><button class="lk" id="bSndMenu" type="button">Настройки</button><button class="lk" id="bAdmMenu" type="button">Админ-панель</button></div>
+      <button class="lk dim" id="bForget" type="button">Забыть меня</button>
+    </div>
+  </div>
+  <div class="overlay hw" id="how" hidden>
+    <div class="card">
+      <div class="hw-top"><b>Как играть</b><button class="ab" id="hwX" type="button" aria-label="Закрыть">✕</button></div>
+      <div class="hw-track" id="hwTrack"></div>
+      <div class="hw-dots" id="hwDots"></div>
+      <div class="hw-nav"><button class="big alt" id="hwPrev" type="button" aria-label="Назад">‹</button><button class="big" id="hwNext" type="button">Далее</button></div>
+    </div>
+  </div>
+  <div class="overlay" id="diff" hidden>
+    <div class="card">
+      <h2>Сложность</h2>
+      <button class="big alt dbtn" data-d="easy" type="button"><span>Лёгкий</span><small>Монстров на 40% меньше и они слабее. Взрывных слаймов в волне не больше 2. Щедрее награды, еда расходуется медленнее, есть стартовые ресурсы. Командир не усиливает давление.</small><small class="rec"></small></button>
+      <button class="big alt dbtn" data-d="normal" type="button"><span>Средний</span><small>Монстров на 20% меньше, слаймов в волне не больше 4, награды чуть щедрее. Давление командира растёт умеренно.</small><small class="rec"></small></button>
+      <button class="big alt dbtn" data-d="hard" type="button"><span>Сложный</span><small>Полная сила: толпы монстров и слаймов без ограничений, командир наращивает давление до ×1,4. Для опытных.</small><small class="rec"></small></button>
+      <button class="big alt" id="dEt" type="button"></button>
+      <button class="big alt" id="dNo" type="button">Назад</button>
+    </div>
+  </div>
+  <div class="overlay" id="forget" hidden>
+    <div class="card">
+      <h2>Забыть вас?</h2>
+      <p>Будут стёрты сохранённая игра, достижения, рекорд, настройки звука и админ-панели. Это действие нельзя отменить.</p>
+      <button class="big dang" id="fYes" type="button">Да, стереть всё</button>
+      <button class="big alt" id="fNo" type="button">Отмена</button>
+    </div>
+  </div>
+  <div class="overlay" id="over" hidden>
+    <div class="card">
+      <h2>Колокол разрушен</h2>
+      <div class="stat"><span>Сложность</span><b id="oDiff"></b></div>
+      <div class="stat"><span>Пережито ночей</span><b id="oNights">0</b></div>
+      <div class="stat"><span>Рекорд</span><b id="oBest">0</b></div>
+      <div class="stat"><span>Убито монстров</span><b id="oKills">0</b></div>
+      <button class="big" id="bAgain" type="button">Начать заново</button>
+      <button class="big alt" id="bToMenu" type="button">В меню</button>
+    </div>
+  </div>
+</div>
+<div id="gllost" class="fatal" hidden><p>Видеопамять переполнена. Игра сохранена.</p><button class="big" type="button" onclick="location.reload()">Продолжить</button></div>
+<div id="cineShield" hidden></div>
+<div id="boot">Деревня просыпается…</div>
+<script>/*JS*/</script>
+<script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+</body></html>
