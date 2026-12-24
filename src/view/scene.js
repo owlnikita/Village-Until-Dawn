@@ -121,6 +121,7 @@ function drawFoe(m,mode){
   if(d.r)rigAnim(s,d.r,m.att?'attack':'idle');else humAnim(s,human&&d.m==='archer'?'hum.aim':'hum.idle',human?null:d.w);
   PO.fl=m.flash>0?1:0;PO.sw=-2;let t=d.t||STEEL;
   if(mode==='l'){t=[.72,.52,1];PO.ov=.28;}else if(m.d){t=[.95,.35,.45];PO.ov=.22;}
+  if(m.drag){t=[.85,.26,.16];PO.ov=.35;}
   if(m.gold){t=[1.5,1.1,.25];PO.ov=.6;PO.gl=1.2;}
   if(m.slow>0){PO.ov=Math.max(PO.ov,.35);t=[t[0]*.55,t[1]*.85,Math.min(1.2,t[2]*1.1+.15)];}
   if(m.burn>0){PO.gl=1.6;if(Math.random()<FDT*14)part(s.x+rnd(-.1,.1),y+rnd(.1,.6),s.z,0,.7,0,.4,.1,[1,.55,.15],.9,-.4,true);light(s.x,s.z,.9,WARM,.7);}

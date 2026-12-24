@@ -80,3 +80,4 @@ body.wc.demon{--stone:url(ui/stone-d.webp);--frame:url(ui/frame-d.webp);--cell:u
 .wc .saga,.wc .bossb{border:1px solid transparent;border-image:var(--cell) 20 fill/8px;border-radius:0;background:none;padding:8px 14px}
 .wc .saga b{text-shadow:0 1px 2px #000}.wc .bossb{padding:9px 16px 13px}
 .wc .boon b{color:var(--gold)}.wc .boon.risk b{color:#ff9d86}.wc .boon small{color:#ddd5c0}.wc .boon.own small{color:var(--mute)}.wc .lrow b{color:var(--gold)}
+.wc .fopt b{color:var(--gold)}.wc .fopt small{color:#ddd5c0}

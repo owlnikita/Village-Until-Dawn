@@ -76,9 +76,11 @@ function apThink(){
   }
   /* 4. улучшение зданий уровнем, пока есть запас */
   if(D>=3){
-    const cand=G.buildings.filter(b=>b.lvl<3&&!noUp(b)).sort((a,b)=>(isTw(a)?0:1)-(isTw(b)?0:1)||a.lvl-b.lvl);
+    const cand=G.buildings.filter(b=>b.type!=='bell'&&b.lvl<3&&!noUp(b)).sort((a,b)=>(isTw(a)?0:1)-(isTw(b)?0:1)||a.lvl-b.lvl);
     for(let i=0;i<cand.length;i++){const c=upCost(cand[i]);if(c&&canAfford(c)&&apKeep(c,{wood:50,stone:50,coin:hold})){upgradeB(cand[i]);return;}}
   }
+  if(G.fate&&G.fate.hit)meteorHit(G.fate);
+  {const b=BELLB_();if(ringReady()&&ringNear()>=4)ringBell();if(b&&towers>=4&&b.lvl<BELL_MAX){const c=upCost(b);if(canAfford(c)&&apKeep(c,{wood:60,stone:60,coin:hold})){upgradeB(b);return;}}}
   /* 5. стройка: список нужд с приоритетами; сначала дерево и еда, потом жильё, камень и башни */
   const cnt={},list=[];
   ['house','wood','stone','farm','market','barracks','academy'].forEach(t=>{cnt[t]=apCnt(t);});

@@ -20,6 +20,7 @@ $('winGo').addEventListener('click',()=>{$('win').hidden=true;G.paused=false;boo
 const sgG=$('saga'),sgB=$('sgB'),sgS=$('sgS'),bsEl=$('boss');
 function hudSaga(){
   let a,b;const t=G.task,o=G.omen&&G.omen.day===G.day?OMENS[G.omen.id]:null,l=5-G.day%5;a=t?(t.done?'✓ Поручение выполнено':taskText(t)):chapter();b=o?'Сегодня: '+o.n:l===5?'Сегодня: '+bossName(G.day):l===1?'Завтра: '+bossName(G.day+1):'';
+  if(sickNow())b='Лихорадка: работа вполсилы';else if(G.fate&&G.fate.hit)b=G.fate.look?'Разбейте упавшую звезду!':'Упала звезда: показать';else if(G.iron>=G.day&&!b)b='Звёздное железо: урон +25%';
   const wo=G.wonder;if(wo){a=WONDERS[wo.id].n;b=wo.look||!wo.p?'Редкое чудо':'Коснитесь, чтобы посмотреть';}
   if(sgB._v!==a){sgB._v=a;sgB.textContent=a;sgG.classList.toggle('ok',!!(t&&t.done));}if(sgS._v!==b){sgS._v=b;sgS.textContent=b;sgS.hidden=!b;}
   const m=G.mobs.find(x=>x.nm&&x.bk&&!x.dead&&(ADM.reveal||!inFog(x.x,x.y)));bsEl.hidden=!m;sgG.hidden=!!m;
@@ -32,6 +33,7 @@ function wonderLook(){
 }
 sgG.addEventListener('click',()=>{
   if(wonderLook())return;
+  const mt=G.fate;if(mt&&mt.id==='meteor'&&mt.hit&&!mt.look){mt.look=1;const z=clamp(homeZ(),cam.minZ,cam.maxZ);camAnim={z:z,x:mt.x-vw/2/z,y:mt.y+uiShift(z)-vh/2/z,a:cam.a,t:0};AUD.play('select');return;}
   const h=[],o=G.omen&&G.omen.day===G.day?OMENS[G.omen.id]:null,nb=G.day+(5-G.day%5)%5,row=(a,b)=>'<div class="lrow"><b>'+a+'</b><small>'+b+'</small></div>';
   h.push(row(chapter(),G.won?'Повелитель ночи повержен. Сколько ещё продержитесь?':'Цель: победить последнего босса. Это '+(G.demon?BFIN.h:BFIN.n)+', он придёт на '+Math.max(30,nb)+'-й день. Сейчас день '+G.day+'.'));
   if(o)h.push(row('Знамение: '+o.n,o.d));
@@ -42,3 +44,19 @@ sgG.addEventListener('click',()=>{
   $('sagaL').innerHTML=h.join('');$('log').hidden=false;AUD.play('select');
 });
 $('logX').addEventListener('click',()=>{$('log').hidden=true;});
+/* ---------- повороты судьбы: окно выбора ---------- */
+function fateShow(){
+  if(!G||!G.ask||!FATES[G.ask]){if(G)G.ask=null;$('fate').hidden=true;return;}
+  const o=FATES[G.ask];$('fateN').textContent=o.n;$('fateT').textContent=o.text();
+  $('fateL').innerHTML=o.opts().map((q,i)=>'<button type="button" class="ab fopt" data-i="'+i+'"'+(q.c&&!canAfford(q.c)?' disabled':'')+'><span><b>'+q.t+'</b><small>'+q.s+'</small></span>'+(q.c?'<span class="bc">'+costHtml(q.c)+'</span>':'')+'</button>').join('');
+  $('fateL').querySelectorAll('.c').forEach(c=>c.classList.toggle('no',!ADM.free&&G.res[c.dataset.r]<Number(c.dataset.n)));$('fate').hidden=false;
+}
+$('fateL').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b||b.disabled)return;if(fateTake(+b.dataset.i)){$('fate').hidden=true;AUD.play('select');refreshUi(true);saveSoon();}});
+/* ---------- набат: кнопка в карточке колокола и быстрая кнопка на экране, когда враги рядом ---------- */
+function ringUi(){const w=G.ringT>0?Math.ceil(G.ringT):0,n=ringNear(),b=$('bRing');b.disabled=!!w||!n;const s=w?'готов через '+w+' с':n?'врагов рядом: '+n:'врагов рядом нет';if(b._v!==s){b._v=s;$('bRingC').textContent=s;}}
+function hudRing(){
+  const z=$('zRing'),on=bellLv()>=2&&ringNear()>0;if(z.hidden===on)z.hidden=!on;if(!on)return;const w=G.ringT>0?Math.ceil(G.ringT):0,u=BICON['bell'+bellLv()],i=z.firstElementChild;
+  if(i._u!==u){i._u=u;i.src=u;}z.classList.toggle('wait',w>0);const t=z.lastElementChild,s=w?String(w):'';if(t.textContent!==s)t.textContent=s;
+}
+$('bRing').addEventListener('click',()=>{ringBell();refreshUi(true);});
+$('zRing').addEventListener('click',()=>{if(ringReady())ringBell();else AUD.play('deny');hudRing();});

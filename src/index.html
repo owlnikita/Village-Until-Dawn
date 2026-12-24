@@ -41,7 +41,7 @@
 </div>
 <button class="saga" id="saga" type="button" aria-label="Летопись: цели и дары"><b id="sgB"></b><small id="sgS" hidden></small></button>
 <div class="bossb" id="boss" hidden><b id="bsN"></b><div class="hpbar"><i id="bsB"></i></div></div>
-<div class="rail"><button class="sb" id="zNorth" type="button" aria-label="Север наверх" hidden><img alt="" data-u="north"></button><button class="sb" id="zHome" type="button" aria-label="К колоколу"><img alt="" data-u="home"></button><button class="sb" id="bSnd" type="button" aria-label="Настройки"><img alt="" data-u="snd"></button><button class="sb" id="bAdm" type="button" aria-label="Админ-панель"><img alt="" data-u="gear"></button></div>
+<div class="rail"><button class="sb" id="zNorth" type="button" aria-label="Север наверх" hidden><img alt="" data-u="north"></button><button class="sb" id="zHome" type="button" aria-label="К колоколу"><img alt="" data-u="home"></button><button class="sb" id="bSnd" type="button" aria-label="Настройки"><img alt="" data-u="snd"></button><button class="sb" id="bAdm" type="button" aria-label="Админ-панель"><img alt="" data-u="gear"></button><button class="sb" id="zRing" type="button" aria-label="Ударить в набат" hidden><img alt=""><i></i></button></div>
 <div class="dock">
 <div class="mini" id="mini"><canvas id="mapC" width="160" height="208" role="img" aria-label="Мини-карта: коснитесь, чтобы перейти"></canvas></div>
 <div class="insp" id="insp">
@@ -53,6 +53,7 @@
     <div class="acts" id="upgActs" hidden>
       <button class="ab" id="bUpg" type="button"><span>Улучшения деревни</span></button>
     </div>
+    <div class="acts" id="bellActs" hidden><button class="ab" id="bRing" type="button"><span>Ударить в набат</span><span class="bc" id="bRingC"></span></button></div>
     <div class="acts" id="jobActs" hidden></div>
     <div class="acts" id="denActs" hidden></div>
     <div class="acts" id="heroActs" hidden></div>
@@ -161,6 +162,9 @@
       <div id="boonL"></div>
       <button class="ab" id="boonR" type="button"></button>
     </div>
+  </div>
+  <div class="overlay" id="fate" hidden>
+    <div class="card"><h2 id="fateN"></h2><p id="fateT"></p><div id="fateL"></div></div>
   </div>
   <div class="overlay adm" id="log" hidden>
     <div class="card">

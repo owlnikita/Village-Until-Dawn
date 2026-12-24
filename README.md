@@ -25,6 +25,7 @@ npm run assets -- <папка с паками KayKit>   # только если 
 - Командир врага: `src/sim/ai.js` (16 тактик, память о прошлых ночах, выбор стороны)
 - Летопись: `src/sim/saga.js` (капитаны отрядов, знамения `OMENS`, боссы `BOSSES`, дары `BOONS`, поручения `TASKS`, финал 30-го дня), окна в `src/ui/saga.js`
 - Чудеса: `src/sim/wonder.js` (12 редких событий `WONDERS`, когда и где они случаются), рисунок в `src/view/wonder.js`, дневник в летописи; вызвать для проверки можно из админ-панели
+- Колокол: `src/sim/bell.js` (5 уровней, цены `BELL_COST`, способности `BELLP`); повороты судьбы: `src/sim/fate.js` (`FATES`)
 - Волки и псарня: `src/sim/wolves.js`
 - Длина ночи: `NIGHT_H` в `src/sim/core.js`; запрет стройки в тумане: `fogCells` в `src/sim/map.js`
 - Скорость: у моделей есть лёгкая версия для дали и силуэт для теней (`tools/build-assets.mjs`), качество подстраивается под телефон в `watchQuality` (`src/view/render.js`)

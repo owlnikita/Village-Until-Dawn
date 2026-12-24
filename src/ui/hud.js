@@ -28,7 +28,7 @@ function updateHud(){
   se.hidden=UITH.wc&&vw<500&&ph!=='day';syncSkinUi();
   const tk=Math.round(T)+(G.demon?1000:0)+(G.blessed?500:0);
   if(updateHud._tk!==tk){updateHud._tk=tk;const pc=x=>(x/T*100).toFixed(2);document.querySelector('.track').style.background='linear-gradient(90deg,#ffc65a 0 '+pc(DUSK)+'%,#e0703f 0 '+pc(NSTART)+'%,#35477f 0 '+pc(BURN)+'%,#d99a6a 0 100%)';}
-  hudSaga();if(UITH.wc)hudFort();
+  hudSaga();hudRing();if(UITH.wc)hudFort();
   refreshUi(false);
 }
 

@@ -41,11 +41,11 @@ function rayBox(sx,sy,x0,y0,z0,x1,y1,z1){
   for(let k=0;k<3;k++){const p=(lo[k]-e[k])/d[k],q=(hi[k]-e[k])/d[k];a=Math.max(a,Math.min(p,q));b=Math.min(b,Math.max(p,q));}
   return a<=b?a:-1;
 }
-const PICK_H={bell:1.5,house:1.1,wood:1,stone:.7,farm:.35,market:.7,tower:1.6,barracks:1.1,academy:2.2,wall:.6,statue:1.1,lookout:2,hearth:.6,fisher:1,den:.8,ballista:.85,frost:1.3,trap:.2,roost:1.7,kennel:.75};
+const pickH=b=>b.type==='bell'?[0,1.5,1.9,2.3,2.4,2.9][b.lvl]||1.5:PICK_H[b.type],PICK_H={bell:1.5,house:1.1,wood:1,stone:.7,farm:.35,market:.7,tower:1.6,barracks:1.1,academy:2.2,wall:.6,statue:1.1,lookout:2,hearth:.6,fisher:1,den:.8,ballista:.85,frost:1.3,trap:.2,roost:1.7,kennel:.75};
 /* касание: сначала то, что видно под пальцем (здания, деревья), затем земля */
 function pickCell(cx,cy){
   const r=canvas.getBoundingClientRect(),sx=cx-r.left,sy=cy-r.top,g=rayTerrain(sx,sy);let best=1e9,res=null;
-  G.buildings.forEach(b=>{const n=bs(b),y=heightAt(b.c+n/2,b.r+n/2),m=.06,t=rayBox(sx,sy,b.c+m,y,b.r+m,b.c+n-m,y+PICK_H[b.type],b.r+n-m);if(t>=0&&t<best){best=t;res={c:b.c,r:b.r,x:ex(b),y:bcy(b)};}});
+  G.buildings.forEach(b=>{const n=bs(b),y=heightAt(b.c+n/2,b.r+n/2),m=.06,t=rayBox(sx,sy,b.c+m,y,b.r+m,b.c+n-m,y+pickH(b),b.r+n-m);if(t>=0&&t<best){best=t;res={c:b.c,r:b.r,x:ex(b),y:bcy(b)};}});
   const c0=Math.floor(g[0]),r0=Math.floor(g[1]);
   for(let y=r0-2;y<=r0+2;y++)for(let x=c0-2;x<=c0+2;x++){
     if(x<0||y<0||x>=COLS||y>=ROWS)continue;const d=decor[y][x];if(!d)continue;

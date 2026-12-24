@@ -112,7 +112,7 @@ await B('pine', nat('tree_single_A'), { s: 1.08, tint: leafy }); await B('oakk',
 for (const l of ['A', 'B', 'C', 'D', 'E']) await B('rock' + l, nat('rock_single_' + l), { s: 1.6 });
 for (const l of ['A', 'B', 'C']) await B('mount' + l, nat('mountain_' + l), { s: 1, tint: leafy });
 for (const [n, f] of [['barrel', 'barrel'], ['crate', 'crate_A_big'], ['crates', 'crate_long_A'], ['lumber', 'resource_lumber'], ['stones', 'resource_stone'], ['sack', 'sack'], ['wheelbarrow', 'wheelbarrow'], ['target', 'target'], ['rack', 'weaponrack'], ['bucket', 'bucket_water'], ['pallet', 'pallet']]) { if (fs.existsSync(HEX + prp(f))) await B('p_' + n, prp(f), { lod: [260, 110] }); else console.log('нет', f); }
-const NOLOD = new Set(['trap', 'ice', 'meat', 'leafy', 'saucer', 'aerostat', 'skylamp', 'skyfish']);   /* мелочь, которую упрощение портит до неузнаваемости */
+const NOLOD = new Set(['trap', 'ice', 'meat', 'leafy', 'saucer', 'aerostat', 'skylamp', 'skyfish', 'bellsun']);   /* мелочь, которую упрощение портит до неузнаваемости */
 for (const n in statics) finish(n, triOf(statics[n]), n === 'crop' ? [720, 240] : NOLOD.has(n) ? [1e9] : [1e9, Math.max(24, Math.round(statics[n].i.length / 3 * .4))]);
 
 // ---------- персонажи: один скелет на всех ----------
