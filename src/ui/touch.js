@@ -14,6 +14,8 @@ canvas.addEventListener('pointerdown',e=>{
   /* монстра бьём сразу по касанию, палец попадает в него с запасом */
   const m=pickUnit(G.mobs,p.x,p.y,34,.35,o=>!o.guard&&!o.dead&&(ADM.reveal||!inFog(o.x,o.y)));
   if(m){const d=tapDmg();sagaTap(m);if(boon('sky'))G.mobs.slice().forEach(o=>{if(o!==m&&!o.dead&&!o.guard&&dist(o.x,o.y,m.x,m.y)<34)hitMob(o,d*.5);});hitMob(m,d);if(m.dead)taskEv('tap');p.used=true;return;}
+  /* зверь, который сейчас нападает: волк или крокодил */
+  if(!G.mode&&G.fauna){const a=pickUnit(G.fauna.animals,p.x,p.y,32,.3,o=>o.hostile>0&&(o.sp==='wolf'||o.sp==='croc')&&!o.away&&(ADM.reveal||!inFog(o.x,o.y)));if(a){hitAnimal(a,tapDmg());AUD.play('hit');p.used=true;return;}}
   if(pickStar(p.x,p.y)){p.used=true;return;}
   if(G.mode){hoverAt(p.x,p.y);return;}
   if(pickSick(p.x,p.y)||pickMeteor(p.x,p.y)||pickOre(p.x,p.y)||pickWonder(p.x,p.y)){p.used=true;return;}
@@ -46,6 +48,7 @@ function tap(cx,cy){
   if(!running||G.over||G.trade||G.pick||G.ask)return;updateCam();
   if(G.mode){hoverAt(cx,cy);const h=G.hover;if(!h)return;tryBuild(h.c,h.r);return;}
   const cv=G.caravan;if(cv&&pickUnit([cv],cx,cy,46,.5,()=>true)&&tapCaravan({x:cv.x,y:cv.y}))return;
+  if(!G.msel&&pickRuin(cx,cy))return;
   if(G.lily&&pickUnit([G.lily],cx,cy,34,.3,()=>true)&&pickLily({x:G.lily.x,y:G.lily.y-10}))return;
   const cp=pickUnit(G.camps,cx,cy,Math.max(36,44*cam.z),.4,o=>!o.dead);if(cp&&tapCamp({x:cp.x,y:cp.y-14}))return;
   if(!G.msel&&!G.cine){

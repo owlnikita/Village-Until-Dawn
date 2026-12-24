@@ -25,6 +25,7 @@ npm run assets -- <папка с паками KayKit>   # только если 
 - Интерфейс «Крепость»: `src/fort.css` и `src/ui/fort.js` (мини-карта, круг дня и ночи), рамы рисует `tools/ui-art.py` (numpy, Pillow). Прежний вид: Настройки → Интерфейс → Прежний
 - Командир врага: `src/sim/ai.js` (16 тактик, память о прошлых ночах, выбор стороны)
 - Летопись: `src/sim/saga.js` (капитаны отрядов, знамения `OMENS`, боссы `BOSSES`, дары `BOONS`, поручения `TASKS`, финал 30-го дня), окна в `src/ui/saga.js`
+- Автопилот: `src/sim/autopilot.js` (характеры `APP`, решения `apThink`, касания `apHands`, стены `apFence`)
 - Чудеса: `src/sim/wonder.js` (12 редких событий `WONDERS`, когда и где они случаются), рисунок в `src/view/wonder.js`, дневник в летописи; вызвать для проверки можно из админ-панели
 - Колокол: `src/sim/bell.js` (5 уровней, цены `BELL_COST`, способности `BELLP`); повороты судьбы, в том числе чума: `src/sim/fate.js` (`FATES`), землетрясение: `src/sim/quake.js`
 - Знамя: `src/sim/banner.js` (рисунки `FIELDS`, гербы `EMBL`), полотнище в 3D `src/view/flag.js`; слоты сохранений в `src/ui/menu.js`, список и редактор в `src/ui/saves.js`

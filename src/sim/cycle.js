@@ -100,7 +100,7 @@ function update(dt){
   updateExpeditions(dt);
   updateDens(dt);
   updateLegion(dt);
-  updateMobs(dt);sagaUpdate(dt);updateWonder(dt);updateBell(dt);updateFate(dt);updatePlague(dt);
+  updateMobs(dt);sagaUpdate(dt);updateWonder(dt);updateBell(dt);updateFate(dt);updatePlague(dt);updateLegacy(dt);
   updateFauna(dt);
   updateTowers(dt);
   updateBurn(dt);
@@ -115,7 +115,7 @@ function getBest(d){
 }
 function gameOver(){
   G.over=true;live=false;
-  slotDrop(slotCur);$('oFlag').src=flagUrl(flagOf(),180);$('oName').textContent=G.vname||'Деревня';
+  pastAdd();slotDrop(slotCur);$('oFlag').src=flagUrl(flagOf(),180);$('oName').textContent=G.vname||'Деревня';
   const score=G.day-1,dk=G.diff||'hard',pb=getBest(dk);
   if(score>pb){try{localStorage.setItem('derevnya-best-'+dk,String(score));}catch(e){}}
   $('oNights').textContent=score;$('oBest').textContent=Math.max(score,pb);$('oKills').textContent=G.kills;$('oDiff').textContent=diffName(dk);

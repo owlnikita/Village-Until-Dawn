@@ -138,7 +138,7 @@ function hitBuilding(b,d){
   d*=(1-0.05*upLv('armor'))*dmgIn()*(1+.15*boon('blood'));
   b.hp-=d;b.flash=0.12;sfxAt('bhit',ex(b),bcy(b));
   popText(ex(b),b.r*S,'-'+Math.round(d),'#ff8a7a');
-  bellHurt(b);if(b.hp<=0&&!phoenix(b))destroyB(b);
+  bellHurt(b);lastStand(b);if(b.hp<=0&&!phoenix(b))destroyB(b);
 }
 function hitVillager(v,d){
   if(ADM.god)return;

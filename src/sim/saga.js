@@ -159,7 +159,10 @@ function sagaUpdate(dt){
 }
 function pickStar(cx,cy){
   const s=G.stars&&G.stars.length?pickUnit(G.stars,cx,cy,36,.3,()=>true):null;if(!s)return false;
-  G.stars.splice(G.stars.indexOf(s),1);const k=['wood','stone','coin','coin'][Math.floor(Math.random()*4)],n=8+2*G.day;G.res[k]+=n;popText(s.x,s.y-14,'+'+n+' '+{wood:'дерева',stone:'камня',coin:'монет'}[k],'#ffe9a0');dust(s.x,s.y,'#ffe9a0',14);AUD.play('coins');taskEv('star');return true;
+  takeStar(s);return true;
+}
+function takeStar(s){
+  G.stars.splice(G.stars.indexOf(s),1);const k=['wood','stone','coin','coin'][Math.floor(Math.random()*4)],n=8+2*G.day;G.res[k]+=n;popText(s.x,s.y-14,'+'+n+' '+{wood:'дерева',stone:'камня',coin:'монет'}[k],'#ffe9a0');dust(s.x,s.y,'#ffe9a0',14);AUD.play('coins');taskEv('star');
 }
 /* ---------- поручения ---------- */
 const TASKS={
@@ -186,7 +189,7 @@ const CHAP=[[1,'Глава I. Первые огни'],[11,'Глава II. Дол
 function chapter(){if(G.won)return 'Бесконечная ночь';let s='';CHAP.forEach(c=>{if(G.day>=c[0])s=c[1];});return s;}
 function sagaBeforeDawn(){const t=G.task;if(t&&!t.done&&t.id==='safe'&&!(G.ai&&G.ai.lostB>0))taskEv('safe');}
 function sagaDawn(){
-  G.stars=[];G.starT=undefined;omenRoll();taskRoll();fateDawn();wonderDawn();
+  G.stars=[];G.starT=undefined;omenRoll();taskRoll();fateDawn();wonderDawn();visitDawn();
   let s='';if(BELLB_())BELLB_().rang=2.6;if(G.omen)s=' Знамение: «'+OMENS[G.omen.id].n+'». '+OMENS[G.omen.id].d;else if(isBossDay(G.day))s=' Сегодня придёт '+bossName(G.day)+'!';
   if(!G.won&&(G.day===11||G.day===21))s=' '+chapter()+'.'+s;
   if(G.won===1){G.won=2;setTimeout(sagaWin,900);}
@@ -198,7 +201,7 @@ function boonOffer(rare){
   if(G.pick)return;const w={};for(const k in BOONS){const b=BOONS[k];if(boon(k)>=b.max||(b.ok&&!b.ok())||(b.rare&&!rare&&G.day<10))continue;w[k]=(b.risk?.6:1)*(boon(k)?1.35:1)*(b.rare&&rare?2.5:1);}
   const l=[];while(l.length<3){const k=aiPick(w);if(!k)break;l.push(k);delete w[k];}
   if(!l.length){G.res.coin+=100;return;}
-  if(AP.on){boonTake(l[Math.floor(Math.random()*l.length)]);return;}
+  if(AP.on){boonTake(apBoon(l));return;}
   G.pick=l;boonShow();
 }
 function boonTake(k){G.boons[k]=boon(k)+1;G.pick=null;if(G.reroll)G.reroll=0;if(k==='keen')refreshUi(true);}
