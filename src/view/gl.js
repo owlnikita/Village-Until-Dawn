@@ -17,9 +17,9 @@ function m4look(e,t,up){const z=v3norm([e[0]-t[0],e[1]-t[1],e[2]-t[2]]),x=v3norm
 const LM_M=8,LM_W=COLS+LM_M*2,LM_H=ROWS+LM_M*2;
 /* ---------- шейдеры ---------- */
 const GLSL_HEAD='#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DShadow;\n'+
-'layout(std140) uniform Frame{mat4 uVP;mat4 uSM;vec4 uSun;vec4 uSunC;vec4 uSky;vec4 uGnd;vec4 uFog;vec4 uSeason;vec4 uTime;vec4 uCam;vec4 uFx;vec4 uQk;};\n'+
+'layout(std140) uniform Frame{mat4 uVP;mat4 uSM;vec4 uSun;vec4 uSunC;vec4 uSky;vec4 uGnd;vec4 uFog;vec4 uSeason;vec4 uTime;vec4 uCam;vec4 uFx;vec4 uQk;vec4 uWk;vec4 uDr;};\n'+
 /* землетрясение: uQk — эпицентр xz, секунды, сила. Все вершины мира качает одна и та же волна, поэтому дома едут вместе с землёй */
-'vec3 quake(vec3 p){if(uQk.w<.0005)return p;vec2 d=p.xz-uQk.xy;float r=length(d),k=uQk.w*exp(-r*.055)*smoothstep(0.,2.,uQk.z*6.-r);p.y+=k*(sin(r*1.7-uQk.z*8.5)+.35*sin(p.x*3.1+uQk.z*17.));p.xz+=(d/max(r,.3))*k*.35*cos(r*1.7-uQk.z*8.5);return p;}\n'+
+'vec3 quake(vec3 p){p.y+=uWk.x+uWk.y*(p.x-20.)+uWk.z*(p.z-26.);if(uQk.w<.0005)return p;vec2 d=p.xz-uQk.xy;float r=length(d),k=uQk.w*exp(-r*.055)*smoothstep(0.,2.,uQk.z*6.-r);p.y+=k*(sin(r*1.7-uQk.z*8.5)+.35*sin(p.x*3.1+uQk.z*17.));p.xz+=(d/max(r,.3))*k*.35*cos(r*1.7-uQk.z*8.5);return p;}\n'+
 '#define LMAPV vec4('+LM_M.toFixed(1)+','+(1/LM_W).toFixed(8)+','+(1/LM_H).toFixed(8)+',0.)\n'+
 '#define MAPSZ vec2('+COLS.toFixed(1)+','+ROWS.toFixed(1)+')\n';
 /* uSun: xyz направление, w сила; uSeason: лето, осень, зима, снег; uTime: секунды, ветер, дождь, ночь; uCam: xyz, w=без тумана; uFx: обморожение, гроза, вспышка, масштаб */
@@ -53,7 +53,7 @@ vec3 lit(vec3 c,vec3 n,float glow,float spec){
 }
 vec3 finish(vec3 o){
   float v=max(texture(uLM,lmUV(vW.xz)).a,uCam.w);
-  float ns=texture(uNoise,vW.xz*.045+vec2(uTime.x*.006,-uTime.x*.004)).r*.6+texture(uNoise,vW.xz*.11-vec2(uTime.x*.011,uTime.x*.003)).g*.4;
+  vec2 fp=vW.xz+uDr.xy;float ns=texture(uNoise,fp*.045+vec2(uTime.x*.006,-uTime.x*.004)).r*.6+texture(uNoise,fp*.11-vec2(uTime.x*.011,uTime.x*.003)).g*.4;
   v=smoothstep(.12,.88,v+(ns-.5)*.55*(1.-abs(v*2.-1.)));
   /* за краем карты только туман */
   vec2 eg=max(-vW.xz,vW.xz-MAPSZ);float ot=smoothstep(.15,1.5,max(eg.x,eg.y)+(ns-.5)*.6)*step(uCam.w,1.5);v*=1.-ot;   /* uCam.w=2: рисуем значок, а не карту */
@@ -63,11 +63,15 @@ vec3 finish(vec3 o){
   float mx=max(o.r,max(o.g,o.b));if(mx>.6)o*=(.6+(mx-.6)/(1.+(mx-.6)*2.2))/mx;
   return sqrt(clamp(o,0.,1.));
 }
+vec3 finishOut(vec3 o){
+  vec2 fp=vW.xz+uDr.xy;float ns=texture(uNoise,fp*.045+vec2(uTime.x*.006,-uTime.x*.004)).r*.6+texture(uNoise,fp*.11).g*.4;vec3 hid=uFog.rgb*(.62+.75*ns);
+  o=mix(hid,o,smoothstep(-.35,1.9,vW.y+(ns-.5)*1.3)*.92);float mx=max(o.r,max(o.g,o.b));if(mx>.6)o*=(.6+(mx-.6)/(1.+(mx-.6)*2.2))/mx;return sqrt(clamp(o,0.,1.));
+}
 `;
 /* туман вокруг карты: продолжает тот же рисунок за пределами сетки земли */
 const VS_FOGP=GLSL_HEAD+`layout(location=0) in vec2 aP;out vec2 vP;void main(){vP=aP;gl_Position=uVP*vec4(aP.x,0.,aP.y,1.);}`;
 const FS_FOGP=GLSL_HEAD+`uniform sampler2D uNoise;in vec2 vP;out vec4 o;void main(){
-  float ns=texture(uNoise,vP*.045+vec2(uTime.x*.006,-uTime.x*.004)).r*.6+texture(uNoise,vP*.11-vec2(uTime.x*.011,uTime.x*.003)).g*.4;
+  vec2 fp=vP+uDr.xy;float ns=texture(uNoise,fp*.045+vec2(uTime.x*.006,-uTime.x*.004)).r*.6+texture(uNoise,fp*.11-vec2(uTime.x*.011,uTime.x*.003)).g*.4;
   o=vec4(sqrt(clamp(uFog.rgb*(.62+.75*ns),0.,1.)),1.);}`;
 const GLSL_INST=`
 layout(location=0) in vec4 aPos;layout(location=1) in vec4 aNor;layout(location=2) in vec4 aCol;
@@ -96,7 +100,8 @@ void main(){
   if(aBF.y>.5&&aBF.y<1.5){
     vec3 t=iC.rgb;
     if(iD.w>0.){float h=fract(sin(dot(floor(iA.xz*7.),vec2(12.99,78.23)))*43758.5);   /* листва: осенью желтеет и краснеет вразнобой */
-      vec3 a=h<.33?vec3(.93,.62,.12):(h<.66?vec3(.85,.30,.13):vec3(.93,.78,.25));t=mix(t,a,clamp(uSeason.y*1.5-h*.5,0.,1.)*(1.-tz)*(1.-uSeason.z));}
+      vec3 a=h<.33?vec3(.93,.62,.12):(h<.66?vec3(.85,.30,.13):vec3(.93,.78,.25));t=mix(t,a,clamp(uSeason.y*1.5-h*.5,0.,1.)*(1.-tz)*(1.-uSeason.z));
+      if(uDr.w>.01){vec3 d=uDr.z<1.5?mix(vec3(.42,.74,.24),vec3(.62,.86,.30),h):uDr.z<2.5?mix(vec3(.62,.80,.92),vec3(.80,.92,1.),h):uDr.z<3.5?(h<.3?vec3(1.,.90,.93):h<.65?vec3(.97,.66,.78):vec3(.90,.52,.68)):mix(vec3(.86,.34,.14),vec3(.95,.60,.20),h);t=mix(t,d,clamp(uDr.w*1.7-h*.7,0.,1.)*(uDr.z>1.5&&uDr.z<2.5?.55:.9));}}
     c*=t;
   }
   float L=dot(c,vec3(.33));
@@ -117,7 +122,7 @@ void main(){
   if(vF>2.5){glow=.55+1.5*max(uTime.w,.25);}
   else if(vF>1.5){float on=smoothstep(.1,.5,uTime.w)*vI.x;c=mix(vec3(.05,.07,.1),c,.25+.75*on);glow=2.6*on;}
   else{glow=max(vI.x-1.,0.);float sn=vI.y*smoothstep(.45,.8,n.y+(texture(uNoise,vW.xz*.6).r-.5)*.5); if(vI.z>-1.5)c=mix(c,vec3(.84,.89,.95),sn*.9);}
-  o=vec4(finish(lit(c,n,glow,0.)),1.);
+  vec3 q=lit(c,n,glow,0.);o=vec4(vI.z<-2.5?finishOut(q):finish(q),1.);
 }`;
 const VS_DEPTH=GLSL_HEAD+GLSL_INST+`void main(){vec3 w,n;place(w,n);w=quake(w);vec4 p=uSM*vec4(w,1.);gl_Position=vec4(p.xyz*2.-1.,1.);}`;
 const FS_NONE=GLSL_HEAD+`void main(){}`;
@@ -156,6 +161,7 @@ float sl=smoothstep(.93,.78,n.y)*(1.-z.b),st=smoothstep(.76,.60,n.y+(n3.g-.5)*.2
   /* снег */
   float sn=max(uSeason.w*(1.-ds),tz);float sk=smoothstep(1.02,.55,(1.-sn)*1.25+.28*(n2.r-.5)+dk*.33+sl*.55+bk*.8);
   vec3 snow=mix(vec3(.78,.84,.91),vec3(.87,.91,.95),a);snow*=.97+.05*n3.r;c=mix(c,snow,sk*step(.02,sn));
+  if(uDr.w>.01){vec3 d=uDr.z<1.5?vec3(.96,1.10,.82):uDr.z<2.5?vec3(.90,1.,1.12):uDr.z<3.5?vec3(1.10,.97,.98):vec3(1.22,.92,.66);c*=mix(vec3(1.),d,uDr.w*(1.-dk*.6));if(uDr.z>2.5&&uDr.z<3.5)c=mix(c,vec3(.98,.76,.84),uDr.w*.75*smoothstep(.66,.74,n3.g*.55+n2.r*.45)*(1.-sk*step(.02,sn)));}
   c*=1.-.35*uTime.z*(1.-tz)*(1.-uSeason.w)*(1.-ds);
   c*=c;
   o=vec4(finish(lit(c,n,0.,0.)),1.);

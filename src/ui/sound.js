@@ -16,6 +16,7 @@ function musicBiome(){
 /* что должна играть музыка */
 function musicState(){
   if(!running||!G||G.over)return {theme:'off',menu:!running&&!(G&&G.over),level:G&&G.over?0:.8};
+  if(G.dark)return {theme:'demon',night:false,biome:'',level:G.paused?.35:1};
   const theme=G.demon?'demon':(G.blessed?'light':'human');
   const hush=G.cine&&G.cine.kind==='transform'&&!G.cine.flipped;   /* перед обрядом музыка стихает, звонят только колокола */
   return {theme:theme,night:isEvening(G.t),biome:musicBiome(),level:hush?0:(G.paused?.35:1),winter:(G.sv&&G.sv.winter||0)>0.5,autumn:(G.sv&&G.sv.autumn||0)>0.5};

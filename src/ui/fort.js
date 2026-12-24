@@ -38,6 +38,7 @@ function mmDraw(){
   x.fillStyle='#eafff0';G.villagers.forEach(v=>x.fillRect(v.x*U*k-1,v.y*U*k-1,2,2));
   G.heroes.forEach(h=>{if(!h.dead&&!h.in)dot(h.x*U,h.y*U,4,'#59c8ff');});
   G.mobs.forEach(m=>{if(!m.dead&&!m.guard&&(ADM.reveal||!inFog(m.x,m.y)))dot(m.x*U,m.y*U,3,'#ff3b30');});
+  if(G.tur&&G.tur.w>1){dot(COLS/2,1.1,10,'#8fbf5a');x.fillStyle='#ffd24a';x.fillRect(COLS/2*k-3,1.1*k-1,2,2);x.fillRect(COLS/2*k+1,1.1*k-1,2,2);}
   (G.ruins||[]).forEach(q=>{if(q.s)dot(q.x*U,q.y*U,6,q.s>1?'#9fd8ff':'#8d98a3');});
   if(G.caravan)dot(G.caravan.x*U,G.caravan.y*U,5,'#ffe9a8');
   /* что сейчас на экране */

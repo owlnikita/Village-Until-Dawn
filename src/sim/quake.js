@@ -8,7 +8,7 @@ function quakeStart(f){
   f.m=Math.round((3+4.2*Math.pow(Math.random(),1.45))*10)/10;const p=fateSpot(3,8);f.x=p[0];f.y=p[1];f.cr=[];f.ore=[];f.hit=0;f.tk=0;
   const n=f.m<4.2?0:Math.round(1+(f.m-4)*1.7),a0=rnd(0,6.283);
   for(let i=0;i<n;i++){let x=f.x,y=f.y,a=a0+i/n*6.283+rnd(-.35,.35);const l=[[x,y]],k=Math.round(4+(f.m-4)*3.2+rnd(0,3));for(let j=0;j<k;j++){a+=rnd(-.55,.55);const d=rnd(15,30);x+=Math.cos(a)*d;y+=Math.sin(a)*d;if(x<8||y<8||x>W-8||y>H-8)break;l.push([Math.round(x),Math.round(y)]);}if(l.length>2)f.cr.push(l);}
-  toast('Земля задрожала… Звери бегут, птицы сорвались с деревьев.','warn',3200);AUD.play('boom',{rate:.42,v:.5});for(let i=0;i<3;i++)spawnBirds();
+  toast(G.tur&&G.tur.w>1?'Она потянулась, и земля задрожала…':'Земля задрожала… Звери бегут, птицы сорвались с деревьев.','warn',3200);AUD.play('boom',{rate:.42,v:.5});for(let i=0;i<3;i++)spawnBirds();
 }
 /* сила волны сейчас: 0..1 */
 function quakeAmp(f){

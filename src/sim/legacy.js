@@ -26,7 +26,7 @@ const nights=n=>{const a=n%10,b=n%100;return n+(a===1&&b!==11?' ночь':a>1&&a
 FATES.ruin={n:'Развалины',hid:1,from:999,
   text(){const q=G.ruins[G.ruinI|0];return q.first?'Здесь стояла самая первая деревня. Никто не помнит, как она звалась и кто жил у этого колокола. Но кто-то сложил дрова так, словно ждал гостей.':
     '«'+q.n+'». '+(q.won?'Эта деревня дождалась рассвета и пала уже после него. ':'')+'Она продержалась '+nights(q.day)+'. Вы узнаёте знамя: вы сами его поднимали.';},
-  opts(){const k=30+5*G.day;return [{t:'Зажечь огонь памяти',c:{wood:k,stone:Math.round(k*.7)},s:'Имена будут помнить',go(){ruinLight(G.ruins[G.ruinI|0]);}},{t:'Постоять молча',s:'Вернуться можно в любой день',go(){}}];}};
+  opts(){const k=30+5*G.day;return [{t:'Зажечь огонь памяти',c:{wood:k,stone:Math.round(k*.7)},s:'Каждую ночь трое их жителей будут защищать деревню, а если колокол почти падёт, придут все',go(){ruinLight(G.ruins[G.ruinI|0]);}},{t:'Постоять молча',s:'Вернуться можно в любой день',go(){}}];}};
 function ruinLight(q){
   if(!q||q.s===2)return;q.s=2;q.lt=G.tt;AUD.play('bellToll');AUD.play('bless');fxPulse(q.x,q.y,170,'#9fd8ff');dust(q.x,q.y,'#ffe0a0',26);
   toast(q.first?'Огонь разгорелся сам. Где-то далеко отозвался колокол.':'Огонь горит. «'+q.n+'» снова видно издалека.','good',5200);
@@ -73,7 +73,7 @@ function updateVisit(dt){
   else{let ok=0;v.w.forEach((o,i)=>{if(moveTo(o,v.hx+i*12-12,v.hy,50,dt))ok++;});if(ok===3||v.t>45)G.visit=null;}
 }
 function updateLegacy(dt){
-  G.lgT=(G.lgT||0)-dt;if(G.lgT<=0){G.lgT=.5;(G.ruins||[]).forEach(q=>{if(!q.s&&!inFog(q.x,q.y)){q.s=1;toast(q.first?'В тумане показались старые развалины…':'В тумане показались развалины. Знамя кажется знакомым…','warn',5200);AUD.play('bellToll',{v:.45});}});}
+  G.lgT=(G.lgT||0)-dt;if(G.lgT<=0){G.lgT=.5;(G.ruins||[]).forEach(q=>{if(!q.s&&!inFog(q.x,q.y)){q.s=1;toast(q.first?'В тумане показались старые развалины. Коснитесь их.':'В тумане показались развалины. Знамя кажется знакомым… Коснитесь их.','warn',5200);AUD.play('bellToll',{v:.45});}});}
   updateSouls(dt);updateVisit(dt);
 }
 const LEG0=()=>({ruins:null,ruinI:0,souls:[],soulDay:0,hostT:0,stood:0,visD:0,visP:null,visit:null});

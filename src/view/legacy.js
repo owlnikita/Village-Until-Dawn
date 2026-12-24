@@ -9,7 +9,7 @@ function drawLegacy(){
     const px=x+.78,pz=z-.72;put(MODELS.flagpole,px,y,pz,0,lit?1.15:.92,STEEL,po({sw:-2}));addFlag(px+.02,y+(lit?2.18:1.74),pz,lit?.92:.74,lit?.66:.50,i*3,q.flag,!lit);
     if(lit){flame(x,y+.16,z+.12,1.45);flame(x+.12,y+.12,z+.18,.9);light(x,z,4.4,mix3(WARM,[.5,.8,1],.35),.55+.6*nightAlpha(G.t));VISQ.push(x,z,3.4,0,0,0,1);if(Math.random()<FDT*7)part(x+rnd(-.2,.2),y+.5,z+rnd(-.1,.2),0,rnd(.5,1),0,1.7,.06,Math.random()<.5?[1,.75,.35]:[.6,.85,1],.95,-.06,true);
       if(nightAlpha(G.t)>.3)for(let j=0;j<5;j++){const a=ph*.25+j*1.257;wpart(x+Math.cos(a)*1.15,y+.45+.18*Math.sin(ph*1.3+j*2),z+Math.sin(a)*1.0,.07,[.6,.88,1],.75,true);}}
-    else if(q.s===1){VISQ.push(x,z,2.1,0,0,0,1);ring(x,z,1.35+.06*Math.sin(NOW*2.2),[.62,.80,1],.35+.15*Math.sin(NOW*2.2),.05,TRIA);if(Math.random()<FDT*1.5)part(x+rnd(-.7,.7),y+.2,z+rnd(-.6,.6),0,.22,0,2.4,.06,[.55,.75,1],.6,-.02,true);}
+    else if(q.s===1){VISQ.push(x,z,2.1,0,0,0,1);if(cam.z>.6)LABELQ.push([x,y+1.5,z,'Коснитесь',[.78,.90,1],15,.75+.25*Math.sin(NOW*3)]);ring(x,z,1.35+.06*Math.sin(NOW*2.2),[.62,.80,1],.35+.15*Math.sin(NOW*2.2),.05,TRIA);if(Math.random()<FDT*1.5)part(x+rnd(-.7,.7),y+.2,z+rnd(-.6,.6),0,.22,0,2.4,.06,[.55,.75,1],.6,-.02,true);}
   });
   (G.souls||[]).forEach(o=>{
     const s=vst(o),k=clamp(o.age*1.2,0,1)*(o.bye?clamp(o.bye/1.5,0,1):1);if(!onView(s.x,s.z,1))return;const y=Math.max(WATER_Y,heightAt(s.x,s.z))+.10+.04*Math.sin(NOW*2+o.id);

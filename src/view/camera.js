@@ -65,7 +65,7 @@ function pickUnit(list,cx,cy,rad,hh,ok){
    Запас: клетка и ещё 13% высоты экрана вниз и вверх, где лежат панели */
 function clampCam(){
   const ww=vw/cam.z,wh=vh/cam.z,c=Math.abs(Math.cos(cam.a)),s=Math.abs(Math.sin(cam.a)),lo=vh<520,q=lo?0:Math.min(3.5*S,wh*.13),m=lo?.2*S:S,mx=m+q*s,my=m+q*c;
-  cam.x=clamp(cam.x+ww/2,-mx,W+mx)-ww/2;cam.y=clamp(cam.y+wh/2,-my,H+my)-wh/2;
+  const ex=G&&G.tur&&G.tur.w>1?3.5*S:0;cam.x=clamp(cam.x+ww/2,-mx-ex,W+mx+ex)-ww/2;cam.y=clamp(cam.y+wh/2,-my-(G&&G.tur&&G.tur.w?5.5*S:0),H+my)-wh/2;
 }
 function zoomAt(sx,sy,nz){
   camAnim=null;nz=clamp(nz,cam.minZ,cam.maxZ);updateCam();

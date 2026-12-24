@@ -6,6 +6,12 @@
    Прогресс общий для всех игр (localStorage). */
 const ACH_KEY='derevnya-ach';
 const ACH={
+  dark_first:{
+    name:'Тёмная сторона',desc:'Разрушьте колокол в игре за тьму',on:['dark'],test:()=>Object.keys(DKREC).some(k=>DKREC[k]>=2),reward:{text:'тьма довольна вами'}
+  },
+  dark_all:{
+    name:'Повелитель тьмы',desc:'Пройдите весь поход тьмы на три звезды',on:['dark'],test:()=>DARKMAPS.length>0&&DARKMAPS.every(c=>(DKREC[dkId(c)]|0)>=3),reward:{text:'вас боятся даже боссы'}
+  },
   wonder_first:{
     name:'Своими глазами',desc:'Увидьте одно из редких чудес',on:['wonder'],test:()=>wonderCount()>=1,
     reward:{text:'открыт «Дневник чудес» в летописи'}
