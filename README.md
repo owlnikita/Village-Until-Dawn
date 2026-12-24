@@ -29,7 +29,7 @@ npm run assets -- <папка с паками KayKit>   # только если 
 - Местные враги земель и четыре их исполина, огонь на постройках: `src/sim/foes.js`, `src/view/foes.js`; уровни воздушного корабля: `SHIPS` в `src/sim/air.js`
 - Цитадель (рост, скверна, звёзды, налёты): `src/sim/citadel.js`, `src/view/citadel.js`, скверна в шейдере земли через `uCt`
 - Исполины (колосс, паучиха, червь): `src/sim/colossus.js`, червь рисуется в `src/view/colossus.js`
-- Миры и земли: `src/sim/world.js` (карты `rv=4`: место деревни, набор земель, `BIOMES`), воздух и свет земель `src/view/world.js`
+- Миры и земли: `src/sim/world.js` (карты `rv=4` — 40×52, `rv=5` — 60×78, размер задаёт `mapDim`: место деревни, набор земель, `BIOMES`), воздух и свет земель `src/view/world.js`
 - Кристаллы-исполины и древние внутри: `genGiants`, `ANCIENT` в `src/sim/world.js`, полупрозрачный проход `PR.gem` в `src/view/render.js`; дома грибного леса и хрустальной долины: `tools/biomes.mjs`
 - Воздушный караван, экспедиции к руинам, возрождение деревни: `src/sim/air.js`, `src/view/air.js`, `src/ui/air.js`
 - Автопилот: `src/sim/autopilot.js` (характеры `APP`, решения `apThink`, касания `apHands`, стены `apFence`)

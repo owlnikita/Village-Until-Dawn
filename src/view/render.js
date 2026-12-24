@@ -317,7 +317,7 @@ function drawModels(skin,shadow,gem){
 function drawDyn(d,arr,n,mode){const f=arr instanceof Float32Array?arr:new Float32Array(arr);gl.bindVertexArray(d.v);gl.bindBuffer(gl.ARRAY_BUFFER,d.b);gl.bufferData(gl.ARRAY_BUFFER,f,gl.STREAM_DRAW);gl.drawArrays(mode,0,n);STAT.dc++;}
 let FOGR=null;
 function drawFogRing(){
-  if(!FOGR){const a=-LM_M+.05,x=COLS+LM_M-.05,z=ROWS+LM_M-.05,B=90,q=(x0,z0,x1,z1)=>[x0,z0,x1,z0,x0,z1,x0,z1,x1,z0,x1,z1],d=new Float32Array([...q(-B,-B,COLS+B,a),...q(-B,z,COLS+B,ROWS+B),...q(-B,a,a,z),...q(x,a,COLS+B,z)]);
+  if(!FOGR){const a=-LM_M+.05,x=MAXC+LM_M-.05,z=MAXR+LM_M-.05,B=110,q=(x0,z0,x1,z1)=>[x0,z0,x1,z0,x0,z1,x0,z1,x1,z0,x1,z1],d=new Float32Array([...q(-B,-B,MAXC+B,a),...q(-B,z,MAXC+B,MAXR+B),...q(-B,a,a,z),...q(x,a,MAXC+B,z)]);
     FOGR=gl.createVertexArray();gl.bindVertexArray(FOGR);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);}
   useProg(PR.fogp);gl.disable(gl.CULL_FACE);gl.bindVertexArray(FOGR);gl.drawArrays(gl.TRIANGLES,0,24);gl.enable(gl.CULL_FACE);STAT.dc++;STAT.tri+=8;
 }
@@ -333,7 +333,7 @@ function render(){
   const sk=skyState(),SM=shadowMatrix();
   UB.set(CV.vp,0);UB.set(SM,16);
   UB.set([SUN.d[0],SUN.d[1],SUN.d[2],sk.ss, sk.sc[0],sk.sc[1],sk.sc[2],0, sk.sk[0],sk.sk[1],sk.sk[2],0, sk.gd[0],sk.gd[1],sk.gd[2],0, sk.fg[0],sk.fg[1],sk.fg[2],.94,
-    G.sv.summer||0,G.sv.autumn||0,G.sv.winter||0,G.snow, NOW%3600,WIND.w,G.rain,sk.na, CV.eye[0],CV.eye[1],CV.eye[2],ADM.reveal||G.dark?1:0, .35,stormK,flash,RDPR*vh/2/Math.tan(FOV/2),QK[0],QK[1],QK[2],QK[3],WK[0],WK[1],WK[2],0,DR[0],DR[1]%900,DR[2],DR[3],BELL.c+.5,BELL.r+.5,0,0,CTN[0],CTN[1],CTN[2],CTN[3]],32);
+    G.sv.summer||0,G.sv.autumn||0,G.sv.winter||0,G.snow, NOW%3600,WIND.w,G.rain,sk.na, CV.eye[0],CV.eye[1],CV.eye[2],ADM.reveal||G.dark?1:0, .35,stormK,flash,RDPR*vh/2/Math.tan(FOV/2),QK[0],QK[1],QK[2],QK[3],WK[0],WK[1],WK[2],0,DR[0],DR[1]%900,DR[2],DR[3],BELL.c+.5,BELL.r+.5,COLS,ROWS,CTN[0],CTN[1],CTN[2],CTN[3]],32);
   gl.bindBuffer(gl.UNIFORM_BUFFER,UBO);gl.bufferSubData(gl.UNIFORM_BUFFER,0,UB);
   uploadInst();
   /* 1. свет и видимость */
@@ -356,7 +356,7 @@ function render(){
   gl.clearColor(Math.sqrt(sk.fg[0]),Math.sqrt(sk.fg[1]),Math.sqrt(sk.fg[2]),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   useProg(PR.model);drawModels(false,false);useProg(PR.skin);drawModels(true,false);drawFlags();
   useProg(PR.terr);const tl=terrLOD[cam.z*RDPR<.75?1:0];for(let i=0;i<chunks.length;i++)if(chunks[i].vis){gl.bindVertexArray(chunks[i].vao);gl.drawElements(gl.TRIANGLES,tl.n,gl.UNSIGNED_SHORT,tl.o);STAT.dc++;STAT.tri+=tl.n/3;}
-  if(CV.x0<-7||CV.z0<-7||CV.x1>COLS+7||CV.z1>ROWS+7)drawFogRing();
+  if(CV.x0<-7||CV.z0<-7||CV.x1>MAXC+7||CV.z1>MAXR+7)drawFogRing();
   gl.enable(gl.BLEND);gl.depthMask(false);
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);useProg(PR.water);gl.bindVertexArray(waterG.vao);gl.drawElements(gl.TRIANGLES,waterG.n,gl.UNSIGNED_INT,0);STAT.dc++;
   if(MODELS.giant1.count+MODELS.giant2.count){gl.depthMask(true);useProg(PR.gem);drawModels(false,false,true);gl.depthMask(false);}   /* сквозь грани видно, кто внутри */

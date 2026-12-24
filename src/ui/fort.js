@@ -9,7 +9,7 @@ function uiTheme(t,keep){
 }
 /* ---------- мини-карта ---------- */
 const MM={c:$('mapC'),x:$('mapC').getContext('2d'),base:document.createElement('canvas'),fog:document.createElement('canvas'),key:'',fkey:'',t:0};
-MM.base.width=MM.fog.width=COLS;MM.base.height=MM.fog.height=ROWS;
+function mmSize(){if(MM.base.width!==COLS){MM.base.width=MM.fog.width=COLS;MM.base.height=MM.fog.height=ROWS;MM.key='';}}
 function mmBase(){
   const x=MM.base.getContext('2d'),d=x.createImageData(COLS,ROWS),win=G.season==='winter';
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
@@ -28,7 +28,7 @@ function mmFog(){
   x.putImageData(d,0,0);
 }
 function mmDraw(){
-  const k=MM.c.width/COLS,x=MM.x,key=[mapVer,decorVer,G.season,G.seed].join();
+  mmSize();const k=MM.c.width/COLS,x=MM.x,key=[mapVer,decorVer,G.season,G.seed].join();
   if(key!==MM.key){MM.key=key;mmBase();}
   mmFog();
   x.imageSmoothingEnabled=true;x.drawImage(MM.base,0,0,MM.c.width,MM.c.height);x.drawImage(MM.fog,0,0,MM.c.width,MM.c.height);

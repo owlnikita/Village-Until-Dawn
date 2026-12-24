@@ -35,7 +35,7 @@ function drawTurtle(){
   [[-6.6,12,-1],[COLS+6.6,12,1],[-6.6,ROWS-11,-1],[COLS+6.6,ROWS-11,1]].forEach((q,i)=>{if(!onView(q[0],q[1],5))return;const a=walk?Math.sin(turPh+(i===0||i===3?0:3.14)):0;put(MODELS.turleg,q[0],-1.1+.75*aw+.35*Math.max(0,a),q[1]+a*1.6,q[2]*1.2+a*.35,2.3,STEEL,po({sw:-3}));});
   /* мир, мимо которого она идёт */
   if(turVk>.02){const m=MODELS[TVIEW[turVd].isl];for(let i=0;i<12;i++){const sd=i&1,z0=((i*8.3+sd*3-DR[1])%100+100)%100-24,far=8.4+(i*37%5)*1.0,X=sd?COLS+far:-far,k=1.15+.5*Math.abs(Math.sin(i*2.7));if(onView(X,z0,4))put(m,X,-.2-(1-turVk)*3.4+.06*Math.sin(NOW*.8+i),z0,i*1.3,k,STEEL,po({sw:-3}));}}
-  const x=TUR_X*U,z=TUR_Z;if(!onView(x,z,9))return;
+  const x=turX()*U,z=TUR_Z;if(!onView(x,z,9))return;
   const v=turV||(turV={clip:null,t:0,bt:0}),look=!walk||t.look>0||G.ask==='turtle'||cam.y+vh/2/cam.z<3*S;turTurn+=((look?0:Math.PI)-turTurn)*Math.min(1,FDT*1.1);
   po();const ev=!G.demon&&isEvening(G.t);play(v,t.blink>0?'turtle.blink':ev?'turtle.sleep':t.w===1&&t.wt<4.4?'turtle.sleep':walk?'turtle.walk':'turtle.idle',1);PO.sw=-3;
   const hy=-4.6+4.7*aw+(ev?-.22:0)+(walk?.16*Math.sin(turPh*2):.10*Math.sin(NOW*.9));put(MODELS.rig_turtle,x,hy,z,turTurn,3.05,STEEL,PO);

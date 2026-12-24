@@ -20,7 +20,7 @@ function navDirty(){navVer++;}
 function navRebuild(){
   if(navBuilt===navVer&&navArr===G.buildings&&navLen===G.buildings.length)return;
   navBuilt=navVer;navArr=G.buildings;navLen=G.buildings.length;
-  if(!navWall)navWall=new Int32Array(COLS*ROWS);else navWall.fill(0);
+  if(!navWall)navWall=new Int32Array(MAXC*MAXR);else navWall.fill(0);
   G.buildings.forEach(b=>{if(b.type==='wall')navWall[b.r*COLS+b.c]=b.id;});
 }
 function tcol(x){return clamp(Math.floor(x/S),0,COLS-1);}
@@ -51,7 +51,7 @@ function moveOK(x0,y0,x1,y1,mob){
   const c0=tcol(x0),r0=trow(y0),c1=tcol(x1),r1=trow(y1);
   return (c0===c1&&r0===r1)||stepOK2(c0,r0,c1,r1,mob,-1);
 }
-const navC=new Int32Array(COLS*ROWS),navS=new Int32Array(COLS*ROWS),navP=new Int32Array(COLS*ROWS),navGc=new Float32Array(COLS*ROWS);
+const navC=new Int32Array(MAXC*MAXR),navS=new Int32Array(MAXC*MAXR),navP=new Int32Array(MAXC*MAXR),navGc=new Float32Array(MAXC*MAXR);
 let navStamp=0;
 const NAV_D=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 function navPath(sc,sr,gc,gr,mob){
@@ -65,7 +65,7 @@ function navPath(sc,sr,gc,gr,mob){
   const hh=(c,r)=>{const dx=Math.abs(c-gc),dy=Math.abs(r-gr);return Math.max(dx,dy)+0.4142*Math.min(dx,dy);};
   navGc[start]=0;navS[start]=navStamp;navP[start]=-1;push(start,hh(sc,sr));
   let best=start,bh=hh(sc,sr),exp=0,found=false;
-  while(heap.length&&exp<2500){
+  while(heap.length&&exp<3600){
     const it=pop(),id=it[1];
     if(navC[id]===navStamp)continue;
     navC[id]=navStamp;exp++;

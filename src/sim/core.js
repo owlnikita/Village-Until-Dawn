@@ -1,5 +1,8 @@
 'use strict';
-const S=40,COLS=40,ROWS=52,W=COLS*S,H=ROWS*S,PAD=0,VH=H+PAD;
+const S=40,PAD=0,MAXC=64,MAXR=80;   /* MAXC, MAXR: под столько клеток выделена память; сама карта бывает двух размеров */
+let COLS=60,ROWS=78,W=COLS*S,H=ROWS*S,VH=H+PAD;
+const mapDim=rv=>rv>=5?[60,78]:[40,52];   /* размер — свойство карты: у прежних деревень (rv до 4) он остаётся старым */
+function mapSize(rv){const d=mapDim(rv);COLS=d[0];ROWS=d[1];W=COLS*S;H=ROWS*S;VH=H+PAD;if(typeof cam!=='undefined')cam.minZ=Math.max(.3,Math.min(vw/W,vh/H));}
 const T0=160,DUSK0=120,NSTART0=126,NSP0=150,BURN0=155,EV0=156,STEP=1/30;   /* логика 30 Гц, рендер сглаживает положение между шагами */
 const DUSK_D=60,NSTART_D=66,DAY_S=5,DEMON_SUMMER_CUT=14,BLESS_DAY=20,NIGHT_H=10,BLESS_DMG=1.15;   /* путь света: сожжённая лилия удлиняет день на 20 с, башни и герои бьют на 15% сильнее */
 /* летом ночь у демонов на 14 с короче, зимой длиннее как у людей (обратная система) */   /* у демонов светлая часть суток всего 60 с (у людей 120), остальное — их долгая ночь */

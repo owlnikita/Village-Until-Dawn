@@ -50,7 +50,7 @@ function spawnLily(mode){
     if(!isFree(c,r))continue;
     const x=c*S+S/2,y=r*S+S/2,d=Math.hypot(x-bx,y-by),fog=inFog(x,y);
     if(mode==='near'){if(d>S*2&&d<S*6&&!fog)best={c:c,r:r,x:x,y:y};}
-    else if(fog&&d>320)best={c:c,r:r,x:x,y:y};
+    else if(fog&&d>320&&d<860)best={c:c,r:r,x:x,y:y};
   }
   for(let i=0;i<500&&!best&&mode!=='near';i++){   /* запасной вариант: любая свободная клетка вне видимости */
     const c=1+Math.floor(Math.random()*(COLS-2)),r=1+Math.floor(Math.random()*(ROWS-2));

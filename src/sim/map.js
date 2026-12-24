@@ -3,9 +3,9 @@ const decor=[],tvar=[],hill=[],taiga=[],ramp=[],rdir=[],rclear=[],waterT=[],HILL
 let waterCells=[];
 let hillCells=[];   /* только клетки холмов, в порядке рядов: отрисовка не перебирает всё поле */
 let hasTaiga=false,mapVer=0,decorVer=0;   /* по этим номерам рендер узнаёт, что рельеф или растительность изменились */
-for(let r=0;r<ROWS;r++){decor[r]=[];tvar[r]=[];hill[r]=[];taiga[r]=[];ramp[r]=[];rdir[r]=[];rclear[r]=[];waterT[r]=[];for(let c=0;c<COLS;c++){waterT[r][c]=0;ramp[r][c]=false;rdir[r][c]=null;rclear[r][c]=false;decor[r][c]=0;tvar[r][c]=0;hill[r][c]=false;taiga[r][c]=false;}}
+for(let r=0;r<MAXR;r++){decor[r]=[];tvar[r]=[];hill[r]=[];taiga[r]=[];ramp[r]=[];rdir[r]=[];rclear[r]=[];waterT[r]=[];for(let c=0;c<MAXC;c++){waterT[r][c]=0;ramp[r][c]=false;rdir[r][c]=null;rclear[r][c]=false;decor[r][c]=0;tvar[r][c]=0;hill[r][c]=false;taiga[r][c]=false;}}
 /* биомы новых карт: 0 нет, 1 пустыня, 2 болото. oasis: клетки рядом с водой, там пустынные фермы работают в полную силу */
-const biome=[],oasis=[];for(let r=0;r<ROWS;r++){biome[r]=new Uint8Array(COLS);oasis[r]=new Uint8Array(COLS);}
+const biome=[],oasis=[];for(let r=0;r<MAXR;r++){biome[r]=new Uint8Array(MAXC);oasis[r]=new Uint8Array(MAXC);}
 let hasDesert=false,biomeSAT=[null,null,null,null,null,null,null];
 function biomeAt(c,r){return c>=0&&c<COLS&&r>=0&&r<ROWS?biome[r][c]:0;}
 function biomePx(x,y){return biomeAt(Math.floor(x/S),Math.floor(y/S));}
@@ -255,12 +255,12 @@ function genRiver2(seed){
   return false;
 }
 function genMap(seed,rv){
-  rv=rv||2;worldNew=rv>=4;BELL.c=20;BELL.r=26;
+  rv=rv||2;mapSize(rv);navDirty();worldNew=rv>=4;BELL.c=20;BELL.r=26;
   const rng=mulberry(seed),hr=mulberry(seed^0x5bd1e995),gv=[],rk=[],K=COLS*ROWS/972;
   /* тайга: полоса вдоль случайной стороны с волнистой границей, подальше от колокола */
   const ang=rng()*Math.PI*2,ca=Math.cos(ang),sa=Math.sin(ang),ph1=rng()*6.28,ph2=rng()*6.28,thr=10+rng()*3;
   hasTaiga=false;
-  if(worldNew)worldPlace(seed);
+  if(worldNew)worldPlace(seed,rv);
   else for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
     const dx=c-BELL.c,dy=r-BELL.r,pr=dx*ca+dy*sa,q=-dx*sa+dy*ca;
     const t=pr+2.6*Math.sin(q*0.45+ph1)+1.4*Math.sin(q*1.1+ph2)>thr;
@@ -296,7 +296,7 @@ function genMap(seed,rv){
     tries++;
     const cc=2+Math.floor(hr()*(COLS-4)),rr=2+Math.floor(hr()*(ROWS-4)),rad=1.6+hr()*1.5;
     const d=hyp(cc-BELL.c,rr-BELL.r);
-    if(d<4.5||d>22)continue;   /* холмы бывают и в тайге (зимой) */
+    if(d<4.5||d>(rv>4?44:22))continue;   /* холмы бывают и в тайге (зимой) */
     for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(hyp(c-cc,(r-rr)*1.15)<rad*(0.85+0.3*hr())&&!nearW(c,r)){hill[r][c]=true;decor[r][c]=0;}
     n++;
   }
@@ -312,7 +312,7 @@ function genMap(seed,rv){
 }
 function visR(b){return (1+0.2*upLv('sight'))*((b.type==='bell'?210+12*(b.lvl-1):(b.type==='lookout'?262:(b.type==='tower'?175:(b.type==='wall'||b.type==='trap'?70:b.type==='ballista'?165:130))))+(isHill(b.c,b.r)?45:0)+(b.type==='tower'?(b.lvl-1)*15:0));}
 /* туман: сетка видимости 4 px, пересобирается только при смене построек/уровней/зрения; запрос inFog теперь O(1), а не перебор всех построек */
-const FOGC=4,FGW=Math.ceil(W/FOGC),FGH=Math.ceil(H/FOGC),fogGrid=new Uint8Array(FGW*FGH);
+const FOGC=4,FGW=Math.ceil(MAXC*S/FOGC),FGH=Math.ceil(MAXR*S/FOGC),fogGrid=new Uint8Array(FGW*FGH);
 let fogGSig='';
 function fogSigNow(){return G.seed+':'+G.buildings.length+':'+G.buildings.reduce((a,b)=>a+b.id*7+b.lvl,0)+':'+upLv('sight');}
 function fogGridSync(){
