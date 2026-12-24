@@ -176,3 +176,5 @@ body.menu #hud{display:none}
 .oflag{display:flex;align-items:center;gap:12px}.oflag img{width:92px}.oflag b{font:700 20px var(--f-display)}.lflag{display:flex;align-items:center;gap:14px;padding:6px 0}.lflag img{width:104px}.lflag .ab{flex:1}
 @media (max-height:520px){.mflag{width:74px;position:absolute;left:calc(var(--sl) + 18px);top:calc(var(--st) + 16px)}.fcard{max-width:760px;display:grid;grid-template-columns:240px 1fr;gap:14px;align-items:start}.fleft{position:sticky;top:0;gap:7px}.fleft canvas{width:150px}.fleft h2{font-size:20px}.fleft .big{min-height:44px;font-size:15px}#saves .card{max-width:640px}#win .mflag{position:static}}
 @media (min-width:700px) and (min-height:521px){.fcard{max-width:760px;display:grid;grid-template-columns:270px 1fr;gap:18px;align-items:start}.fleft{position:sticky;top:0}}
+
+.apch{display:flex;flex-wrap:wrap;gap:6px}.apch .ab{flex:1 1 30%}.apch .ab.on{box-shadow:0 0 0 2px var(--accent)}

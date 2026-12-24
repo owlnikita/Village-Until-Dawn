@@ -21,11 +21,12 @@
     '<div class="agrid g3"><button class="ab" data-act="birds" data-n="" type="button">Птицы</button><button class="ab" data-act="birds" data-n="crow" type="button">Вороны</button><button class="ab" data-act="birds" data-n="goose" type="button">Гуси</button></div>'+
     '<div class="agrid g3"><button class="ab" data-act="vortex" type="button">Вихрь (осень)</button></div>'+
     '<div class="asec">Автопилот</div><div class="agrid"><button class="ab'+(AP.on?' on':'')+'" data-act="auto" type="button" style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="'+APICON+'" alt="" style="width:24px;height:24px"><span id="apLbl">'+(AP.on?'Выключить ИИ':'Включить ИИ')+'</span></button></div>'+
+    '<div class="apch">'+Object.keys(APP).map(k=>'<button class="ab'+(k===AP.p?' on':'')+'" data-act="apChar" data-n="'+k+'" type="button">'+APP[k].n+'</button>').join('')+'</div><div class="amsg" id="apDesc" style="color:var(--mute)">'+apP().d+'.</div>'+
     '<div class="asec">Скорость игры</div><div class="agrid g4">'+[1,2,4,8].map(n=>'<button class="ab" data-act="speed" data-n="'+n+'" type="button">×'+n+'</button>').join('')+'</div>'+
     '<div class="asec">Враги</div><label class="arow">Тип<select id="admMob">'+Object.keys(MOBS).map(k=>'<option value="'+k+'">'+MOBS[k].n+'</option>').join('')+'</select></label>'+
     '<div class="agrid g3"><button class="ab" data-act="spawn" data-n="1" type="button">Создать ×1</button><button class="ab" data-act="spawn" data-n="5" type="button">Создать ×5</button><button class="ab" data-act="kill" type="button">Убить всех</button></div>'+'<div class="agrid"><button class="ab" data-act="plan" type="button">План командира</button></div>'+
     '<div class="asec">Чудеса</div><label class="arow">Какое<select id="admWon">'+Object.keys(WONDERS).map(k=>'<option value="'+k+'">'+WONDERS[k].n+'</option>').join('')+'</select></label><div class="agrid"><button class="ab" data-act="wonder" type="button">Вызвать чудо</button></div>'+
-    '<div class="asec">Повороты судьбы</div><div class="agrid">'+Object.keys(FATES).map(k=>'<button class="ab" data-act="fate" data-n="'+k+'" type="button">'+FATES[k].n+'</button>').join('')+'</div>'+
+    '<div class="asec">Повороты судьбы</div><div class="agrid">'+Object.keys(FATES).filter(k=>!FATES[k].hid).map(k=>'<button class="ab" data-act="fate" data-n="'+k+'" type="button">'+FATES[k].n+'</button>').join('')+'</div>'+
     '<div class="asec">Паучья лилия</div><div class="agrid g3"><button class="ab" data-act="lilyNear" type="button">Рядом</button><button class="ab" data-act="lilyFar" type="button">В тумане</button><button class="ab" data-act="lilyGive" type="button">+1 лилия</button></div>'+
     '<div class="agrid g3"><button class="ab" data-act="lilyBless" type="button">Сжечь (тест)</button></div>'+
     '<div class="agrid g3"><button class="ab" data-act="caravan" type="button">Вызвать караван</button><button class="ab" data-act="books" type="button">Все книги</button></div>'+
@@ -72,6 +73,7 @@
     },
     plan(){const A=G.ai,p=A&&A.plan;say(p?'Ночь '+p.day+': «'+p.name+'», с '+AI_SIDES[p.main]+', волн '+p.i+'/'+p.groups.length+', давление ×'+A.pressure.toFixed(2):'План появится с началом ночи. Давление ×'+(A?A.pressure.toFixed(2):'1.00'));},
     auto(){apToggle();},
+    apChar(b){apPersona(b.dataset.n);AUD.play('select');say('Характер автопилота: '+apP().n);},
     brewDone(){G.up.elixir=1;G.lilyFound=true;G.transformDay=(G.t>=NSTART)?G.day+1:G.day;say('Снадобье готово: обряд в ночь '+G.transformDay);},
     transform(){if(G.demon){say('Уже демоны');return;}startCine('transform');say('Обряд запущен');},
     bossDead(){G.bossDead=!G.bossDead;say(G.bossDead?'Главный демон пал: логова больше не возрождаются':'Главный демон жив: логова возрождаются');},

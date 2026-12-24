@@ -83,7 +83,7 @@ function fateDawn(){
   if(d<5||gap<4||isBossDay(d)||G.transformDay===d||G.boostDay===d||ADM.peace||G.calmDay===d||G.drag||sickNow())return;
   if(gap<8&&Math.random()>.45)return;
   const w={},two=h.length>1&&!FATES[h[h.length-1]].good===!FATES[h[h.length-2]].good?!!FATES[h[h.length-1]].good:null;
-  for(const k in FATES){const o=FATES[k];if(d<o.from||h[h.length-1]===k||(two!==null&&!!o.good===two))continue;w[k]=(h.indexOf(k)<0?1.5:1)*(o.good?1.5:1);}
+  for(const k in FATES){const o=FATES[k];if(o.hid||d<o.from||h[h.length-1]===k||(two!==null&&!!o.good===two))continue;w[k]=(h.indexOf(k)<0?1.5:1)*(o.good?1.5:1);}
   const id=aiPick(w);if(id)G.fateP={id:id,at:G.demon?NSTART+rnd(3,12):rnd(12,36)};
 }
 function fateStart(id){
@@ -99,7 +99,7 @@ function updateFate(dt){
     G.drag=0;const m=spawnMob('wyv',aiActive()&&G.ai.plan?aiPoint(G.ai.plan.main):undefined);m.hp=m.maxHp=Math.round(m.maxHp*1.35);m.bk=['fire','swarm'];m.nm=G.demon?'Золотой грифон':'Дракон Жадный';m.big=1.3;m.drag=1;m.cm=2;AUD.play('howl',{rate:.5});toast(m.nm+' вернулся! Сбейте его.','bad',4200);}
 }
 function fateAsk(id){
-  if(AP.on){const l=FATES[id].opts(),i=l.findIndex(o=>!o.c||canAfford(o.c));if(l[i].c)pay(l[i].c);l[i].go();return;}
+  if(AP.on){const l=FATES[id].opts(),i=apFate(id,l);if(l[i].c)pay(l[i].c);l[i].go();return;}
   G.ask=id;G.mode=null;fateShow();
 }
 function fateTake(i){

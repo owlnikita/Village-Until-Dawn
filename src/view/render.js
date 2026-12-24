@@ -112,7 +112,7 @@ function drawBuildings(){
 let BELLB=null,bellSpin=false;
 /* мельничные крылья и колесо: вращение вокруг своей оси считаем на процессоре через кости не нужно — крутим парой поворотов */
 function spinPart(m,b,dx,y,dz,ry,s,t){
-  const f=m===MODELS.mill_part?NOW*(.5+WIND.w*2.2):NOW*.9;SPINS.push({m:m,x:b._x+dx,y:b._y+y,z:b._z+dz,ry:ry,s:s,t:t,a:f,ax:m===MODELS.mill_part?2:0});
+  const f=m===MODELS.mill_part?NOW*(.5+WIND.w*2.2):-NOW*.9;SPINS.push({m:m,x:b._x+dx,y:b._y+y,z:b._z+dz,ry:ry,s:s,t:t,a:f,ax:m===MODELS.mill_part?2:0});
 }
 const SPINS=[];
 function farmGrow(b){const f=farmFactor(b);if(f<.05)return 0;const p=(G.tt*.012+b.id*.37)%1;return clamp(.25+p*.95,0,1)*Math.min(1,f+.2);}
@@ -212,7 +212,7 @@ function collect(){
   if(FFS.k>.02){const n=Math.ceil(FF_N*.8);for(let i=0;i<n;i++){const f=FF[i];if(!f.init||!FFA[f.a].ok)continue;const b=Math.max(0,Math.sin(NOW*f.sp+f.ph));wpart(f.x*U,hPx(f.x,f.y)+.35+.18*Math.sin(f.ph),f.y*U,.045+.05*b,f.w?[1,.92,.45]:[.62,1,.45],FFS.k*(.25+.75*b),true);}}
   if(AUR.k>.01)auroraGeo();
   for(const k in G.env.hp){const c=(+k)%COLS,r=Math.floor((+k)/COLS),d=decor[r][c],df=CHOP[d],rk=d===2?rockOf(c,r):null;if(!df)continue;const x=c+(rk?rk.w:1)/2,z=r+(rk?rk.h:1)/2;if(onView(x,z,1))bar3(x,heightAt(x,z)+(d===2?.55:1.25),z,24,G.env.hp[k]/(rk?rk.hits:df.hits),d===2?[.78,.82,.86]:[.95,.68,.25]);}
-  if(G.wonder)drawWonder();if(G.fate)drawFate(G.fate);if(sickNow())drawSick();
+  drawLegacy();if(G.wonder)drawWonder();if(G.fate)drawFate(G.fate);if(sickNow())drawSick();
   if(G.cine)cineScene();
 }
 const WPT=[];
