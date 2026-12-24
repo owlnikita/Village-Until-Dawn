@@ -204,3 +204,5 @@ body.dark .dksp{display:flex;margin-top:auto;gap:5px;padding:0 0 6px;pointer-eve
 #dkBar .bb[data-c=reaper] .bn,#dkBar .bb[data-c=pyre] .bn,#dkBar .bb[data-c=myco] .bn,#dkBar .bb[data-c=prism] .bn{color:#ffb36b}
 
 .shipr .ab+.ab{margin-top:0}#citSee,#citGo{flex:1 1 40%}
+
+.toast{display:flex;align-items:center;gap:8px;padding-right:6px}.toast[hidden]{display:none}#toastX{pointer-events:auto;flex:none;width:40px;min-height:40px;margin:-6px 0;font:700 16px/1 var(--f-body);color:#f4ead6;opacity:.75}#toastX:active{opacity:1}

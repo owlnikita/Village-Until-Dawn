@@ -68,18 +68,21 @@ function upCost(b){
   if(b.type!=='wall')o.coin=10*b.lvl;
   return o;
 }
+/* каждая починка колокола за ночь дороже прошлой в 1,7 раза, на рассвете цена сбрасывается */
+const bellRepK=()=>Math.pow(1.7,(G.dark?G.dark.br:G.bellRep)|0);
+function bellRepaired(b){if(b.type!=='bell')return;if(G.dark)G.dark.br=(G.dark.br|0)+1;else G.bellRep=(G.bellRep|0)+1;}
 function repairCost(b){
   const miss=b.maxHp-b.hp;
   if(miss<1)return null;
   const k=(isTw(b)||b.type==='wall'||b.type==='frost'||b.type==='trap')?'stone':'wood';
-  const o={};o[k]=Math.max(1,Math.ceil(miss/6));return o;
+  const o={};o[k]=Math.max(1,Math.ceil(miss/6*(b.type==='bell'?bellRepK():1)));return o;
 }
 function refundOf(b){const o={};const base=TYPES[b.type].cost;Object.keys(base).forEach(k=>{o[k]=Math.floor(base[k]*0.5);});return o;}
 function newGame(diff){
   G={res:{wood:45,stone:20,food:30,coin:0,lily:0,amber:0,obsid:0,glow:0,cryst:0},t:0,day:1,tt:0,buildings:[],villagers:[],mobs:[],parts:[],pops:[],shots:[],
      uid:1,speed:1,paused:false,over:false,sel:null,mode:null,hover:null,arrive:0,quotaDay:0,quota:0,spawned:0,spTimer:0,
      boss:false,bossDone:false,kills:0,phase:'day',assignCd:0,hudT:0,
-     booms:[],heroes:[],up:{fire:0,armor:0,sight:0,stonewall:0,tools:0,rapid:0,fishing:0,elixir:0,lilyburn:0,edge:0,lens:0,mend:0,ward:0},nights:0,foodBonus:0,env:{hp:{},cut:[]},hitFx:{},diff:diff||'hard',ai:{plan:null,pressure:1,lostB:0,lostV:0,hist:[]},seed:0,seen:{},rain:0,rainOn:false,rainT:rnd(80,160),season:'summer',seasonShift:0,snow:0,sv:{summer:1,autumn:0,winter:0},mods:Object.assign({},SEASONS.summer.mods),lily:null,lilyRolled:false,lilyFound:false,boostDay:0,dqDay:0,blessed:false,bossDead:false,tfPending:false,camps:[],legion:[],campsGen:false,campsKilled:0,selCamp:0,demon:false,transformDay:0,devDay:0,devTotal:0,caravan:null,caravanT:rnd(70,120),caravanN:0,trade:false,books:{},flag:null,vname:''};
+     booms:[],heroes:[],up:{fire:0,armor:0,sight:0,stonewall:0,tools:0,rapid:0,fishing:0,elixir:0,lilyburn:0,edge:0,lens:0,mend:0,ward:0,vacc:0},nights:0,foodBonus:0,env:{hp:{},cut:[]},hitFx:{},diff:diff||'hard',ai:{plan:null,pressure:1,lostB:0,lostV:0,hist:[]},seed:0,seen:{},rain:0,rainOn:false,rainT:rnd(80,160),season:'summer',seasonShift:0,snow:0,sv:{summer:1,autumn:0,winter:0},mods:Object.assign({},SEASONS.summer.mods),lily:null,lilyRolled:false,lilyFound:false,boostDay:0,dqDay:0,blessed:false,bossDead:false,tfPending:false,camps:[],legion:[],campsGen:false,campsKilled:0,selCamp:0,demon:false,transformDay:0,devDay:0,devTotal:0,caravan:null,caravanT:rnd(70,120),caravanN:0,trade:false,books:{},flag:null,vname:''};
   Object.assign(G,SAGA0(),FATE0(),LEG0(),{tur:TUR0(),dark:null,cit:null,citN:0,citD:0,anc:[],col:null,colD:0,colL:'',worms:[],holes:[],rise:[]},AIR0());$('boon').hidden=$('win').hidden=$('log').hidden=$('fate').hidden=true;
   G.seed=(worldForce&&worldForce.seed)||(Math.random()*4294967296)>>>0;G.rv=5;genMap(G.seed,5);spawnFauna();syncWallName();applyNight();addB('bell',BELL.c,BELL.r);addB('wood',BELL.c-2,BELL.r);addB('farm',BELL.c+2,BELL.r);
   for(let i=0;i<3;i++)spawnVillager(BELL.c*S+S/2+rnd(-30,30),BELL.r*S+S+rnd(10,40));

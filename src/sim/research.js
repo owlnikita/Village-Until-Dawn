@@ -17,6 +17,8 @@ const UPG={
     desc:l=>l?'Готово: лилия сгорела. Дни дольше, защитники сильнее':'Путь света. Священный огонь сжигает цветок: день навсегда на 20 с длиннее, башни и герои бьют на 15% сильнее. После этого снадобье вечной жизни сварить нельзя'},
   elixir:{name:'Снадобье вечной жизни',max:1,base:{lily:1},k:1,
     desc:l=>l?'Готово: снадобье сварено':'Путь тьмы (после него лилию сжечь нельзя). Варится целые сутки, день и ночь. Нужна синяя паучья лилия. Пока оно варится, ближайшая ночь (если начать ночью, то следующая) станет втрое сильнее'},
+  vacc:{name:'Вакцина от скверны',max:2,base:{food:50,coin:60},k:1.5,mix:'glow',
+    desc:l=>l>1?'Готово: скверна больше не вернётся':l?'Больные вылечены, скверна приходит вдвое реже. Сыворотка из светогриба избавит от неё навсегда':'Вылечит всех больных сразу, и скверна станет приходить вдвое реже'},
   edge:{name:'Обсидиановые острия',max:3,base:{obsid:18,coin:40},k:1.6,mix:'amber',
     desc:l=>'Урон башен и баллист +'+10*l+'%'+(l<3?', дальше +'+10*(l+1)+'%':'')},
   lens:{name:'Хрустальные линзы',max:3,base:{cryst:18,coin:40},k:1.6,mix:'glow',
@@ -30,13 +32,13 @@ const UPG={
 };
 function upLv(k){return (G&&G.up&&G.up[k])|0;}
 function noUp(b){return b.type==='barracks'||b.type==='academy'||b.type==='statue'||b.type==='lookout'||b.type==='hearth'||b.type==='den'||b.type==='roost';}
-function rsCost(k){const u=UPG[k],m=Math.pow(u.k,effLv(k)),c={};Object.keys(u.base).forEach(r=>{c[r]=Math.round(u.base[r]*m);});if(u.mix&&effLv(k)>0)c[u.mix]=6*effLv(k);return c;}   /* mix: со второго уровня нужен ресурс чужой земли — за ним и летает караван */
+function rsCost(k){const u=UPG[k],m=Math.pow(u.k,effLv(k)),c={};Object.keys(u.base).forEach(r=>{c[r]=Math.round(u.base[r]*m);});if(u.mix&&effLv(k)>0)c[u.mix]=6*effLv(k);if(G.demon&&c.food){c.coin=(c.coin||0)+c.food;delete c.food;}return c;}   /* mix: со второго уровня нужен ресурс чужой земли — за ним и летает караван */
 const UPR={edge:'obsid',lens:'cryst',mend:'glow',ward:'amber'};
 /* время исследования уровня (игровые секунды): растёт с уровнем */
 const WALL_LVL=0;
 function wallStone(){return upLv('stonewall')>0;}
 function syncWallName(){const n=wallStone()?'Стена':'Частокол';TYPES.wall.name=n;const bt=btns.wall;if(bt){const sp=bt.querySelector('.bn');if(sp)sp.textContent=n;refreshIcons();}}
-const UTIME={edge:l=>50+20*l,lens:l=>50+20*l,mend:l=>50+20*l,ward:l=>50+20*l,rapid:l=>Math.round(30*Math.pow(1.4,l)),fire:l=>60,stonewall:l=>50,tools:l=>35,fishing:l=>75,armor:l=>Math.round(25*Math.pow(1.25,l)),sight:l=>Math.round(40*Math.pow(1.5,l)),elixir:l=>Math.round(T),lilyburn:l=>12};
+const UTIME={vacc:l=>70+30*l,edge:l=>50+20*l,lens:l=>50+20*l,mend:l=>50+20*l,ward:l=>50+20*l,rapid:l=>Math.round(30*Math.pow(1.4,l)),fire:l=>60,stonewall:l=>50,tools:l=>35,fishing:l=>75,armor:l=>Math.round(25*Math.pow(1.25,l)),sight:l=>Math.round(40*Math.pow(1.5,l)),elixir:l=>Math.round(T),lilyburn:l=>12};
 const QMAX=3;
 function pendingOf(k){let n=0;G.buildings.forEach(b=>{if(b.queue)b.queue.forEach(q=>{if(q.k===k)n++;});});return n;}
 function pendingIn(k){for(let i=0;i<G.buildings.length;i++){const b=G.buildings[i];if(b.queue&&b.queue.some(q=>q.k===k))return b;}return null;}
@@ -44,6 +46,7 @@ function effLv(k){return G.up[k]+pendingOf(k);}
 function upShown(k){
   /* два взаимоисключающих пути для лилии: тьма (снадобье) и свет (сжечь) */
   if(k==='elixir')return (G.lilyFound||(G.up.elixir|0)>0||pendingOf('elixir')>0)&&!G.blessed&&pendingOf('lilyburn')===0;
+  if(k==='vacc')return !!G.plgSeen||G.up.vacc>0||pendingOf('vacc')>0;
   if(UPR[k])return G.res[UPR[k]]>0||G.up[k]>0||pendingOf(k)>0||WORLD.list.indexOf(RARE_BIO[UPR[k]])>=0;
   if(k==='lilyburn')return (G.lilyFound||(G.up.lilyburn|0)>0||pendingOf('lilyburn')>0)&&!((G.up.elixir|0)>0||pendingOf('elixir')>0||G.demon);
   return true;
@@ -87,6 +90,7 @@ function updateResearch(dt){
     }
     AUD.play('upgrade');dust(ex(b),bcy(b),'#8ec5ff',14);
     syncLocks();
+    if(q.k==='vacc')plagueOver('');
     if(q.k==='elixir'){G.transformDay=(G.t>=NSTART)?G.day+1:G.day;toast('Снадобье готово! '+(G.transformDay>G.day?'Следующей':'Этой')+' ночью все жители станут демонами. Нападений не будет.','good',6000);}
     else if(q.k==='lilyburn'){G.blessed=true;AUD.play('bless');applyNight();startCine('burn',ex(b),bcy(b));dust(ex(b),bcy(b),'#ffd24a',28);dust(ex(b),bcy(b),'#fff2a8',14);fogGridSync();if(!G.campsGen)genCamps();
       const burnMsg='Лилия сгорела в священном огне. День теперь на 20 с длиннее, а башни и герои бьют на 15% сильнее. В тумане проснулись логова тьмы: посылайте отряды днём.';

@@ -27,6 +27,10 @@ const TYPES={
   farm:{name:'Ферма',desc:'Рабочие выращивают еду',cost:{wood:15},hp:40,slots:2,prod:{food:0.3}},
   market:{name:'Рынок',desc:'Рабочие приносят монеты',cost:{wood:25,stone:10},hp:50,slots:2,prod:{coin:0.14}},
   rare:{name:'Промысел',desc:'Добывает особый ресурс: янтарь в тайге, обсидиан в пепельных землях, светогриб в грибном лесу, хрусталь в долине. Из них в академии делают редкие улучшения',cost:{wood:45,stone:35},hp:60,slots:2,prod:{rare:0.05}},
+  totem:{name:'Янтарный тотем',desc:'Герои, летуны и волки рядом с ним лечатся и бьют сильнее. Рабочие не нужны',cost:{wood:60,amber:10},hp:90,slots:0},
+  forge:{name:'Кузня',desc:'Обсидиановые наконечники: башни и баллисты рядом бьют на 20% сильнее. Рабочие не нужны',cost:{stone:70,obsid:10},hp:120,slots:0},
+  lantern:{name:'Грибной фонарь',desc:'Замедляет врагов вокруг, разгоняет туман, лечит больных и бережёт землю от скверны. Рабочие не нужны',cost:{wood:45,glow:9},hp:80,slots:0},
+  obelisk:{name:'Обелиск',desc:'Сам бьёт молнией по нескольким врагам сразу, даже в небе. Стрелок не нужен',cost:{stone:60,cryst:12},hp:100,slots:0,range:125,dmg:17,rate:2.3},
   tower:{name:'Башня',desc:'Лучник стреляет по монстрам',cost:{wood:15,stone:25},hp:90,slots:1,range:115,dmg:9,rate:1,shooter:true},
   ballista:{name:'Баллиста',desc:'Бьёт дальше башни, сначала по летунам и самым крепким врагам. Щиты и камень не спасают. Нужен стрелок',cost:{wood:50,stone:30,coin:20},hp:85,slots:1,range:160,dmg:26,rate:2.4,shooter:true,book:'bolt'},
   frost:{name:'Ледяной шпиль',desc:'Волны холода замедляют и ранят всех врагов вокруг, даже в воздухе. Людей не требует',cost:{stone:50,coin:35},hp:90,slots:0,range:95,dmg:3,rate:1.7,book:'rune'},
@@ -36,13 +40,13 @@ const TYPES={
   academy:{name:'Академия',desc:'Покупка улучшений для всей деревни. Занимает 2×2 клетки',cost:{wood:60,stone:60,coin:30},hp:140,slots:0,size:2},
   wall:{name:'Частокол',desc:'Отвлекает монстров, дёшево',cost:{stone:6},hp:45,slots:0},
   statue:{name:'Статуя монстра',desc:'Трофей за грозу монстров. Ничего не делает, просто украшает деревню',cost:{stone:50,coin:25},hp:80,slots:0},
-  kennel:{name:'Псарня',desc:'Приманивает волков. Подкормите дикую стаю, и волк станет ручным: ночью он защищает деревню, утром приносит еду. Мест 2, 3 и 4 по уровням',cost:{wood:25,stone:10},hp:75,slots:0},
+  kennel:{name:'Псарня',desc:'Приманивает волков. Подкормите дикую стаю, и волк станет ручным: ночью он уворачивается, рвёт быстрых врагов и воем обращает толпу в бегство, утром приносит еду и находки. Пока псарня цела, он не погибнет. Мест 2, 3 и 4 по уровням',cost:{wood:25,stone:10},hp:75,slots:0},
   lookout:{name:'Вышка',desc:'Видит в тумане в 1,5 раза дальше башни, а стрелки рядом с ней бьют на 15% дальше. Взрывные слаймы и стрелки метят в неё первой',cost:{wood:30,stone:20},hp:70,slots:0},
   fisher:{name:'Рыбацкий дом',desc:'Рыбаки ловят еду: в 1,3 раза больше фермы, в дождь в 1,4. Зимой тепло не нужно. Ставят рядом с рекой',cost:{wood:35,stone:15},hp:45,slots:2,prod:{food:0.39},needWater:true,reqUp:'fishing'},
   hearth:{name:'Очаг',desc:'Зимой греет здания вокруг: вне тепла добыча слабее, а лёд липнет чаще. Жжёт дерево',cost:{wood:25,stone:10},hp:60,slots:0},
   den:{name:'Логово',desc:'Только для демонов. Растит обычных монстров со временем, до 10 на логово. Их можно посылать на лагеря людей',cost:{wood:40,stone:40,coin:40},hp:110,slots:0}
 };
-const ORDER=['house','wood','stone','farm','market','rare','tower','trap','wall','barracks','academy','ballista','frost','roost','kennel','statue','lookout','hearth','fisher','den'];
+const ORDER=['house','wood','stone','farm','market','rare','tower','trap','wall','barracks','academy','ballista','frost','obelisk','forge','totem','lantern','roost','kennel','statue','lookout','hearth','fisher','den'];
 const RES_RU={wood:'дерева',stone:'камня',food:'еды',coin:'монет',lily:'паучьих лилий',amber:'янтаря',obsid:'обсидиана',glow:'светогриба',cryst:'хрусталя'};
 const RES_NOM={wood:'дерево',stone:'камень',food:'еда',coin:'монеты',lily:'лилия',amber:'янтарь',obsid:'обсидиан',glow:'светогриб',cryst:'хрусталь',rare:'особый ресурс'};
 const MOBS={
@@ -157,7 +161,7 @@ function towerRange(b){return rangeAt(b.type,b.c,b.r,b.lvl);}
 /* высота полёта существа (0 — ходит по земле) и может ли a достать до b */
 function flyH(o){const d=o.def||HERO[o.kind];return (d&&d.air)||0;}
 function canHit(d,o){return !flyH(o)||!!(d.range||d.ranged||d.air);}
-function mobSp(m){return m.def.sp*(G.dark&&G.dark.rage>0?1.45:1)*sagaSp(m)*curMod('mobSpeed')*(m.slow>0?0.55:1)*(!m.def.air&&biomePx(m.x,m.y)===2?SWAMP_SP:1);}
+function mobSp(m){return m.def.sp*(G.dark&&G.dark.rage>0?1.45:1)*sagaSp(m)*curMod('mobSpeed')*(m.slow>0?0.55:1)*(!m.def.air&&biomePx(m.x,m.y)===2?SWAMP_SP:1)*lanSp(m);}
 /* ветер и метель: g — сила порыва 0..1 (плавно), w — итоговый ветер 0.12..1; порывы идут циклами, «Мороз» держит метель сильнее */
 const WIND={g:0,tg:0,cd:rnd(8,18),w:0.12};
 function updateWind(dt){

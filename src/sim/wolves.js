@@ -4,7 +4,7 @@
    ночью патрулирует и дерётся, днём отдыхает у псарни, на рассвете приносит добычу. */
 const WOLF_NAMES=['Серый','Буран','Клык','Дымка','Вьюга','Гром','Тень','Искра','Ветер','Лапа','Уголёк','Север'];
 const WOLF_NEED={peaceful:3,neutral:4,aggressive:5},WOLF_TEMP={peaceful:'миролюбивая',neutral:'настороженная',aggressive:'злая'};
-const WOLF_CALM=70,WOLF_FOOD=4,WOLF_XP=10;
+const WOLF_CALM=70,WOLF_FOOD=6,WOLF_XP=10;
 function wolfFeedCost(){return G.demon?{coin:8}:{food:10};}
 function wolfLureCost(){return G.demon?{coin:12}:{food:15};}
 function wolfGroup(id){return G.fauna?G.fauna.groups.find(g=>g.id===id&&g.sp==='wolf'&&g.active!==false)||null:null;}
@@ -16,6 +16,20 @@ function wolfHome(x,y){let best=null,bd=1e9;G.buildings.forEach(b=>{if(b.type!==
 function wolfMul(h){
   let n=0;for(let i=0;i<G.heroes.length;i++){const o=G.heroes[i];if(o!==h&&o.kind==='wolf'&&!o.dead&&dist(o.x,o.y,h.x,h.y)<95)n++;}
   return (1+.05*Math.min(WOLF_XP,h.xp||0))*(1+.1*Math.min(3,n));
+}
+/* волк не погибает, пока стоит его псарня: раненый уходит отлежаться до рассвета */
+function wolfDown(h){h.down=1;h.in=1;h.hp=1;h.lick=0;dust(h.x,h.y-8,'#c9d6e4',12);AUD.play('howl',{v:.6});popText(h.x,h.y-34,'Ранен','#ffb0a0');}
+/* сильно побитый сам отбегает к псарне и быстро приходит в себя */
+function wolfLick(h,bx,by,def,dt){
+  if(h.exp)return false;if(!h.lick){if(h.hp>h.maxHp*.3)return false;h.lick=1;popText(h.x,h.y-30,'Отходит','#cfe0ff');}
+  if(dist(h.x,h.y,bx,by+14)>16){moveTo(h,bx,by+14,def.sp*1.1,dt);h.moving=true;}else{h.hp=Math.min(h.maxHp,h.hp+h.maxHp*.07*dt);if(h.hp>=h.maxHp*.75)h.lick=0;}
+  return true;
+}
+/* укус: быстрых и стрелков волк рвёт сильнее, а если врагов много, стая воет и обращает их в бегство */
+const WOLF_PREY={gnaw:1,hound:1,shade:1,frostb:1,skel:1,necro:1,spid:1};
+function wolfBite(h,m){
+  if(!(G.howl>G.tt)){let n=0;G.mobs.forEach(o=>{if(!o.dead&&!o.guard&&dist(o.x,o.y,h.x,h.y)<95)n++;});if(n>=4){G.howl=G.tt+28;AUD.play('howl');fxPulse(h.x,h.y,105,'#cfe0ff');G.mobs.forEach(o=>{if(!o.dead&&!o.guard&&!o.def.boss&&dist(o.x,o.y,h.x,h.y)<105){o.fear=Math.max(o.fear||0,2.4);o.target=null;}});}}
+  return WOLF_PREY[m.type]?1.7:1;
 }
 /* приманка: ближайшая стая переселяется на видимую опушку в 4–6 клетках от псарни и на время добреет */
 function lureWolves(b){
@@ -88,8 +102,8 @@ function wolfRest(h,bx,by,def,dt){
 /* рассвет: добыча от ручных волков, опыт, дикие стаи без угощения остывают */
 function wolfDawn(){
   const w=G.heroes.filter(h=>h.kind==='wolf'&&!h.dead);
-  w.forEach(h=>{h.xp=Math.min(WOLF_XP,(h.xp||0)+1);if(!G.demon&&!h.exp)popText(h.x,h.y-26,'+'+WOLF_FOOD+' еда','#9be04a');});
-  if(!G.demon)G.res.food+=WOLF_FOOD*w.filter(h=>!h.exp).length;
+  w.forEach(h=>{h.xp=Math.min(WOLF_XP,(h.xp||0)+1);h.down=0;h.lick=0;h.in=0;h.maxHp=Math.round(HERO.wolf.hp*(1+.06*h.xp));h.hp=h.maxHp;if(h.exp)return;const f=WOLF_FOOD+h.xp;if(!G.demon){G.res.food+=f;popText(h.x,h.y-26,'+'+f+' еды','#9be04a');}
+    if(Math.random()<.22){const k=BIOMES[WORLD.home].rare||'coin',q=k==='coin'?6+G.day:2;G.res[k]=(G.res[k]||0)+q;popText(h.x,h.y-44,'Нашёл: +'+q+' '+RES_RU[k],'#ffe0a0');}});
   if(G.fauna)G.fauna.groups.forEach(g=>{if(g.sp!=='wolf')return;if(g.trust>0&&!g.fedDay)g.trust--;g.fedDay=false;});
 }
 /* карточка дикой стаи */

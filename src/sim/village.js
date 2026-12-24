@@ -241,7 +241,7 @@ function acquire(m){
     const d=dist(m.x,m.y,v.x,v.y-8);if(d<bdV){bdV=d;bestV=v;}
   });
   let bestH=null,bdH=1e9;
-  G.heroes.forEach(h=>{if(h.in||!canHit(def,h))return;const d=dist(m.x,m.y,h.x,h.y-8);if(d<bdH){bdH=d;bestH=h;}});
+  G.heroes.forEach(h=>{if(h.in||h.down||!canHit(def,h))return;const d=dist(m.x,m.y,h.x,h.y-8);if(d<bdH){bdH=d;bestH=h;}});
   let bestL=null,bdL=1e9;
   G.legion.forEach(u=>{if(u.dead||u.state==='hide'||!canHit(def,u))return;const d=dist(m.x,m.y,u.x,u.y-8);if(d<bdL){bdL=d;bestL=u;}});
   let wt=null;
@@ -341,7 +341,7 @@ function updateVillagers(dt){
       if(b){
         const def=TYPES[b.type];
         if(def.prod&&!(b.stun>0)){
-          const m=1+0.6*(b.lvl-1),f=(G.demon||G.res.food>0)?1:0.5;
+          const m=1+0.6*(b.lvl-1),f=((G.demon||G.res.food>0)?1:0.5)*(v.plg>0?.4:1);
           Object.keys(def.prod).forEach(k=>{G.res[k==='rare'?rareAt(b.c,b.r)||'stone':k]+=def.prod[k]*m*f*dt*curMod(k+'Prod',b)*coldMul(b)*citMul(b)*(b.type==='farm'?farmFactor(b):1);});
         }
       }
@@ -391,7 +391,8 @@ function updateTowers(dt){
     if(t==='tower'||t==='ballista'){
       b.cd-=dt;if(t==='tower')b.flash-=dt;
       if(!(b.stun>0||b.cd>0)&&G.villagers.some(v=>v.job===b.id&&v.state==='tower'))shootFrom(b);
-    }else if(t==='frost'){b.cd-=dt;if(!(b.stun>0||b.cd>0))frostPulse(b);}
+    }else if(t==='obelisk'){b.cd-=dt;if(!(b.stun>0||b.cd>0))obeliskHit(b);}
+    else if(t==='frost'){b.cd-=dt;if(!(b.stun>0||b.cd>0))frostPulse(b);}
     else if(t==='trap'){b.cd-=dt;if(b.cd<=0&&trapBite(b))i--;}
     else if(t==='bell'){b.cd-=dt;if(!(b.cd>0))bellGuard(b);}
   }
@@ -418,7 +419,7 @@ function shootFrom(b){
   const fire=best&&upLv('fire')>0,air=best?flyH(best):0;
   fxShot({x1:cx,y1:cy,h1:58,x2:o.x,y2:o.y,h2:10,life:0.12,col:fire?'#ff8a2a':'#ffe9a0',a2:air,big:bal});
   if(bestA){hitAnimal(bestA,lvlDmg(b));return;}
-  const dm=lvlDmg(b)*(1+.1*upLv('edge'))*ironMul()*(1+.15*boon('sharp'))*(fire?1.25:1)*(bal&&air?1.5:1)*dmgOut();hitMob(best,dm,bal?'bolt':'arrow');chainShot(b,best,dm);
+  const dm=lvlDmg(b)*(1+.1*upLv('edge'))*forgeMul(b)*ironMul()*(1+.15*boon('sharp'))*(fire?1.25:1)*(bal&&air?1.5:1)*dmgOut();hitMob(best,dm,bal?'bolt':'arrow');chainShot(b,best,dm);
   if(fire){best.burn=3;dust(best.x,best.y-10,'#ff8a2a',4,air);}
 }
 /* ледяной шпиль: волна холода по всем врагам вокруг */

@@ -1,5 +1,5 @@
 function dawn(){
-  sagaBeforeDawn();aiDawn();faunaDawn();wolfDawn();G.day++;G.nights=(G.nights||0)+1;
+  sagaBeforeDawn();aiDawn();faunaDawn();wolfDawn();G.bellRep=0;G.day++;G.nights=(G.nights||0)+1;
   if(G.boostDay&&G.boostDay<G.day)G.boostDay=0;
   if(G.transformDay&&G.transformDay<G.day)G.transformDay=0;
   G.devDay=0;
@@ -43,7 +43,6 @@ function nightLogic(dt){
     if(G.dqDay!==G.day){
       G.dqDay=G.day;G.quota=Math.round(baseQuota());G.spawned=0;G.spTimer=1.5;
       G.boss=(G.day%5===0)&&!ADM.peace;G.bossDone=false;G.golemToast=false;aiStartNight(DAY_S,DAY_E);
-      if(G.quota>0&&!aiActive())toast('День '+G.day+': люди идут на штурм при свете солнца!','bad',4200);
     }
     spawnStep(dt,DAY_S,DAY_E);
   }
@@ -79,7 +78,7 @@ function update(dt){
   fogGridSync();fogDynSync();
   if(G.dark){updateDark(dt);return;}
   G.tt+=dt;G.t+=dt;
-  updateSeason(dt);updateWeather(dt);updateEvents(dt);updateHearths(dt);
+  updateSeason(dt);updateWeather(dt);updateEvents(dt);updateHearths(dt);updateRelics(dt);
   if(G.t>=T){G.t-=T;dawn();}
   const ph=phaseOf(G.t);
   if(ph!==G.phase){
@@ -87,7 +86,6 @@ function update(dt){
     if(ph==='dusk'&&G.transformDay===G.day&&!G.demon)toast('Темнеет. Этой ночью свершится обряд: все жители станут демонами. Нападений не будет.','warn',5200);
     else if(ph==='dusk'&&G.boostDay===G.day)toast('Темнеет. Снадобье пробудило тьму: эта ночь будет втрое страшнее!','warn',4200);
     /* закат, ночь и рассвет видны по часам и слышны; о ночном ударе сообщает командир, об итогах — утро */
-    else if(ph==='night'&&G.transformDay!==G.day&&!G.demon&&!aiActive()&&G.quota>0)toast('Ночь '+G.day+': из темноты идут монстры!','bad',3600);
   }
   if((G.demon||G.blessed)&&!G.campsGen)genCamps();
   if(G.tfPending&&!G.cine&&!G.demon)startCine('transform');   /* сохранились посреди обряда: запускаем заново */

@@ -8,7 +8,7 @@ const HERO={
   griff:{name:'Грифон',home:'roost',cost:{wood:30,coin:45},sp:82,dmg:17,rate:1,reach:22,hp:190,armor:0.2,air:1.05,book:'griff',leash:220},
   drake:{name:'Дракончик',home:'roost',cost:{stone:20,coin:60},sp:66,dmg:12,rate:1.5,reach:90,hp:120,ranged:true,splash:34,air:1.2,book:'drake',leash:200},
   /* ручной волк живёт в псарне: не покупается, его приручают (wolves.js) */
-  wolf:{name:'Ручной волк',home:'kennel',tame:true,sp:80,dmg:9,rate:0.8,reach:16,hp:95,leash:200}
+  wolf:{name:'Ручной волк',home:'kennel',tame:true,sp:92,dmg:15,rate:0.65,reach:17,hp:190,armor:.15,leash:250}
 };
 function heroCap(b){return b.type==='kennel'?1+b.lvl:b.type==='roost'?3:2;}
 function heroHX(h){return h.slot===2?0:(h.slot?22:-22);}
@@ -23,9 +23,10 @@ function addHero(b,kind){
   G.heroes.push(h);dust(h.x,h.y-8,'#f2c94c',10);return h;
 }
 function hitHero(h,d){
-  if(ADM.god||h.dead)return;d/=heroMul();d*=1-.12*upLv('ward');
+  if(ADM.god||h.dead||h.down)return;if(h.kind==='wolf'&&Math.random()<.3){popText(h.x,h.y-30,'Увернулся','#cfe0ff');return;}d/=heroMul();d*=1-.12*upLv('ward');
   d*=(1-(HERO[h.kind].armor||0))*dmgIn();   /* броня паладина */
   h.hp-=d;h.flash=0.12;popText(h.x,h.y-34,'-'+Math.round(d),'#ff8a7a',flyH(h));
+  if(h.hp<=0&&h.kind==='wolf'&&getB(h.home)&&!h.exp){wolfDown(h);return;}
   if(h.hp<=0){h.dead=true;fxDeath('h',h);{const hb=getB(h.home);if(hb)hb.heroLost=(hb.heroLost|0)+1;}dust(h.x,h.y-10,'#f2c94c',14);toast(h.kind==='wolf'?(h.name||'Волк')+' погиб, защищая деревню.':HERO[h.kind].name+' пал. '+(HERO[h.kind].home?'Новый ждёт в гнездовье.':'Создайте нового в казарме.'),'bad',2600);}
 }
 /* воины казармы сидят внутри, пока рядом нет врагов: их не нужно ни рисовать, ни двигать. b.al — сколько секунд ещё тревога */
@@ -48,6 +49,8 @@ function updateHeroes(dt){
     const def=HERO[h.kind],bx=ex(b),by=bcy(b);
     if(def.hp&&h.maxHp<def.hp){h.hp+=def.hp-h.maxHp;h.maxHp=def.hp;}   /* старые герои из сохранений тоже получают новое здоровье */
     h.cd-=dt;h.flash-=dt;h.moving=false;
+    if(h.down){h.in=1;h.x=bx;h.y=by+8;return;}
+    if(h.kind==='wolf'&&wolfLick(h,bx,by,def,dt))return;
     if(h.exp){h.in=0;raidHero(h,dt,def);return;}   /* герой в походе */
     if(b.type==='barracks'&&heroInside(h,b,bx,by,def,dt))return;
     if(def.heal){healerAI(h,def,bx,by,dt);return;}
@@ -65,10 +68,10 @@ function updateHeroes(dt){
         if(def.ranged){
           fxShot({x1:h.x+7,y1:h.y,h1:24,x2:best.x,y2:best.y,h2:10,life:0.16,col:'#ff7a2a',a1:def.air,a2:flyH(best)});
           dust(best.x,best.y-10,'#ff9a3a',8,flyH(best));
-          G.mobs.slice().forEach(m=>{if(!m.dead&&dist(m.x,m.y,best.x,best.y)<=def.splash)hitMob(m,(m===best?def.dmg:def.dmg*0.6)*heroMul()*dmgOut(),'magic');});
+          G.mobs.slice().forEach(m=>{if(!m.dead&&dist(m.x,m.y,best.x,best.y)<=def.splash)hitMob(m,(m===best?def.dmg:def.dmg*0.6)*heroMul()*totemMul(h)*dmgOut(),'magic');});
         }else{
           fxShot({x1:h.x+6,y1:h.y,h1:14,x2:best.x,y2:best.y,h2:10,life:0.1,col:'#fff2b0',a2:flyH(best)});
-          hitMob(best,def.dmg*(def.vsAir&&flyH(best)?def.vsAir:1)*(h.kind==='wolf'?wolfMul(h):1)*heroMul()*dmgOut());
+          hitMob(best,def.dmg*(def.vsAir&&flyH(best)?def.vsAir:1)*(h.kind==='wolf'?wolfMul(h)*wolfBite(h,best):1)*heroMul()*totemMul(h)*dmgOut());
         }
       }
     }else if(def.air){   /* летуны всегда в воздухе: ночью широкий круг, днём тесный над гнездом */

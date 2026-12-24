@@ -61,3 +61,7 @@ function hudFort(){
   $('uiTh').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;uiTheme(b.dataset.th);AUD.play('select');});
   let t='wc';try{t=localStorage.getItem('derevnya-ui')||'wc';}catch(e){}uiTheme(t,true);
 })();
+
+/* сколько уведомлений показывать */
+function tsSync(){document.querySelectorAll('#tsN [data-n]').forEach(b=>b.classList.toggle('on',(b.dataset.n==='few')===toastFew));}
+$('tsN').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;toastFew=b.dataset.n==='few';try{localStorage.setItem('derevnya-toast',toastFew?'few':'all');}catch(x){}AUD.play('select');tsSync();});tsSync();

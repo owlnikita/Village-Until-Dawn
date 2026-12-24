@@ -115,7 +115,7 @@
 </div>
 </div>
 <div id="layer">
-  <div class="toast" id="toast" hidden></div>
+  <div class="toast" id="toast" hidden><span id="toastT"></span><button id="toastX" type="button" aria-label="Закрыть уведомление">✕</button></div>
   <div id="perf" hidden></div>
   <div class="achbn" id="achBn"></div>
   <div class="overlay" id="ach" hidden>
@@ -142,6 +142,8 @@
       <div class="adm-h"><b>Настройки</b><button class="ab" id="sndX" type="button" aria-label="Закрыть">✕</button></div>
       <div class="asec">Интерфейс</div>
       <div class="agrid" id="uiTh"><button class="ab" data-th="wc" type="button">Крепость</button><button class="ab" data-th="old" type="button">Прежний</button></div>
+      <div class="asec">Уведомления</div>
+      <div class="agrid" id="tsN"><button class="ab" data-n="all" type="button">Все</button><button class="ab" data-n="few" type="button">Только важные</button></div>
       <div class="asec">Звук</div>
       <label class="arow"><span>Выключить звук</span><input type="checkbox" id="sndMute"></label>
       <div id="sndRows"></div>
