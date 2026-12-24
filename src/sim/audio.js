@@ -42,7 +42,7 @@ const AUD=(function(){
     tick:['ui',['tick'],1,.03],select:['ui',['select'],1,.03],mode:['ui',['mode'],1,.02],deny:['ui',['deny'],1,0],pause:['ui',['pause'],1,0],resume:['ui',['resume'],1,0],
     coins:['ui',['coins'],1,.04],achievement:['ui',['achievement'],1,0,60,1],
     build:['build',['build1','build2'],1,.05],demolish:['build',['demolish'],1,.05],repair:['build',['repair'],1,.03],upgrade:['build',['upgrade'],1,0],
-    chop:['build',['chop1','chop2','chop3'],1,.05],mine:['build',['mine1','mine2','mine3'],1,.05],felled:['build',['felled'],1,.05],hero:['build',['hero'],1,0,400,1],
+    chop:['build',['chop1','chop2','chop3'],1,.05],mine:['build',['mine1','mine2','mine3'],1,.05],felled:['build',['felled'],1,.05],hero:['build',['hero'],1,0,400,1],howl:['life',['howl'],1,.05,1200],pet:['life',['pet'],1,.08,250],
     caravan:['world',['caravan'],1,0],autumn:['world',['autumn'],1,0,60,1],winter:['world',['winter'],1,0,60,1],thunder:['world',['thunder1','thunder2'],1,.08],
     nightfall:['world',['nightfall'],1,0,2000,1],bless:['world',['bless'],1,0,60,1],lost:['world',['lost'],1,0,2000,1],
     bellToll:['world',['bell'],1,0,60,1],riteSwell:['world',['rite'],1,0,60,1],morphBurst:['world',['morphburst'],1,0,60,1],morph:['world',['morph'],1,.08],dawnChime:['world',['dawn'],1,0,60,1],
@@ -93,12 +93,13 @@ const AUD=(function(){
 
   /* ---------- музыка ----------
      Пьесы сменяют друг друга с тишиной между ними; при смене времени суток, сезона или пути текущая плавно уходит. */
-  const SETS={menu:['svet'],summer:['leto1','leto2'],light:['svet','leto1','leto2'],autumn:['osen'],winter:['zima'],night:['noch'],demon:['demon']};
+  const SETS={menu:['svet'],summer:['leto1','leto2'],light:['svet','leto1','leto2'],autumn:['osen'],winter:['zima'],night:['noch'],demon:['demon'],desert:['pustynya'],swamp:['boloto'],taiga:['taiga']};
   let cur=null,want='',idx={},gapT=0,muT=0,lvl=-1;
   function moodOf(st){
     if(st.theme==='off')return st.menu?'menu':'';
     if(st.theme==='demon')return 'demon';
     if(st.night)return 'night';
+    if(st.biome)return st.biome;   /* днём у пустыни, болот и тайги своя музыка */
     if(st.winter)return 'winter';if(st.autumn)return 'autumn';
     return st.theme==='light'?'light':'summer';
   }
@@ -108,7 +109,7 @@ const AUD=(function(){
     const me={s:s,g:g,name:name};cur=me;s.onended=()=>{g.disconnect();if(cur===me){cur=null;gapT=performance.now()+(want==='night'||want==='demon'?1500:5000+Math.random()*7000);}};
   }
   let muLv=null;
-  /* st: {theme:'human'|'light'|'demon'|'off', menu, night, winter, autumn, level:0..1}; вызывается каждый кадр */
+  /* st: {theme:'human'|'light'|'demon'|'off', menu, night, biome:''|'desert'|'swamp'|'taiga', winter, autumn, level:0..1}; вызывается каждый кадр */
   function music(st){
     if(!ctx||ctx.state!=='running')return;const now=performance.now();if(now-muT<100)return;muT=now;
     if(!muLv){muLv=ctx.createGain();muLv.gain.value=1;muLv.connect(bus.music);}

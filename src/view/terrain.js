@@ -102,13 +102,17 @@ function buildTerrainMesh(){
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,waterG.i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(wi),gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);waterG.n=wi.length;gl.bindVertexArray(null);
 }
-/* ---------- растительность: готовые экземпляры лежат по кускам, в кадр копируются блоками ---------- */
+/* ---------- растительность: готовые экземпляры лежат по кускам, в кадр копируются блоками ----------
+   dec — деревья и камни (меняются при рубке), gx — трава и мелочи биомов (один раз на карту), fx — цветы (по ходу сезона).
+   det = gx + fx без занятых постройками клеток: при стройке и разрушении пересобираются только задетые куски. */
+let GSINK=0,GKEY=0,OCC=new Set();
 let terrVer=-1,decVer=-1,decSig='';
 const TREE_TINT=[[.40,.66,.24],[.34,.60,.24],[.46,.70,.26],[.38,.62,.30]],PINE_TINT=[[.24,.50,.30],[.21,.45,.29],[.27,.53,.29]];
 function chunkOf(x,z){const i=clamp(Math.floor((x+HM)/CK),0,CX-1),j=clamp(Math.floor((z+HM)/CK),0,CZ-1);return chunks[j*CX+i]||chunks[chunks.length-1];}
 const SANDR=[.93,.70,.45],SWT=[[.42,.52,.26],[.36,.47,.26],[.47,.52,.24]],PALMT=[[.46,.72,.28],[.40,.66,.26]];
 function decPut(ch,mesh,x,y,z,ry,s,tint,sy,sway,small,ov){
-  const g=small?ch.det:ch.dec;let a=g[mesh];if(!a)a=g[mesh]=[];
+  let g=ch.dec;if(small){g=GSINK?ch.fx:ch.gx;(ch[GSINK?'fk':'gk'][mesh]||(ch[GSINK?'fk':'gk'][mesh]=[])).push(GKEY);}
+  let a=g[mesh];if(!a)a=g[mesh]=[];
   a.push(x,y,z,ry,s,0,0,0,tint[0],tint[1],tint[2],0,ov||0,0,sy,sway);
 }
 const WHITE=[1,1,1];
@@ -124,8 +128,7 @@ function biomeDecor(c,r,occ){
 }
 const DECREF=new Map();   /* клетка -> место в массиве куска, чтобы дерево могло вздрогнуть от удара */
 function buildDecor(){
-  chunks.forEach(c=>{c.dec={};c.det={};});DECREF.clear();
-  const occ=new Set();G.buildings.forEach(b=>{const n=bs(b);for(let y=0;y<n;y++)for(let x=0;x<n;x++)occ.add((b.r+y)*COLS+b.c+x);});
+  chunks.forEach(c=>{c.dec={};});DECREF.clear();
   DECOR.forEach(o=>{
     const r=mulberry(o.r*977+o.c*131+7),rk=o.rock;
     if(o.d===2){
@@ -144,30 +147,48 @@ function buildDecor(){
     decPut(ch,m,x,y,z,r()*6.28,s,t,.92+r()*.2,sw);DECREF.set(o.r*COLS+o.c,[ch,m,ch.dec[m].length-16]);
     if(forestB[o.r][o.c]&&r()<.35){const a=r()*6.28,qx=o.c+.5+Math.cos(a)*.42,qz=o.r+.5+Math.sin(a)*.42;decPut(ch,o.d===3?'pine':'bush',qx,heightAt(qx,qz)-.01,qz,r()*6.28,o.d===3?.45:.75+r()*.3,o.d===3?PINE_TINT[2]:TREE_TINT[1],1,o.d===3?-.05:.05);}
   });
-  /* трава: пучки по лугу, без пучков под домами, в воде и на площади */
+  decEdge();chunks.forEach(c=>{for(const k in c.dec)c.dec[k]=new Float32Array(c.dec[k]);});
+}
+function buildGrass(){
+  chunks.forEach(c=>{c.gx={};c.gk={};});GSINK=0;const occ=NOOCC;
+  /* трава: пучки по лугу, без пучков в воде и на площади */
   const gr=mulberry(G.seed^0x51f1);
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
-    const n=1+Math.floor(gr()*3);
+    GKEY=r*COLS+c;const n=1+Math.floor(gr()*3);
     for(let i=0;i<n;i++){const x=c+gr(),z=r+gr(),a=gr(),b=gr();if(waterT[r][c]||occ.has(r*COLS+c)||hyp(x-BELL.c-.5,z-BELL.r-.5)<2||ramp[r][c]||(taiga[r][c]&&a>.35))continue;const bm=biome[r][c];if(bm===1&&a>(oasis[r][c]?.8:.16))continue;const y=heightAt(x,z);if(y<-.05)continue;decPut(chunkOf(x,z),'grass',x,y-.01,z,a*6.28,(.8+b*.6)*(bm===2?1.25:1),bm===1&&!oasis[r][c]?[.78,.66,.36]:bm===2?(b<.5?[.36,.46,.20]:[.46,.52,.24]):b<.5?[.42,.66,.25]:[.52,.74,.30],1,.9,true);}
     if(biome[r][c])biomeDecor(c,r,occ);
   }
+}
+const NOOCC=new Set();
+function decEdge(){
   /* прибрежные камни брода */
   waterCells.forEach(w=>{if(waterT[w[1]][w[0]]!==2||biome[w[1]][w[0]])return;const r=mulberry(w[1]*71+w[0]*13);for(let i=0;i<3;i++){const x=w[0]+.15+r()*.7,z=w[1]+.15+r()*.7;decPut(chunkOf(x,z),'rock'+'ABD'[i],x,WATER_Y-.05,z,r()*6.28,.7+r()*.4,WHITE,.5,0);}});
   /* за краем карты: лесная стена, тонущая в тумане */
   const er=mulberry(G.seed^0x7711);
   for(let i=0;i<420;i++){const sd=er(),x=-LM_M+er()*LM_W,z=-LM_M+er()*LM_H;void sd;if(x>-.4&&z>-.4&&x<COLS+.4&&z<ROWS+.4)continue;const d=Math.max(-x,x-COLS,-z,z-ROWS);if(d>5||heightAt(x,z)<-.05)continue;const cc=clamp(Math.floor(x),0,COLS-1),rr=clamp(Math.floor(z),0,ROWS-1),tg=inTaiga(cc,rr),bm=biome[rr][cc];
     if(bm){const k=er(),a=er()*6.28;if(bm===1){if(k<.3)decPut(chunkOf(x,z),k<.2?'cactus':'rockC',x,heightAt(x,z)-.02,z,a,k<.2?1:1.6,k<.2?WHITE:SANDR,1,0,false,k<.2?0:.75);}else decPut(chunkOf(x,z),k<.85?'swamptree':'deadtree',x,heightAt(x,z)-.02,z,a,1.1+k*.4,SWT[Math.floor(a)%3],1,-.03);continue;}decPut(chunkOf(x,z),tg||er()<.4?'pine':'oak',x,heightAt(x,z)-.02,z,er()*6.28,1+er()*.5,tg?PINE_TINT[0]:TREE_TINT[1],1,tg?-.05:.05);}
-  buildFlowers(occ);
-  chunks.forEach(c=>{for(const g of [c.dec,c.det])for(const k in g)g[k]=new Float32Array(g[k]);});
+}
+function occNow(){const o=new Set();G.buildings.forEach(b=>{const n=bs(b);for(let y=0;y<n;y++)for(let x=0;x<n;x++)o.add((b.r+y)*COLS+b.c+x);});return o;}
+function fillDet(ch){
+  const D=ch.det={},add=(g,ks)=>{for(const m in g){const a=g[m],k=ks[m],n=k.length;let w=0;const o=new Float32Array(a.length);
+    for(let i=0;i<n;i++)if(!OCC.has(k[i])){const p=i*16;for(let j=0;j<16;j++)o[w++]=a[p+j];}
+    if(!w)continue;const q=o.subarray(0,w);if(D[m]){const z=new Float32Array(D[m].length+w);z.set(D[m]);z.set(q,D[m].length);D[m]=z;}else D[m]=q;}};
+  add(ch.gx,ch.gk);add(ch.fx,ch.fk);
+}
+/* клетки, где постройка появилась или исчезла: обновить только куски вокруг них */
+function syncOcc(){
+  const o=occNow(),d=new Set(),mark=k=>{const c=k%COLS,r=(k-c)/COLS;for(const x of [0,1])for(const z of [0,1])d.add(chunkOf(c+x,r+z));};
+  o.forEach(k=>{if(!OCC.has(k))mark(k);});OCC.forEach(k=>{if(!o.has(k))mark(k);});OCC=o;d.forEach(fillDet);
 }
 const FL_MODEL={star:'fl_star',cup:'fl_cup',spike:'fl_spike',bells:'fl_spike',blob:'fl_cup',sun:'fl_sun'};
 const hexf=h=>[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];
 let flKey='';
 function flowerKey(){const s=floraState();return s?s.season+Math.floor(s.p*14):'-';}
-function buildFlowers(occ){
+function buildFlowers(){
+  chunks.forEach(c=>{c.fx={};c.fk={};});GSINK=1;
   flKey=flowerKey();const st=floraState();if(!st)return;
   FLOWERS.forEach(f=>{
-    if(occ.has(f.r*COLS+f.c))return;
+    GKEY=f.r*COLS+f.c;
     /* летом цветы раскрываются волнами, осенью вянут и ложатся */
     let g=st.season==='summer'?clamp((st.p*1.35-f.b*.35)*5+.25,0,1):clamp(1-(st.p*1.5-f.w*.6),0,1),dry=st.season==='autumn'?clamp(st.p*1.6-f.w*.4,0,1):0;
     if(g<.08)return;
@@ -176,8 +197,10 @@ function buildFlowers(occ){
   });
 }
 function syncTerrain(){
-  if(terrVer!==mapVer){terrVer=mapVer;buildHeights();buildTerrainMesh();buildZone();decVer=-1;dirtSig='';}
+  if(terrVer!==mapVer){terrVer=mapVer;buildHeights();buildTerrainMesh();buildZone();decVer=-1;dirtSig='';buildGrass();flKey='?';}
   const sig=navVer+':'+G.buildings.length;
-  if(decVer!==decorVer||decSig!==sig||flKey!==flowerKey()){decVer=decorVer;decSig=sig;buildDecor();}
+  if(decVer!==decorVer){decVer=decorVer;buildDecor();}
+  if(flKey!==flowerKey()){buildFlowers();OCC=occNow();chunks.forEach(fillDet);decSig=sig;}
+  else if(decSig!==sig){decSig=sig;syncOcc();}
   buildDirt();
 }

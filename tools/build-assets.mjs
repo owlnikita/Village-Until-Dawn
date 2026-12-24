@@ -7,6 +7,7 @@ import { MeshoptSimplifier as SIM } from 'meshoptimizer';
 import fs from 'fs';
 import { F, M, hex } from './geo.mjs';
 import { statics, rigs, rigSkins, props } from './procedural.mjs';
+import './biomes.mjs';   /* постройки пустыни, болот и тайги, псарня, призрак, облики волка */
 const { PNG } = png_;
 const K = (process.argv[2] || process.env.KAYKIT || '../../kaykit-game-assets').replace(/\/$/, '') + '/';
 const HEX = K + 'kaykit-medieval-hexagon-pack-1.0/addons/kaykit_medieval_hexagon_pack/Assets/gltf/';
@@ -46,23 +47,41 @@ function finish(name, tri, targets, o = {}) {
   V.forEach((v, i) => { pos.set(v.p, i * 3); at.set([...v.n.map(x => x * .5), v.c[0] / 255, v.c[1] / 255, v.c[2] / 255, v.f, v.b * .5], i * 8); });
   const T = I.length / 3, lod = [];
   // запасной путь: сварка только по месту и цвету, потом плоские нормали заново
-  const flat = t => {
+  const flat = (t, err = .12) => {
     const km = new Map(), PV = [], ix = []; I.forEach(i => { const v = V[i], k = v.p.map(x => Math.round(x * 500)).join() + '|' + v.c.map(x => x >> 4).join() + '|' + v.f + '|' + v.b; let q = km.get(k); if (q === undefined) { q = PV.length; PV.push(v); km.set(k, q); } ix.push(q); });
     const pp = new Float32Array(PV.length * 3), aa = new Float32Array(PV.length * 5); PV.forEach((v, i) => { pp.set(v.p, i * 3); aa.set([v.c[0] / 255, v.c[1] / 255, v.c[2] / 255, v.f, v.b], i * 5); });
-    const r = SIM.simplifyWithAttributes(new Uint32Array(ix), pp, 3, aa, 5, [.4, .4, .4, .5, .5], null, t * 3, .12, [])[0], v = [], out = [];
+    const r = SIM.simplifyWithAttributes(new Uint32Array(ix), pp, 3, aa, 5, [.4, .4, .4, .5, .5], null, t * 3, err, [])[0], v = [], out = [];
     for (let k = 0; k < r.length; k += 3) { const [A, B, C] = [PV[r[k]], PV[r[k + 1]], PV[r[k + 2]]], u = B.p.map((x, i) => x - A.p[i]), w = C.p.map((x, i) => x - A.p[i]); const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n); if (l < 1e-9) continue; const nn = n.map(x => x / l); for (const q of [A, B, C]) { out.push(v.length); v.push({ ...q, n: nn }); } }
+    return { v, i: out };
+  };
+  // последний путь: упрощаем одну форму, а цвет каждой грани берём у ближайшей исходной
+  const proxy = t => {
+    const km = new Map(), PV = [], ix = []; I.forEach(i => { const v = V[i], k = v.p.map(x => Math.round(x * 250)).join() + '|' + v.b; let q = km.get(k); if (q === undefined) { q = PV.length; PV.push(v); km.set(k, q); } ix.push(q); });
+    const cl = []; for (let k = 0; k < ix.length; k += 3) if (ix[k] !== ix[k + 1] && ix[k + 1] !== ix[k + 2] && ix[k] !== ix[k + 2]) cl.push(ix[k], ix[k + 1], ix[k + 2]);
+    const pp = new Float32Array(PV.length * 3); PV.forEach((v, i) => pp.set(v.p, i * 3)); if (cl.length <= t * 3) return null;
+    const r = SIM.simplify(new Uint32Array(cl), pp, 3, t * 3, .04, [])[0], face = q => { const [A, B, C] = q.map(v => v.p), u = B.map((x, i) => x - A[i]), w = C.map((x, i) => x - A[i]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n); return l < 1e-9 ? null : { n: n.map(x => x / l), c: A.map((x, i) => (x + B[i] + C[i]) / 3), a: l }; };
+    const src = []; for (let k = 0; k < I.length; k += 3) { const q = [V[I[k]], V[I[k + 1]], V[I[k + 2]]], f = face(q); if (f) src.push({ ...f, v: q[0] }); }
+    const v = [], out = []; for (let k = 0; k < r.length; k += 3) { const q = [PV[r[k]], PV[r[k + 1]], PV[r[k + 2]]], f = face(q); if (!f) continue; let b = null, bd = 1e9; for (const s of src) { const d = Math.hypot(s.c[0] - f.c[0], s.c[1] - f.c[1], s.c[2] - f.c[2]) + .25 * (1 - (s.n[0] * f.n[0] + s.n[1] * f.n[1] + s.n[2] * f.n[2])) - .02 * Math.min(1, s.a * 40); if (d < bd) { bd = d; b = s.v; } } for (const p of q) { out.push(v.length); v.push({ ...p, n: f.n, c: b.c, f: b.f }); } }
     return { v, i: out };
   };
   for (const t of targets) {
     let ix = new Uint32Array(I), fl = null;
     if (T > t * 1.05) { ix = SIM.simplifyWithAttributes(ix, pos, 3, at, 8, o.w || [.35, .35, .35, .6, .6, .6, .5, .5], null, t * 3, o.err || .06, [])[0]; if (ix.length / 3 > t * 1.2) { fl = flat(t); if (fl.i.length > ix.length * .85) fl = null; } }
-    if (lod.length && (fl ? fl.i.length : ix.length) > lod[0].i.length * .72) continue;
+    if (lod.length && (fl ? fl.i.length : ix.length) > lod[0].i.length * .72) { if (T <= t * 1.05) continue; fl = proxy(t); if (!fl || fl.i.length > lod[0].i.length * .72) continue; }   /* сложную модель упрощаем смелее: этот вид нужен только издали */
     if (fl) { lod.push(fl); continue; }
     const inv = new Map(), v = [], out = []; ix.forEach(i => { let q = inv.get(i); if (q === undefined) { q = v.length; v.push(V[i]); inv.set(i, q); } out.push(q); });
     lod.push({ v, i: out });
   }
+  /* силуэт для карты теней: только место и кость, ~14% треугольников; ни цвета, ни окон тени не нужны */
+  let sh = 0;
+  if (T > 180) {
+    const km = new Map(), PV = [], ix = []; I.forEach(i => { const v = V[i], k = v.p.map(x => Math.round(x * 250)).join() + '|' + v.b; let q = km.get(k); if (q === undefined) { q = PV.length; PV.push(v); km.set(k, q); } ix.push(q); });
+    const pp = new Float32Array(PV.length * 3); PV.forEach((v, i) => pp.set(v.p, i * 3));
+    const t = Math.max(o.rig ? 170 : 70, Math.round(T * .14)), r = SIM.simplify(new Uint32Array(ix.filter((_, i) => { const a = i - i % 3; return ix[a] !== ix[a + 1] && ix[a + 1] !== ix[a + 2] && ix[a] !== ix[a + 2]; })), pp, 3, t * 3, o.rig ? .06 : .09, [])[0];
+    if (r.length < lod[lod.length - 1].i.length * .8) { const inv = new Map(), v = [], out = []; r.forEach(i => { let q = inv.get(i); if (q === undefined) { q = v.length; v.push({ ...PV[i], n: [0, 1, 0], c: [0, 0, 0], f: 0 }); inv.set(i, q); } out.push(q); }); lod.push({ v, i: out }); sh = 1; }
+  }
   let bb = [9, 9, 9, -9, -9, -9]; V.forEach(v => { for (let k = 0; k < 3; k++) { bb[k] = Math.min(bb[k], v.p[k]); bb[k + 3] = Math.max(bb[k + 3], v.p[k]); } });
-  meshes[name] = { lod, bb, rig: o.rig };
+  meshes[name] = { lod, bb, rig: o.rig, sh };
   return T;
 }
 const triOf = g => g.i.map(k => g.v[k]);
@@ -93,7 +112,8 @@ await B('pine', nat('tree_single_A'), { s: 1.08, tint: leafy }); await B('oakk',
 for (const l of ['A', 'B', 'C', 'D', 'E']) await B('rock' + l, nat('rock_single_' + l), { s: 1.6 });
 for (const l of ['A', 'B', 'C']) await B('mount' + l, nat('mountain_' + l), { s: 1, tint: leafy });
 for (const [n, f] of [['barrel', 'barrel'], ['crate', 'crate_A_big'], ['crates', 'crate_long_A'], ['lumber', 'resource_lumber'], ['stones', 'resource_stone'], ['sack', 'sack'], ['wheelbarrow', 'wheelbarrow'], ['target', 'target'], ['rack', 'weaponrack'], ['bucket', 'bucket_water'], ['pallet', 'pallet']]) { if (fs.existsSync(HEX + prp(f))) await B('p_' + n, prp(f), { lod: [260, 110] }); else console.log('нет', f); }
-for (const n in statics) finish(n, triOf(statics[n]), n === 'crop' ? [720, 240] : [1e9, Math.max(24, Math.round(statics[n].i.length / 3 * .4))]);
+const NOLOD = new Set(['trap', 'ice', 'meat', 'leafy']);   /* мелочь, которую упрощение портит до неузнаваемости */
+for (const n in statics) finish(n, triOf(statics[n]), n === 'crop' ? [720, 240] : NOLOD.has(n) ? [1e9] : [1e9, Math.max(24, Math.round(statics[n].i.length / 3 * .4))]);
 
 // ---------- персонажи: один скелет на всех ----------
 const kn = await load(ADV + 'Knight.glb'), skd = await load(SKL + 'Skeleton_Minion.glb');
@@ -142,10 +162,10 @@ await character('ogre', ADV + 'Barbarian.glb', and(n => n.startsWith('Barbarian_
 await character('thief', ADV + 'Rogue_Hooded.glb', and(n => n.startsWith('Rogue_'), 'Knife', 'Knife_Offhand'), { tint: cloth.green, tintHead: 1, tintProps: 1 });
 await character('zombie', ADV + 'Barbarian.glb', noShield(barb), { re: v => { const [r, g, b] = v.c, l = lum(v.c); if (/Head|Arm|Leg/.test(v.nm) && r > 180 && r > b * 1.25) return [l * .62, l * .88, l * .5].map(Math.round); if (cloth.blue(v)) return [l * .75, l * .72, l * .62].map(Math.round); return [l * .35 + r * .4, l * .4 + g * .4, l * .33 + b * .4].map(Math.round); } });
 await character('skel', SKL + 'Skeleton_Minion.glb', () => true, { donor: [{ file: ADV + 'Rogue.glb', node: 'Knife' }] });
-await character('shade', SKL + 'Skeleton_Mage.glb', () => true, { tint: cloth.crimson, tintProps: 1, tintHead: 1 });
+// вражеский стрелок 'shade' — призрак в капюшоне (rig 'wraith' в biomes.mjs), чтобы не путать с колдунами людей; некромант без шляпы, с рогами
 await character('brute', SKL + 'Skeleton_Warrior.glb', () => true, { donor: [{ file: ADV + 'Barbarian.glb', node: '2H_Axe' }] });
 await character('shieldm', SKL + 'Skeleton_Warrior.glb', () => true, { donor: [{ file: SKA + 'Skeleton_Blade.gltf', node: 'Skeleton_Blade', b: 'handslot.r' }, { file: SKA + 'Skeleton_Shield_Large_A.gltf', node: 'Skeleton_Shield_Large_A', b: 'handslot.l', s: 1.45 }] });
-await character('necro', SKL + 'Skeleton_Mage.glb', () => true, { tint: cloth.crimson, tintProps: 1, tintHead: 1, donor: [{ file: SKA + 'Skeleton_Staff.gltf', node: 'Skeleton_Staff', b: 'handslot.r' }] });
+await character('necro', SKL + 'Skeleton_Mage.glb', n => !/Hat/.test(n), { extra: [{ p: 'hornsK', b: 'head' }], tint: cloth.crimson, tintProps: 1, tintHead: 1, donor: [{ file: SKA + 'Skeleton_Staff.gltf', node: 'Skeleton_Staff', b: 'handslot.r' }] });
 await character('statue', ADV + 'Knight.glb', and(n => n.startsWith('Knight_'), '2H_Sword'), { re: v => { const l = 95 + lum(v.c) * .45; return [l * .95, l, l * 1.02].map(Math.round); } });
 
 // ---------- анимации ----------
@@ -172,7 +192,7 @@ for (const n in rigSkins) { const g = rigSkins[n].geo; finish('rig_' + n, triOf(
 // ---------- запись ----------
 const f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer);
 const half = x => { f32[0] = x; const b = u32[0], s = b >>> 16 & 0x8000, e = (b >>> 23 & 255) - 112, m = b >>> 13 & 1023; return e <= 0 ? s : e > 30 ? s | 0x7bff : s | e << 10 | m; };
-let nv = 0, ni = 0; const info = {}; for (const n in meshes) { const m = meshes[n]; info[n] = { bb: m.bb.map(x => +x.toFixed(3)), l: m.lod.map(l => { const r = [nv, l.v.length, ni, l.i.length]; if (l.v.length > 65535) throw Error(n); nv += l.v.length; ni += l.i.length; return r; }) }; if (m.rig) info[n].r = m.rig; if (parts[n]) info[n].at = parts[n].map(x => +x.toFixed(3)); }
+let nv = 0, ni = 0; const info = {}; for (const n in meshes) { const m = meshes[n]; info[n] = { bb: m.bb.map(x => +x.toFixed(3)), l: m.lod.map(l => { const r = [nv, l.v.length, ni, l.i.length]; if (l.v.length > 65535) throw Error(n); nv += l.v.length; ni += l.i.length; return r; }) }; if (m.rig) info[n].r = m.rig; if (m.sh) info[n].s = 1; if (parts[n]) info[n].at = parts[n].map(x => +x.toFixed(3)); }
 // побайтовые плоскости + дельта: так deflate жмёт в разы лучше
 const vb = new Uint8Array(nv * 16), dv = new DataView(vb.buffer); let o = 0;
 const ib = new Uint16Array(ni); let io2 = 0; const cl = x => Math.max(-32767, Math.min(32767, Math.round(x)));

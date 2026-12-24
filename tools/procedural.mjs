@@ -95,7 +95,11 @@ def('frost', g => {
   for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283 + .3; g.cyl(Math.sin(a) * .26, .16, Math.cos(a) * .26, .055, 0, .26 + (i % 2) * .1, 5, '#a8e2ff', { rx: Math.cos(a) * .25, rz: -Math.sin(a) * .25 }); }
   for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283; g.cyl(Math.sin(a) * .1, .88, Math.cos(a) * .1, .03, 0, .24, 4, '#8a9cb8', { rx: Math.cos(a) * .35, rz: -Math.sin(a) * .35 }); } });
 def('frost_gem', g => { g.cyl(0, 0, 0, .12, 0, .2, 5, '#c8f4ff', { f: GLOW }); g.cyl(0, 0, 0, .12, 0, .14, 5, '#6fd4ff', { rx: Math.PI, f: GLOW }); });
-def('trap', g => { g.box(0, 0, 0, .86, .035, .86, '#5a4636', { tx: .97, top: '#6e5642' }); for (const s of [-1, 1]) { g.box(s * .4, .02, 0, .06, .05, .84, WOODD); g.box(0, .02, s * .4, .84, .05, .06, WOODD); } for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) { const x = -.27 + i * .18 + (k % 2 ? .04 : -.03), z = -.27 + k * .18; g.cyl(x, .03, z, .038, 0, .2 + ((i * 3 + k) % 3) * .035, 4, (i + k) % 2 ? '#c9d2d8' : '#a9b4bc', { rz: (i % 3 - 1) * .12, rx: (k % 3 - 1) * .12 }); } });
+def('trap', g => {   /* без сплошной доски (издали она читалась как грядка): железная рама, ряды крупных стальных шипов вразбежку и колья наружу */
+  for (const q of [0, 1.5708]) for (const t of [-.33, 0, .33]) g.box(q ? t : 0, 0, q ? 0 : t, q ? .06 : .8, .045, q ? .8 : .06, '#3b4148', { top: '#565e67' });
+  const r = mulberry(21); for (const [x, z, h] of [[0, 0, .46], [-.33, -.33, .3], [.33, -.33, .33], [-.33, .33, .33], [.33, .33, .3], [0, -.33, .37], [0, .33, .37], [-.33, 0, .37], [.33, 0, .37]]) { const a = (r() - .5) * .2, c = (r() - .5) * .2; g.cyl(x, .02, z, .1, .085, .06, 6, '#2f353b'); g.cyl(x, .06, z, .066, 0, h, 4, '#e3ebf0', { rz: a, rx: c, ph: .785 }); }
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const h = .3; g.cyl(x * .4, 0, z * .4, .035, .03, h, 5, WOODD, { rz: -x * .62, rx: z * .62 }); g.cyl(x * (.4 + h * .5), h * .74, z * (.4 + h * .42), .032, 0, .11, 5, '#e0b98a', { rz: -x * .62, rx: z * .62 }); }
+});
 def('roost', g => {
   g.box(0, 0, 0, .6, .08, .6, STONED, { tx: .95, top: STONE }); g.cyl(0, .06, 0, .15, .12, .95, 7, WOODD); for (const a of [0, 1.57, 3.14, 4.71]) g.box(Math.sin(a) * .17, .55, Math.cos(a) * .17, .05, .42, .05, WOOD, { rx: Math.cos(a) * .55, rz: -Math.sin(a) * .55 });
   g.cyl(0, .98, 0, .4, .44, .07, 9, WOOD2, { bottom: 1, top: '#c08a5e' }); for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283; g.box(Math.sin(a) * .34, 1.04, Math.cos(a) * .34, .22, .07, .06, i % 2 ? '#c9a45c' : '#a9834a', { ry: a + (i % 3 - 1) * .2, rz: (i % 3 - 1) * .15 }); } g.cyl(0, 1.03, 0, .3, .3, .04, 9, '#8a6a3a');
@@ -118,7 +122,10 @@ def('pip', g => { for (let i = 0; i < 5; i++) { const a = Math.PI / 2 + i / 5 * 
 def('arrow', g => { g.box(0, -.008, 0, .016, .016, .34, '#c08a5e'); g.cyl(0, 0, .17, .028, 0, .07, 4, '#d5dde2', { rx: Math.PI / 2 }); g.box(0, -.025, -.14, .006, .05, .08, '#f0f0f0'); g.box(0, -.003, -.14, .05, .006, .08, '#f0f0f0'); });
 def('orb', g => { g.ball(0, 0, 0, .06, .06, .06, [255, 255, 255], { sub: 1, f: GLOW }); });
 def('cube', g => { g.box(0, -.5, 0, 1, 1, 1, [255, 255, 255], { f: TINT }); });
-def('ice', g => { for (const [x, z, h, a] of [[-.36, .36, .55, .15], [.38, .34, .46, -.2], [.36, -.34, .6, -.1], [-.38, -.32, .5, .2], [0, .46, .34, 0], [.48, .02, .3, -.2], [-.48, .05, .36, .2]]) { g.cyl(x, 0, z, .13, .1, h * .6, 5, '#a9dcff', { rz: a, ph: x }); g.cyl(x - Math.sin(a) * h * .6, Math.cos(a) * h * .6, z, .1, 0, h * .55, 5, '#dff4ff', { rz: a, ph: x }); } });
+def('ice', g => {   /* ледяной панцирь у основания: наплыв, крупные кристаллы, иней со свечением на гранях */
+  g.cyl(0, 0, 0, .66, .5, .07, 9, '#bfe9ff', { top: '#f2fcff' });
+  for (const [x, z, h, a] of [[-.4, .4, .72, .18], [.42, .38, .6, -.24], [.4, -.38, .8, -.14], [-.42, -.36, .66, .24], [.02, .5, .42, 0], [.52, .02, .4, -.24], [-.52, .05, .46, .24], [-.17, .46, .28, .1], [.24, .47, .3, -.1]]) { const r = .06 + h * .13; g.cyl(x, 0, z, r, r * .8, h * .6, 5, '#7fc9f7', { rz: a, ph: x }); g.cyl(x - Math.sin(a) * h * .6, Math.cos(a) * h * .6, z, r * .8, 0, h * .5, 5, '#e6faff', { rz: a, ph: x }); g.cyl(x - Math.sin(a) * h * .3, Math.cos(a) * h * .3 + .02, z + r * .86, .02, 0, h * .5, 3, '#9fe6ff', { rz: a, f: GLOW }); }
+});
 def('shelffish', g => { for (const s of [-1, 1]) g.box(s * .18, 0, 0, .03, .3, .03, WOOD); g.box(0, .28, 0, .42, .025, .025, WOOD2); for (let i = 0; i < 4; i++) g.ball(-.13 + i * .085, .2, 0, .02, .065, .012, i % 2 ? '#7fb0c8' : '#9cc4d4', { sub: 0 }); });
 def('boat', g => { g.box(0, 0, 0, .24, .11, .56, WOOD, { tx: 1.25, tz: 1.12, top: '#5a3826' }); g.box(0, .1, .06, .28, .025, .07, WOOD2); g.box(0, .1, -.12, .28, .025, .07, WOOD2); });
 
@@ -283,4 +290,4 @@ rigSkin('dwyv', 'wyv', v => v.f === TINT || v.f === GLOW ? null : ramp3([60, 20,
   b('b'); for (let i = 0; i < 5; i++) g.cyl(0, .47 + (i > 2 ? .03 : 0), -.2 + i * .1, .038, 0, .14, 4, '#ff5a78', { rx: -.4, f: GLOW }); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) g.box(s * .146, .35 + i * .015, -.1 + i * .1, .012, .09, .018, '#c44dff', { rx: .4, f: GLOW });
   for (const [o, s] of [['L', 1], ['R', -1]]) { b(o); g.cyl(s * .53, .53, .17, .035, 0, .17, 4, '#fff1d6', { rx: .5 }); }
 });
-export { S as statics, rigs, rigSkins };
+export { S as statics, rigs, rigSkins, def, rig, rigSkin, two_, lumc, ramp3, hornsAt, log, blob };

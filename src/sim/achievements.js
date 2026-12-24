@@ -10,6 +10,10 @@ const ACH={
     name:'Первый рассвет',desc:'Переживите первую ночь',on:['dawn'],test:g=>g.nights>=1,
     reward:{res:{coin:30},text:'+30 монет, открыта постройка «Академия»'}
   },
+  wolf_friend:{
+    name:'Друг стаи',desc:'Приручите волка',on:['tame'],test:g=>g.heroes.some(h=>h.kind==='wolf'),
+    reward:{res:{food:20},text:'+20 еды'}
+  },
   winter_is_coming:{
     name:'Winter is coming',desc:'Доживите до наступления первой зимы',on:['season'],test:g=>g.season==='winter',
     reward:{text:'+100 еды в начале каждой из следующих трёх ночей'},

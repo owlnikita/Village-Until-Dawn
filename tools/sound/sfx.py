@@ -78,6 +78,15 @@ for i,p in enumerate([-3,-6,0],1):S['mobdie%d'%i]=(room(mix((pit(fm('appear-and-
 for i,p in enumerate([-2,-5],1):S['bhit%d'%i]=(room(mix((pit(fm(I+'heavy-soft'),p),0,.8),(pit(fm(W),p-3),.01,.6),(pit(fm(W),p),.07,.3)),.12),-21)
 S['orb']=(room(mix((pit(fm('shimmers/shimmer-short-soft'),-3),0,.5),(pit(fm('whooshes/whoosh-fast-soft'),2),0,.6)),.12),-26)
 S['boom']=(room(mix((fm('booms-and-bass/boom-hit-soft'),0,.8),(fm(I+'heavy-hard'),0,.6),*debris(6,.4)),.16),-18)
+def howl(pts,seed,v=1.):
+    """волчий вой: кривая высоты по точкам (секунды, Гц), гортанные обертоны, лёгкое дрожание и дыхание"""
+    r=np.random.default_rng(seed);T=pts[-1][0];n=int(T*SR);t=np.arange(n)/SR
+    f=np.exp(np.interp(t,[a for a,_ in pts],np.log([c for _,c in pts])));k=np.hanning(int(.12*SR));f=np.convolve(np.pad(f,len(k)//2,'edge'),k/k.sum(),'valid')[:n]
+    dr=np.interp(t,np.arange(0,T+.2,.09),r.normal(0,1,len(np.arange(0,T+.2,.09))));f=f*(1+.007*np.sin(2*np.pi*5.2*t)*np.minimum(1,t/1.2)+.004*dr);ph=2*np.pi*np.cumsum(f)/SR
+    y=sum(a*np.exp(-((h*f-760)/900)**2*.5)*np.sin(h*ph+h) for h,a in [(1,1.),(2,.75),(3,.42),(4,.22),(5,.10)])
+    y=y+.05*r.standard_normal(n)*np.abs(y);e=np.minimum(1,t/.22)*np.minimum(1,(T-t)/.55)**1.3;y=y*e*(.8+.2*np.sin(np.pi*t/T))*v;return np.stack([y,y],1).astype(np.float32)
+S['howl']=(room(mix((howl([(0,290),(.35,470),(.8,610),(1.7,585),(2.3,470),(2.75,330)],1),0,.9),(howl([(0,340),(.4,560),(.9,735),(1.4,700),(1.9,520)],2),.75,.34)),.42),-21)
+S['pet']=(room(mix((eq(noise(.16)*env(int(.16*SR),.012,.05),180,1100),0,1.),(howl([(0,520),(.09,780),(.26,560)],3)*.5,.13,.5),(eq(noise(.13)*env(int(.13*SR),.01,.04),200,1300),.44,.7)),.1),-25)
 def save(name,x,lv,q,mono=True,trim=True):
     x=eq(x,35)
     if trim:

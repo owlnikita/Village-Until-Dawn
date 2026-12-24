@@ -3,7 +3,7 @@
 import fs from 'fs';import path from 'path';import {fileURLToPath} from 'url';import {build,transform} from 'esbuild';import {deflateSync} from 'fflate';
 const R=path.join(path.dirname(fileURLToPath(import.meta.url)),'..'),rd=f=>fs.readFileSync(path.join(R,f),'utf8'),ti=process.argv.indexOf('--test'),out=ti>0?process.argv[ti+1]:path.join(R,'index.html');
 const sim=n=>'src/sim/'+n+'.js',ui=n=>'src/ui/'+n+'.js',vw=n=>'src/view/'+n+'.js';
-const ORDER=[sim('core'),ui('icons0'),...['map','fauna','weather','audio','state','nav','village','achievements','research','heroes','autopilot','cycle','ai','nature','camps','legion','cine','caravan'].map(sim),...['gl','terrain','camera','fx','scene','render'].map(vw),...['glue','panels','menu','hud','input','touch','admin','sound'].map(ui),'src/main.js'];
+const ORDER=[sim('core'),ui('icons0'),...['map','fauna','weather','audio','state','nav','village','achievements','research','heroes','wolves','autopilot','cycle','ai','nature','camps','legion','cine','caravan'].map(sim),...['gl','terrain','camera','fx','scene','render'].map(vw),...['glue','panels','menu','hud','input','touch','admin','sound'].map(ui),'src/main.js'];
 let src='';for(const f of ORDER)src+=f===ui('icons0')?rd(ui('icons')).replace(/function achIconHtml/,'function achIconHtml'):rd(f),src+='\n';
 const js='import {inflateSync} from "fflate";\n(function(){"use strict";\n'+src+'\n})();';
 const b=await build({stdin:{contents:js,resolveDir:R,loader:'js'},bundle:true,write:false,format:'iife',target:['es2020','safari15'],minify:ti<0,sourcemap:ti>0?'inline':false,define:{MODEL_DATA:'__MD__',SFX_DATA:'__SD__',__TEST__:ti>0?'true':'false'},legalComments:'none',logLevel:'warning'});

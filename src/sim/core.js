@@ -1,7 +1,7 @@
 'use strict';
 const S=40,COLS=40,ROWS=52,W=COLS*S,H=ROWS*S,PAD=0,VH=H+PAD;
 const T0=160,DUSK0=120,NSTART0=126,NSP0=150,BURN0=155,EV0=156,STEP=1/30;   /* логика 30 Гц, рендер сглаживает положение между шагами */
-const DUSK_D=60,NSTART_D=66,DAY_S=5,DEMON_SUMMER_CUT=14,BLESS_DAY=20,BLESS_DMG=1.15;   /* путь света: сожжённая лилия удлиняет день на 20 с, башни и герои бьют на 15% сильнее */
+const DUSK_D=60,NSTART_D=66,DAY_S=5,DEMON_SUMMER_CUT=14,BLESS_DAY=20,NIGHT_H=10,BLESS_DMG=1.15;   /* путь света: сожжённая лилия удлиняет день на 20 с, башни и герои бьют на 15% сильнее */
 /* летом ночь у демонов на 14 с короче, зимой длиннее как у людей (обратная система) */   /* у демонов светлая часть суток всего 60 с (у людей 120), остальное — их долгая ночь */
 let T=T0,DUSK=DUSK0,NSTART=NSTART0,DAY_E=DUSK_D-6,NSPAWN_END=NSP0,BURN=BURN0,EVEN_END=EV0; /* конец ночи сдвигается сезонным модификатором nightExt */
 const $=id=>document.getElementById(id);
@@ -32,12 +32,13 @@ const TYPES={
   academy:{name:'Академия',desc:'Покупка улучшений для всей деревни. Занимает 2×2 клетки',cost:{wood:60,stone:60,coin:30},hp:140,slots:0,size:2},
   wall:{name:'Частокол',desc:'Отвлекает монстров, дёшево',cost:{stone:6},hp:45,slots:0},
   statue:{name:'Статуя монстра',desc:'Трофей за грозу монстров. Ничего не делает, просто украшает деревню',cost:{stone:50,coin:25},hp:80,slots:0},
+  kennel:{name:'Псарня',desc:'Приманивает волков. Подкормите дикую стаю, и волк станет ручным: ночью он защищает деревню, утром приносит еду. Мест 2, 3 и 4 по уровням',cost:{wood:25,stone:10},hp:75,slots:0},
   lookout:{name:'Вышка',desc:'Видит в тумане в 1,5 раза дальше башни, а стрелки рядом с ней бьют на 15% дальше. Взрывные слаймы и стрелки метят в неё первой',cost:{wood:30,stone:20},hp:70,slots:0},
   fisher:{name:'Рыбацкий дом',desc:'Рыбаки ловят еду: в 1,3 раза больше фермы, в дождь в 1,4. Зимой тепло не нужно. Ставят рядом с рекой',cost:{wood:35,stone:15},hp:45,slots:2,prod:{food:0.39},needWater:true,reqUp:'fishing'},
   hearth:{name:'Очаг',desc:'Зимой греет здания вокруг: вне тепла добыча слабее, а лёд липнет чаще. Жжёт дерево',cost:{wood:25,stone:10},hp:60,slots:0},
   den:{name:'Логово',desc:'Только для демонов. Растит обычных монстров со временем, до 10 на логово. Их можно посылать на лагеря людей',cost:{wood:40,stone:40,coin:40},hp:110,slots:0}
 };
-const ORDER=['house','wood','stone','farm','market','tower','trap','wall','barracks','academy','ballista','frost','roost','statue','lookout','hearth','fisher','den'];
+const ORDER=['house','wood','stone','farm','market','tower','trap','wall','barracks','academy','ballista','frost','roost','kennel','statue','lookout','hearth','fisher','den'];
 const RES_RU={wood:'дерева',stone:'камня',food:'еды',coin:'монет',lily:'паучьих лилий'};
 const RES_NOM={wood:'дерево',stone:'камень',food:'еда',coin:'монеты',lily:'лилия'};
 const MOBS={
@@ -141,6 +142,7 @@ function updateSeason(dt){
   applyNight();
 }
 function applyNight(){let e=G?curMod('nightExt'):0;
+  if(!(G&&G.demon))e+=NIGHT_H;   /* обычная ночь людей длиннее на 10 с: 44 с вместо 34 */
   if(G&&G.demon)e-=DEMON_SUMMER_CUT*(1-clamp(e/40,0,1));   /* лето (e=0): −14 с, зима (e=40): без сокращения и +40 с */
  const bl=(G&&G.blessed&&!G.demon)?BLESS_DAY:0;   /* путь света: день длиннее, ночь прежней длины */
   T=T0+e+bl;NSPAWN_END=NSP0+e+bl;BURN=BURN0+e+bl;EVEN_END=EV0+e+bl;
@@ -272,6 +274,7 @@ function updateBirds(dt){
 /* доля экрана, занятая тайгой (0..1): для плавного звука ветра */
 function taigaFrac(){return hasTaiga?satFrac(taigaSAT):0;}
 function desertFrac(){return hasDesert?satFrac(biomeSAT[1]):0;}
+function swampFrac(){return biomeSAT[2]?satFrac(biomeSAT[2]):0;}
 function satFrac(t){
   if(!t)return 0;
   const R=viewR(),c0=clamp(Math.floor(R.x0/S),0,COLS-1),c1=clamp(Math.floor(R.x1/S),0,COLS-1),r0=clamp(Math.floor(R.y0/S),0,ROWS-1),r1=clamp(Math.floor(R.y1/S),0,ROWS-1);

@@ -255,6 +255,7 @@ const FAUNA_BEH={
   pack(g,ms,dt,def,ctx){
     g.hunger=Math.min(1,(g.hunger||0)+dt/def.hungerTime);
     g.coolT=Math.max(0,g.coolT-dt);g.prov=Math.max(0,g.prov-dt);g.fear=Math.max(0,g.fear-dt);
+    if(g.calmT>0){g.calmT-=dt;if(g.calmT<=0&&g.lured){g.lured=false;g.x=g.hx;g.y=g.hy;g.R=g.hR;g.wait=0;}}   /* приманенная стая уходит домой */
     ms.forEach(a=>{a.cd=Math.max(0,a.cd-dt);a.hostile=Math.max(0,a.hostile-dt);a.alert=Math.max(0,a.alert-dt);});
     const lead=ms[0],c=faCenter(ms);
     const leash=(x,y)=>dist(x,y,g.x,g.y)<g.R+4*S;
@@ -263,6 +264,7 @@ const FAUNA_BEH={
       g.scanT=0.35;
       let hn=null,hd=1e9;
       ctx.hum.forEach(h=>{let d=1e9;ms.forEach(m=>{const q=dist(m.x,m.y,h.x,h.y);if(q<d)d=q;});if(d<hd){hd=d;hn=h;}});   /* расстояние от ближайшего зверя стаи */
+      if(g.calmT>0){hn=null;hd=1e9;if(g.state==='attack')g.state='roam';}   /* сытая стая людей не трогает и не боится */
       g.hd=hd;g.hnX=hn?hn.x:0;g.hnY=hn?hn.y:0;
       if(g.state==='attack'&&g.temper==='neutral'&&g.prov<=0){g.state='roam';g.coolT=6;}   /* нейтральные успокаиваются, когда злость прошла */
       if(g.fear>0){g.state='retreat';}
@@ -316,12 +318,12 @@ const FAUNA_BEH={
       case 'feast':{
         g.feastT-=dt;
         ms.forEach(a=>{const d=faStep(a,g.fxx+a.ox*0.3,g.fyy+a.oy*0.3,def.walk,dt);a.st=a.mv?'walk':'eat';});
-        if(g.feastT<=0)g.state='roam';
+        if(g.feastT<=0){g.state='roam';if(g.fed)wolfFed(g);}
         break;}
       default:{
         g.wait-=dt;
         if(g.wait<=0){faWander(g);g.wait=rnd(6,14);g.go=true;}
-        if(g.go){if(faMoveGroup(g,ms,def.walk,dt,g.tx,g.ty))g.go=false;}
+        if(g.go){if(faMoveGroup(g,ms,g.lured?def.run*.8:def.walk,dt,g.tx,g.ty))g.go=false;}
         else ms.forEach(a=>{a.st='idle';a.mv=0;});
       }
     }
@@ -348,12 +350,12 @@ function mimicPickDir(a,nb){
 }
 function killAnimal(a,cause){
   const F=G.fauna,i=F.animals.indexOf(a);if(i<0)return;
-  F.animals.splice(i,1);fxDeath('a',a);
-  {const fd=FAUNA[a.sp];if(fd&&fd.onKill)fd.onKill(a,cause);}
+  F.animals.splice(i,1);const tame=cause==='tame';if(!tame)fxDeath('a',a);
+  if(!tame){const fd=FAUNA[a.sp];if(fd&&fd.onKill)fd.onKill(a,cause);}
   {const C=FCTX,drop=l=>{const k=l?l.indexOf(a):-1;if(k>=0)l.splice(k,1);};drop(C.animals);drop(C.preys);drop(C.threats);drop(C.byG[a.gid]);if(C.count[a.gid])C.count[a.gid]--;}   /* убрать и из списков текущего кадра */
-  dust(a.x,a.y-6,cause==='predator'?'#b03a2e':'#e8d9a8',cause==='predator'?10:6);
+  if(!tame)dust(a.x,a.y-6,cause==='predator'?'#b03a2e':'#e8d9a8',cause==='predator'?10:6);
   const g=F.groups.find(x=>x.id===a.gid);
-  if(g){g.fear=Math.max(g.fear,FAUNA[g.sp].behavior==='pack'?8:0);
+  if(g){if(!tame)g.fear=Math.max(g.fear,FAUNA[g.sp].behavior==='pack'?8:0);
     if(!F.animals.some(x=>x.gid===g.id)&&!FAUNA[g.sp].renew){g.gone=true;F.groups.splice(F.groups.indexOf(g),1);}}   /* вымерла вся группа (кроме возобновляемых) */
 }
 function hitAnimal(a,d){

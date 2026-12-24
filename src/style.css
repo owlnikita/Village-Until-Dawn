@@ -143,3 +143,5 @@ body.menu #hud{display:none}
 @media (min-width:700px) and (max-width:820px) and (min-height:521px){.chip{padding:0 7px;font-size:15px}.clock{padding:6px 10px}.di{display:none}.top{grid-template-columns:auto minmax(130px,1fr) auto}.ctl{grid-column:3}}
 @media (max-width:359px){.chip{font-size:12.500px;gap:2px}.chip .ico{width:16px;height:16px}.di{display:none}.mm h1{font-size:44px}}
 @media (prefers-reduced-motion:reduce){.achbn,#boot{transition:none}}
+
+.wh{color:#5b4c4c;letter-spacing:1px;font-size:15px}.wh i{color:#ff7d95;font-style:normal}

@@ -41,7 +41,7 @@ function rayBox(sx,sy,x0,y0,z0,x1,y1,z1){
   for(let k=0;k<3;k++){const p=(lo[k]-e[k])/d[k],q=(hi[k]-e[k])/d[k];a=Math.max(a,Math.min(p,q));b=Math.min(b,Math.max(p,q));}
   return a<=b?a:-1;
 }
-const PICK_H={bell:1.5,house:1.1,wood:1,stone:.7,farm:.35,market:.7,tower:1.6,barracks:1.1,academy:2.2,wall:.6,statue:1.1,lookout:2,hearth:.6,fisher:1,den:.8,ballista:.85,frost:1.3,trap:.2,roost:1.7};
+const PICK_H={bell:1.5,house:1.1,wood:1,stone:.7,farm:.35,market:.7,tower:1.6,barracks:1.1,academy:2.2,wall:.6,statue:1.1,lookout:2,hearth:.6,fisher:1,den:.8,ballista:.85,frost:1.3,trap:.2,roost:1.7,kennel:.75};
 /* касание: сначала то, что видно под пальцем (здания, деревья), затем земля */
 function pickCell(cx,cy){
   const r=canvas.getBoundingClientRect(),sx=cx-r.left,sy=cy-r.top,g=rayTerrain(sx,sy);let best=1e9,res=null;

@@ -8,33 +8,49 @@ function syncLinks(){
 }
 const HOUSE_ROT=[0,.12,-.10,.05,-.06];
 /* раскладка одной постройки; используется и в игре, и для иконок */
+/* биом постройки: 0 луга, 1 пустыня, 2 болото, 3 тайга. У домов, вышек и частокола свои модели, остальным меняем материал, крышу и добавляем украшение */
+const BSFX=['','_d','_s','_t'],BROOF=[null,[[.16,.60,.62],[.90,.42,.20],[.93,.72,.26],[.30,.42,.74]],[[.36,.58,.26],[.52,.40,.62],[.26,.50,.46],[.62,.56,.22]],[[.20,.42,.34],[.52,.18,.18],[.24,.36,.54],[.50,.34,.20]]];
+const BMAT={wood:1,stone:1,market:1,barracks:1,church:1,fisher:1,fisher_part:1,mill:1,lookout:1,roost:1,plinth:1,stn_post:1,stn_arm:1,ball_base:1,scarecrow:1};
+function biomeOf(b){if(b._bmv!==terrVer||b._bm===undefined){b._bmv=terrVer;b._bm=biomeAt(b.c,b.r)||(inTaiga(b.c,b.r)?3:0);}return b._bm;}
 function buildingParts(b,put1,o){
-  const t=b.type,l=b.lvl,dm=o.demon,roof=dm?DROOF:(o.roof||ROOF[(b.id*7)%ROOF.length]),T_=o.t;
+  const t=b.type,l=b.lvl,dm=o.demon,bm=o.bm||0,Bs=BSFX[bm],roof=dm?DROOF:(o.roof||(bm?BROOF[bm]:ROOF)[(b.id*7)%4]);
+  const orn=bm?(x,z,s)=>put1('orn'+Bs,x,0,z,(b.id%5)*.4,s||1,STEEL):()=>{};
   switch(t){
     case 'bell':put1('bell',0,0,0,0,1,dm?DROOF:[.84,.30,.25]);put1('bell_swing',0,1.1,0,o.swing||0,1,STEEL);break;
-    case 'house':put1(l>1?'house2':'house1',0,0,-.04,HOUSE_ROT[b.id%5],l>2?1.06:1,roof);if(l>1)put1('p_barrel',.36,0,.40,1,1.1,STEEL);if(l>2){put1('flag',-.38,0,.34,.3,.62,roof);put1('p_crates',-.36,0,.42,.4,.8,STEEL);}break;
-    case 'wood':put1('wood',0,0,-.04,0,.92+l*.03,roof);if(l>1)put1('p_lumber',.38,0,.36,.5,1.2,STEEL);if(l>2)put1('p_lumber',-.40,0,.34,-.3,1.25,STEEL);break;
-    case 'stone':put1('stone',0,0,-.06,0,.96+l*.03,roof);if(l>1)put1('p_stones',.36,0,.38,.5,1.15,STEEL);if(l>2)put1('p_wheelbarrow',-.36,0,.40,2.4,1.2,STEEL);break;
+    case 'house':put1((l>1?'house2':'house1')+Bs,0,0,-.04,HOUSE_ROT[b.id%5],l>2?1.06:1,roof);if(bm)orn(.40,.42);else if(l>1)put1('p_barrel',.36,0,.40,1,1.1,STEEL);if(l>2){put1('flag',-.38,0,.34,.3,.62,roof);put1('p_crates',-.36,0,.42,.4,.8,STEEL);}break;
+    case 'wood':put1('wood',0,0,-.04,0,.92+l*.03,roof);if(l>1)put1('p_lumber',.38,0,.36,.5,1.2,STEEL);if(l>2)put1('p_lumber',-.40,0,.34,-.3,1.25,STEEL);else orn(-.40,.40);break;
+    case 'stone':put1('stone',0,0,-.06,0,.96+l*.03,roof);if(l>1)put1('p_stones',.36,0,.38,.5,1.15,STEEL);if(l>2)put1('p_wheelbarrow',-.36,0,.40,2.4,1.2,STEEL);else orn(-.40,.40);break;
     case 'farm':{put1('field',0,0,0,0,1,STEEL);const g=o.grow===undefined?1:o.grow;if(g>.05)put1('crop',0,.05,0,0,1,g>.72?[.95,.78,.28]:[.50,.72,.26],{sy:.25+.8*g,sw:.35});if(l>1)put1('scarecrow',.0,0,-.12,.2,.95,STEEL);if(l>2){put1('mill',.30,0,-.34,.3,.78,roof);put1('mill_part',.30+Math.sin(.3)*MODELS.mill_part_at[2]*.78,MODELS.mill_part_at[1]*.78,-.34+Math.cos(.3)*MODELS.mill_part_at[2]*.78,.3,.78,STEEL);}break;}
-    case 'market':put1('market',0,0,-.05,0,.9+l*.04,roof);if(l>1)put1('p_sack',.40,0,.40,0,1.4,STEEL);if(l>2)put1('flag',-.42,0,.32,.2,.8,roof);break;
-    case 'tower':put1('tower1',0,0,0,0,1,roof,{sy:TOWER_H[l]/1.36});if(l>1)put1('flag',-.30,TOWER_H[l]+.0,-.22,.2,.55,roof);if(l>2){put1('p_target',.40,0,.42,.3,1,STEEL);put1('flag',.30,TOWER_H[l],-.22,-.2,.55,roof);}break;
-    case 'barracks':put1('barracks',0,0,-.05,0,1,dm?DROOF:[.26,.44,.80]);put1('p_rack',.42,0,.42,-.3,1.1,STEEL);break;
+    case 'market':put1('market',0,0,-.05,0,.9+l*.04,roof);if(l>1)put1('p_sack',.40,0,.40,0,1.4,STEEL);if(l>2)put1('flag',-.42,0,.32,.2,.8,roof);else orn(-.42,.40);break;
+    case 'tower':put1('tower1'+Bs,0,0,0,0,1,roof,{sy:TOWER_H[l]/1.36});if(l>1)put1('flag',-.30,TOWER_H[l]+.0,-.22,.2,.55,roof);if(l>2){put1('p_target',.40,0,.42,.3,1,STEEL);put1('flag',.30,TOWER_H[l],-.22,-.2,.55,roof);}else orn(.42,.42,.9);break;
+    case 'barracks':put1('barracks',0,0,-.05,0,1,dm?DROOF:[.26,.44,.80]);put1('p_rack',.42,0,.42,-.3,1.1,STEEL);orn(-.42,.42);break;
     case 'ballista':put1('ball_base',0,0,0,0,1,STEEL);put1('ball_head',0,.43,0,o.aim===undefined?.5:o.aim,1+l*.04,STEEL);if(l>1)put1('flag',-.36,0,-.34,.2,.75,roof);if(l>2){put1('flag',.36,0,-.34,-.2,.75,roof);put1('p_crate',.34,0,.36,.4,1,STEEL);}break;
     case 'frost':{const g=.98+l*.05;put1('frost',0,0,0,0,1,STEEL,{sy:.94+l*.06});put1('frost_gem',0,1.18+l*.06+.04*Math.sin(NOW*1.7+b.id),0,NOW*.8,.85+l*.16,STEEL,{gl:1.6});void g;break;}
     case 'trap':put1('trap',0,0,0,(b.id%4)*1.5708,1,STEEL,{sy:(o.bite?1.5:.95)+l*.12});break;
-    case 'roost':put1('roost',0,0,0,0,1,roof);break;
-    case 'academy':put1('church',0,0,-.15,0,1,dm?DROOF:[.26,.42,.74]);put1('p_crate',.75,0,.72,.3,1.4,STEEL);put1('flag',-.78,0,.70,.2,1.1,dm?DROOF:[.95,.75,.3]);break;
-    case 'wall':{const st=o.stone,P=st?'stn_post':'pal_post',A=st?'stn_arm':'pal_arm',sy=1+(l-1)*.14,mk=o.mask||0;put1(P,0,0,0,0,1,STEEL,{sy:sy});[[2,0],[1,1.5708],[8,3.1416],[4,-1.5708]].forEach(q=>{if(mk&q[0])put1(A,0,0,0,q[1],1,STEEL,{sy:sy});});if(l>2)put1('flag',0,st?.72*sy:.66*sy,0,.3,.4,roof);break;}
+    case 'roost':put1('roost',0,0,0,0,1,roof);orn(-.38,.40);break;
+    case 'kennel':put1('kennel',0,0,0,0,1,roof);if(l>1)put1('p_barrel',.38,0,.40,1,.9,STEEL);if(l>2)put1('flag',-.40,0,-.38,.2,.8,roof);if(bm)orn(-.42,.10,.8);break;
+    case 'academy':put1('church',0,0,-.15,0,1,dm?DROOF:[.26,.42,.74]);put1('p_crate',.75,0,.72,.3,1.4,STEEL);put1('flag',-.78,0,.70,.2,1.1,dm?DROOF:[.95,.75,.3]);orn(.4,.86,1.3);break;
+    case 'wall':{const st=o.stone,P=st?'stn_post':bm?'w'+Bs[1]+'_post':'pal_post',A=st?'stn_arm':bm?'w'+Bs[1]+'_arm':'pal_arm',sy=1+(l-1)*.14,mk=o.mask||0;put1(P,0,0,0,0,1,STEEL,{sy:sy});[[2,0],[1,1.5708],[8,3.1416],[4,-1.5708]].forEach(q=>{if(mk&q[0])put1(A,0,0,0,q[1],1,STEEL,{sy:sy});});if(l>2)put1('flag',0,st?.72*sy:.66*sy,0,.3,.4,roof);break;}
     case 'statue':put1('plinth',0,0,0,0,1,STEEL);put1('statue',0,.34,0,0,.36,STEEL,{fa:CLIPS['hum.pose'][0],fb:CLIPS['hum.pose'][0]});break;
-    case 'lookout':put1('lookout',0,0,0,.0,.96,roof);break;
+    case 'lookout':put1('lookout',0,0,0,.0,.96,roof);orn(.42,.42);break;
     case 'fisher':put1('fisher',0,0,-.02,0,.98,roof);put1('fisher_part',MODELS.fisher_part_at[0]*.98,MODELS.fisher_part_at[1]*.98,MODELS.fisher_part_at[2]*.98-.02,0,.98,STEEL);if(l>1)put1('shelffish',-.32,0,.44,.2,1.2,STEEL);if(l>2)put1('boat',.38,0,.46,.6,1.1,STEEL);break;
     case 'hearth':put1('hearth',0,0,0,0,1.12,STEEL);break;
     case 'den':put1('den',0,0,-.04,0,1.02,STEEL);put1('crystal',.42,0,.30,1,.75,STEEL);break;
   }
-  void T_;
 }
 let bellT=9;
+function drawWolfFood(){   /* мясо у кормящейся стаи; кольца и сердца доверия у выбранной */
+  if(!G.fauna)return;
+  G.fauna.groups.forEach(g=>{
+    if(g.sp!=='wolf')return;
+    if(g.state==='feast'&&g.fed){const x=g.fxx*U,z=g.fyy*U,k=clamp(g.feastT/5.5,0,1);if(onView(x,z,1)){const y=groundPx(g.fxx,g.fyy)+Math.max(0,k-.92)*9;for(let i=0;i<3;i++)if(k>i*.28)put(MODELS.meat,x+Math.cos(i*2.1)*.13,y,z+Math.sin(i*2.1)*.1,i*2,1.05,STEEL,po({sw:-2}));}}
+    if(G.selWolf===g.id||g.lured||g.trust>0){const nd=WOLF_NEED[g.temper]||4;let a0=null;
+      G.fauna.animals.forEach(a=>{if(a.gid!==g.id||a.away||(!ADM.reveal&&inFog(a.x,a.y)))return;const s=vst(a);if(!a0)a0=a;if(G.selWolf===g.id)ring(s.x,s.z,.26,[1,.72,.5],.75,.05);});
+      if(a0&&onView(a0.x*U,a0.y*U,1))LABELQ.push([a0.x*U,groundPx(a0.x,a0.y)+.72+.04*Math.sin(NOW*3),a0.y*U,'♥ '+(g.trust||0)+'/'+nd,[1,.62,.68],14,.95]);}
+  });
+}
 function drawBuildings(){
+  drawWolfFood();
   syncLinks();
   const night=nightAlpha(G.t),nk=clamp(night*2.2,0,1),dm=demonSkin(),stone=wallStone(),snow=G.snow;WCNT.clear();
   if(bellT<6)bellT+=FDT||.016;
@@ -50,11 +66,12 @@ function drawBuildings(){
     const a=b._age,pop=a<.55?1+Math.sin(a/.55*9)*.10*(1-a/.55):1,rise=a<.45?.25+.75*(1-Math.pow(1-a/.45,3)):1,sh=(b.flash>0||b.iced)?1:0,wob=b.flash>0&&b.type!=='tower'?Math.sin(NOW*70)*.018:0;
     const lit=b.type==='ballista'||b.type==='frost'||b.type==='roost'||b.type==='bell'||b.type==='hearth'||b.type==='tower'||b.type==='barracks'||b.type==='academy'||b.type==='market'||G.villagers.some(v=>v.shelter===b.id&&v.state==='hide');
     const fl=b.flash>0&&b.type!=='tower'?.55:0;void sh;
-    const p1=(m,dx,y,dz,ry,s,t,o)=>{po(o);PO.sy*=rise*(2-pop);PO.fl=fl;PO.gl=lit?1:.25;if(b.iced){PO.ov=.6;t=[.62,.82,1];}else if(b.stun>0){PO.ov=.35;t=[.55,.85,.35];}
+    const bmt=biomeOf(b);
+    const p1=(m,dx,y,dz,ry,s,t,o)=>{po(o);PO.sy*=rise*(2-pop);PO.fl=fl;PO.gl=lit?1:.25;if(b.iced){PO.ov=2;PO.gl=1.16+.10*Math.sin(NOW*3+b.id);}else if(b.stun>0){PO.ov=.35;t=[.55,.85,.35];}else if(bmt&&BMAT[m])PO.ov=-bmt;
       let r=ry;if(m==='bell_swing'){r=0;}
       if(m==='mill_part'||m==='fisher_part'){spinPart(MODELS[m],b,dx,y,dz,ry,s*pop,t);return;}
       put(MODELS[m],b._x+dx+wob,b._y+y*PO.sy/(o&&o.sy?o.sy:1),b._z+dz,r,s*pop,t,PO);};
-    buildingParts(b,p1,{demon:dm,stone:stone,mask:b._mask,grow:b.type==='farm'?farmGrow(b):1,aim:b._aim||0,bite:b.type==='trap'&&b.cd>TYPES.trap.rate-.3});
+    buildingParts(b,p1,{bm:bmt,demon:dm,stone:stone,mask:b._mask,grow:b.type==='farm'?farmGrow(b):1,aim:b._aim||0,bite:b.type==='trap'&&b.cd>TYPES.trap.rate-.3});
     const w=WARM,x=b._x,z=b._z;
     if(b.type==='bell'){light(x,z+.1,3.4,w,1.0*nk+.02);if(G.sel===b.id)void 0;}
     else if(b.type==='house'){if(lit)light(x,z+.35,2.1,w,.85*nk);else light(x,z+.35,1.4,w,.25*nk);}
@@ -70,8 +87,13 @@ function drawBuildings(){
     else if(b.type==='hearth'){if(snow>.05&&b.lit!==false){flame(x,b._y+.08,z,1.35);flame(x+.1,b._y+.06,z+.06,.9);light(x,z,4.2,w,.55+.55*nk);}}
     else if(b.type==='den')light(x,z+.4,2.4,VIO,.5+.6*nk);
     else if(b.type==='academy')light(x,z+.6,3,dm?VIO:[1,.75,.42],.85*nk);
-    else if(b.type==='market'||b.type==='barracks'||b.type==='roost'||b.type==='fisher'||b.type==='lookout')light(x,z+.35,2,w,.7*nk);
-    if(b.iced)put(MODELS.ice,x,b._y,z,b.id,1.05*Math.min(1,a+.4),STEEL,po());
+    else if(b.type==='market'||b.type==='barracks'||b.type==='kennel'||b.type==='roost'||b.type==='fisher'||b.type==='lookout')light(x,z+.35,2,w,.7*nk);
+    if(b.iced){   /* лёд виден издали: панцирь с кристаллами, пульсирующее кольцо, отсчёт и искры */
+      const q=.5+.5*Math.sin(NOW*3.4+b.id);put(MODELS.ice,x,b._y,z,b.id,(n>1?1.75:1.12)*Math.min(1,a+.4),STEEL,po({gl:1.12,sw:-2}));
+      ring(x,z,n*.62+.05*q,[.35,.85,1],.55+.4*q,.07);light(x,z,n+1.5,[.3,.75,1],.8+.3*q);
+      if(cam.z>.55&&(b.type!=='wall'||cam.z>1.1))LABELQ.push([x,b._y+PICK_H[b.type]+.42,z,'Лёд '+Math.ceil(b.stun),[.62,.93,1],15,1]);
+      if(Math.random()<FDT*5)part(x+rnd(-.5,.5)*n,b._y+rnd(.2,PICK_H[b.type]+.2),z+rnd(0,.5)*n,0,.12,0,.9,rnd(.04,.08),[.8,.96,1],1,0,true);
+    }
     if(b.hp<b.maxHp*.995&&((b.type!=='wall'&&b.type!=='trap')||b.hp<b.maxHp*.8||G.sel===b.id))bar3(x,b._y+PICK_H[b.type]+.28,z,n>1?46:30,b.hp/b.maxHp,b.hp/b.maxHp>.5?[.48,.80,.37]:b.hp/b.maxHp>.25?[.95,.66,.22]:[.90,.33,.28]);
     if(b.hp<b.maxHp*.35&&Math.random()<FDT*7)part(x+rnd(-.25,.25),b._y+rnd(.4,.8),z,rnd(-.1,.1)+WIND.w*.4,rnd(.4,.7),0,1.4,rnd(.16,.28),[.18,.17,.18],.5,-.1,false,.2);
     if((b.type==='barracks'||b.type==='roost')&&b.heroLost>0)LABELQ.push([x,b._y+1.35,z,'!',[1,.45,.38],20,1]);
@@ -95,7 +117,7 @@ let PR=null,UBO=null,UB=new Float32Array(72),SMAP=null,LMAP=null,IBUF=null,IARR=
 const SUN={d:[.4,.8,.4]};
 function initView(bin){
   if(!VIEW_OK)return;
-  PR={model:mkProg(VS_MODEL,FS_MODEL,['SOFT']),skin:mkProg(VS_MODEL,FS_MODEL,['SKIN','SOFT']),depth:mkProg(VS_DEPTH,FS_NONE),depthS:mkProg(VS_DEPTH,FS_NONE,['SKIN']),terr:mkProg(VS_TERR,FS_TERR,['SOFT']),water:mkProg(VS_WATER,FS_WATER),lm:mkProg(VS_LM,FS_LM),pt:mkProg(VS_PT,FS_PT),tri:mkProg(VS_TRI,FS_TRI),lbl:mkProg(VS_LBL,FS_LBL),wx:mkProg(VS_WX,FS_WX)};
+  PR={model:mkProg(VS_MODEL,FS_MODEL,['SOFT']),skin:mkProg(VS_MODEL,FS_MODEL,['SKIN','SOFT']),depth:mkProg(VS_DEPTH,FS_NONE),depthS:mkProg(VS_DEPTH,FS_NONE,['SKIN']),terr:mkProg(VS_TERR,FS_TERR,['SOFT']),water:mkProg(VS_WATER,FS_WATER),lm:mkProg(VS_LM,FS_LM),pt:mkProg(VS_PT,FS_PT),tri:mkProg(VS_TRI,FS_TRI),lbl:mkProg(VS_LBL,FS_LBL),wx:mkProg(VS_WX,FS_WX),tw:mkProg(VS_TW,FS_TW)};
   UBO=gl.createBuffer();gl.bindBuffer(gl.UNIFORM_BUFFER,UBO);gl.bufferData(gl.UNIFORM_BUFFER,UB.byteLength,gl.DYNAMIC_DRAW);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,UBO);
   unpackModels(bin);['mill','fisher'].forEach(k=>{MODELS[k+'_part_at']=MODELS[k].at||MODELS[k+'_part'].at||[0,0,0];});
   mkNoise();buildGlyphs();
@@ -147,7 +169,9 @@ function shadowMatrix(){
   const M=m4mul(B,m4mul(O,V));M[14]-=.0016+.02*tx;return M;
 }
 function collect(){
-  LODC=0;const ppu=cam.z*S*RDPR;LODC=ppu<86||Q.lvl<1?1:0;LODB=ppu<62||Q.lvl<1?1:0;detailOn=cam.z>.62&&Q.lvl>0;
+  LODC=0;const ppu=cam.z*S*RDPR;/* чем больше построек и бойцов, тем раньше переходим на лёгкие модели */
+  const cb=clamp((G.buildings.length-40)/70,0,1),cu=clamp((G.villagers.length+G.mobs.length+G.legion.length+G.heroes.length-45)/70,0,1);
+  LODC=ppu<86+44*cu||Q.lvl<1?1:0;LODB=ppu<62+44*cb||Q.lvl<1?1:0;detailOn=cam.z>.62&&Q.lvl>0;
   for(const k in MODELS)if(MODELS[k].lod)MODELS[k].count=0;
   LIGHTS.length=VISQ.length=TRIS.length=TRIA.length=BARS.length=LABELQ.length=SPINS.length=0;
   const hits=[];
@@ -167,12 +191,12 @@ function collect(){
   SHOTS.forEach(s=>{const p=shotPos(s),q=shotPos({x1:s.x1,x2:s.x2,y1:s.y1,y2:s.y2,z1:s.z1,z2:s.z2,arc:s.arc,T:s.T,t:Math.min(s.T,s.t+.02)});if(s.k==='arrow'){put(MODELS.arrow,p[0],p[1],p[2],Math.atan2(s.x2-s.x1,s.z2-s.z1),s.big?2:1,STEEL,po({gl:s.c[1]<.6?1.8:1.15,sw:-2}));}else put(MODELS.orb,p[0],p[1],p[2],0,1.5,s.c,po({ov:.9,gl:1.5}));light(p[0],p[2],s.k==='arrow'?.7:1.6,s.c,.8);void q;});
   for(let i=0;i<FOGDYN.length;i+=3)VISQ.push(FOGDYN[i]*U,FOGDYN[i+1]*U,FOGDYN[i+2]*U*1.12,0,0,0,1);
   /* вихрь: столб кружащихся листьев */
-  if(whirl.k>.01){const x=whirl.x*U,z=whirl.y*U,R=whirl.R*U,h=heightAt(x,z);for(let i=0;i<130;i++){const u=(i*.618+NOW*.32)%1,a=NOW*(5-u*2)+i*2.4,r=R*(.18+.75*u);wpart(x+Math.cos(a)*r,h+u*2.4,z+Math.sin(a)*r,.09,hexc(WL_COL[i%5]),.95*whirl.k*(1-u*u));}ring(x,z,R*.9,[.85,.65,.35],.3*whirl.k,.1);}
+  if(whirl.k>.01)drawWhirl();
   /* выделение и сетка стройки */
   if(G.msel)mselScene();
   const sb=G.sel&&!G.msel?getB(G.sel):null;
   if(sb){const n=bs(sb),k=.75+.25*Math.sin(NOW*5);rectRing(sb.c+.02,sb.r+.02,sb.c+n-.02,sb.r+n-.02,.07,[1,.80,.36],k);
-    if(TYPES[sb.type].range)ring(sb._x,sb._z,towerRange(sb)*U,sb.type==='frost'?[.55,.85,1]:[1,.92,.62],.7,.05);if(sb.type==='lookout')ring(sb._x,sb._z,LOOK_R*U,[.7,1,.6],.6,.05);if(sb.type==='barracks'||sb.type==='roost')ring(sb._x,sb._z,PATROL_R*(sb.type==='roost'?1.25:1)*U,[.5,.72,1],.7,.05);if(sb.type==='hearth')ring(sb._x,sb._z,HEAT_R*U,[1,.62,.3],.7,.05);}
+    if(TYPES[sb.type].range)ring(sb._x,sb._z,towerRange(sb)*U,sb.type==='frost'?[.55,.85,1]:[1,.92,.62],.7,.05);if(sb.type==='lookout')ring(sb._x,sb._z,LOOK_R*U,[.7,1,.6],.6,.05);if(sb.type==='barracks'||sb.type==='roost'||sb.type==='kennel')ring(sb._x,sb._z,PATROL_R*(sb.type==='roost'?1.25:1)*U,[.5,.72,1],.7,.05);if(sb.type==='hearth')ring(sb._x,sb._z,HEAT_R*U,[1,.62,.3],.7,.05);}
   if(G.mode)placeGrid();
   WAVES.forEach(w=>{const k=w.t/w.T;ring(w.x,w.z,w.r*(.25+.75*k),w.c,(1-k)*.9,.22*(1-k)+.04,TRIA);});
   bolts.forEach(boltGeo);
@@ -182,6 +206,22 @@ function collect(){
   if(G.cine)cineScene();
 }
 const WPT=[];
+/* вихрь: воронка рисуется шейдером (drawFunnel), здесь листья по спирали, пыльная юбка у земли и тень */
+const LEAFC=WL_COL.map(hexc);
+function whirlAx(h){const t=NOW,q=(h*h*.42+.05)*whirl.R*U*.45;return [Math.sin(t*1.15+h*2.6)*q,Math.cos(t*.92+h*2.1)*q];}
+function drawWhirl(){
+  const x=whirl.x*U,z=whirl.y*U,R=whirl.R*U,y=heightAt(x,z),k=whirl.k;if(!onView(x,z,R+3.4))return;
+  const n=Q.lvl<1?34:64;
+  for(let i=0;i<n;i++){const u=(i*.618+NOW*(.13+.02*(i%3)))%1,a=NOW*3.4-u*7+(i%3)*2.094+Math.sin(i*5.1)*.45,r=R*(.15+.22*u+.58*u*u)*(1.05+.16*Math.sin(i*7.3)),q=whirlAx(u),s=(.75+.6*((i*37%10)/10))*Math.min(1,u*8,(1-u)*5)*k;
+    if(s>.05)put(MODELS.leafy,x+Math.cos(a)*r+q[0],y+.08+u*3.3,z+Math.sin(a)*r+q[1],-a*1.7+i,s*1.25,LEAFC[i%5],po({sw:-2,sy:.6+.9*Math.abs(Math.sin(NOW*5+i))}));}
+  for(let i=0;i<14;i++){const u=(i/14+NOW*.45)%1,a=NOW*3.2+i*2.7,r=R*(.25+.85*u);wpart(x+Math.cos(a)*r,y+.1+.22*u,z+Math.sin(a)*r,.24+.34*u,[.72,.56,.36],.34*k*(1-u)*Math.min(1,u*6));}
+  for(let i=0;i<5;i++)wpart(x+Math.sin(i*1.26)*R*.18,y+.03,z+Math.cos(i*1.26)*R*.18,R*.9,[.20,.14,.08],.13*k);
+}
+function drawFunnel(){
+  if(whirl.k<=.01||!onView(whirl.x*U,whirl.y*U,4))return;
+  const u=useProg(PR.tw),x=whirl.x*U,z=whirl.y*U;gl.uniform4f(u.uTw,x,heightAt(x,z),z,whirl.R*U);gl.uniform3f(u.uEye,CV.eye[0],CV.eye[1],CV.eye[2]);gl.uniform4f(u.uTz,NOW,whirl.k,3.5*(.35+.65*whirl.k),0);
+  gl.bindVertexArray(DYN.none);const v=TW_N*TW_M*6,m=Q.lvl<1?2:3;gl.drawArraysInstanced(gl.TRIANGLES,0,v,m);STAT.dc++;STAT.tri+=v/3*m;
+}
 function wpart(x,y,z,s,c,a,add){WPT.push(x,y,z,s,c[0],c[1],c[2],a,add?1:0);}
 /* режим улучшения: рамки на выбранном и доступном, номер уровня над каждым */
 function mselScene(){
@@ -193,11 +233,11 @@ function mselScene(){
 /* где можно строить: свободные клетки рядом с деревней и в кадре */
 function placeGrid(){
   const k=G.mode,n=TYPES[k].size||1,c0=Math.max(0,Math.floor(CV.x0)),c1=Math.min(COLS-1,Math.ceil(CV.x1)),r0=Math.max(0,Math.floor(CV.z0)),r1=Math.min(ROWS-1,Math.ceil(CV.z1));
-  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){if((!ADM.reveal&&inFog((c+.5)*S,(r+.5)*S))||!canPlace(c,r,n,k))continue;cellQuad(c,r,1,.07,[.85,1,.75],.13+.04*Math.sin(NOW*3+(c+r)*.5));}
-  const h=G.hover;if(!h)return;const ok=canPlace(h.c,h.r,n,k);cellQuad(h.c,h.r,n,.03,ok?[.45,1,.5]:[1,.3,.25],.35);rectRing(h.c+.02,h.r+.02,h.c+n-.02,h.r+n-.02,.06,ok?[.6,1,.6]:[1,.45,.4],.95);
+  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){if(fogCells(c,r,n)||!canPlace(c,r,n,k))continue;cellQuad(c,r,1,.07,[.85,1,.75],.13+.04*Math.sin(NOW*3+(c+r)*.5));}
+  const h=G.hover;if(!h)return;const ok=!fogCells(h.c,h.r,n)&&canPlace(h.c,h.r,n,k);cellQuad(h.c,h.r,n,.03,ok?[.45,1,.5]:[1,.3,.25],.35);rectRing(h.c+.02,h.r+.02,h.c+n-.02,h.r+n-.02,.06,ok?[.6,1,.6]:[1,.45,.4],.95);
   /* призрак постройки */
   const g={id:3,type:k,lvl:1,c:h.c,r:h.r},x=h.c+n/2,z=h.r+n/2,y=heightAt(x,z);
-  buildingParts(g,(m,dx,yy,dz,ry,s,t,o)=>{if(m==='mill_part'||m==='fisher_part')return;const P=po(o);P.ov=.55;P.gl=1.25;put(MODELS[m],x+dx,y+yy+.04+.03*Math.sin(NOW*4),z+dz,ry,s,ok?[.65,1,.7]:[1,.45,.4],P);},{demon:demonSkin(),stone:wallStone(),mask:0});
+  buildingParts(g,(m,dx,yy,dz,ry,s,t,o)=>{if(m==='mill_part'||m==='fisher_part')return;const P=po(o);P.ov=.5;P.gl=1.25;put(MODELS[m],x+dx,y+yy+.04+.03*Math.sin(NOW*4),z+dz,ry,s,ok?[.65,1,.7]:[1,.45,.4],P);},{bm:biomeOf(g),demon:demonSkin(),stone:wallStone(),mask:0});
   if(TYPES[k].range)ring(x,z,rangeAt(k,h.c,h.r,1)*U,k==='frost'?[.55,.85,1]:[1,.92,.62],.8,.05);if(k==='lookout')ring(x,z,LOOK_R*U,[.7,1,.6],.7,.05);if(k==='hearth')ring(x,z,HEAT_R*U,[1,.62,.3],.8,.05);
 }
 /* лента к камере: молния, полярное сияние */
@@ -251,7 +291,7 @@ function drawModels(skin,shadow){
   gl.bindBuffer(gl.ARRAY_BUFFER,IBUF);
   for(let i=0;i<DL.length;i++){
     const m=DL[i],sp=m===MODELS.mill_part||m===MODELS.fisher_part;if((m.skin||sp)!==skin||(shadow&&NOCAST[m.name]))continue;
-    const L=m.skin?(shadow?1:LODC):LODB,l=m.lod[Math.min(L,m.lod.length-1)],b=m.at0*64;
+    const l=shadow?m.sh:m.lod[Math.min(m.skin?LODC:LODB,m.lod.length-1)],b=m.at0*64;
     if(sp){gl.activeTexture(gl.TEXTURE0+TEX_UNIT.uBones);gl.bindTexture(gl.TEXTURE_2D,SPT);}
     gl.bindVertexArray(l.vao);for(let k=0;k<4;k++)gl.vertexAttribPointer(3+k,4,gl.FLOAT,false,64,b+k*16);
     gl.drawElementsInstanced(gl.TRIANGLES,l.n,gl.UNSIGNED_SHORT,l.off,m.count);STAT.dc++;STAT.tri+=l.n/3*m.count;
@@ -261,6 +301,7 @@ function drawModels(skin,shadow){
 function drawDyn(d,arr,n,mode){const f=arr instanceof Float32Array?arr:new Float32Array(arr);gl.bindVertexArray(d.v);gl.bindBuffer(gl.ARRAY_BUFFER,d.b);gl.bufferData(gl.ARRAY_BUFFER,f,gl.STREAM_DRAW);gl.drawArrays(mode,0,n);STAT.dc++;}
 let lastG=null;
 function render(){
+  qApply();
   if(!VIEW_OK||!G||!G.buildings||!vw)return;
   if(gl.isContextLost())return;
   if(lastG!==G){lastG=G;SCENE_FRESH=true;PARTS.length=LABELS.length=SHOTS.length=CORPSES.length=WAVES.length=0;}
@@ -298,6 +339,7 @@ function render(){
   gl.disable(gl.CULL_FACE);
   gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   if(TRIS.length||TRIA.length){useProg(PR.tri);if(TRIS.length)drawDyn(DYN.tri,TRIS,TRIS.length/7,gl.TRIANGLES);if(TRIA.length){gl.blendFunc(gl.ONE,gl.ONE);drawDyn(DYN.tri,TRIA,TRIA.length/7,gl.TRIANGLES);}}
+  drawFunnel();
   drawParts();
   drawWeather();
   drawLabels();
@@ -340,17 +382,33 @@ function drawLabels(){
 function resizeView(){
   const st=$('stage'),w=st.clientWidth,h=st.clientHeight;if(!w||!h)return;
   const cx=cam.x+vw/2/cam.z,cy=cam.y+vh/2/cam.z;
-  RDPR=Math.min(window.devicePixelRatio||1,Q.dpr);vw=w;vh=h;if(w*h*RDPR*RDPR>3.4e6)RDPR=Math.max(.8,Math.sqrt(3.4e6/(w*h)));
+  RDPR=Math.min(window.devicePixelRatio||1,Q.dpr)*(Q.rs||1);vw=w;vh=h;if(w*h*RDPR*RDPR>3.4e6)RDPR=Math.max(.8,Math.sqrt(3.4e6/(w*h)));
   const nw=Math.round(w*RDPR),nh=Math.round(h*RDPR);if(canvas.width!==nw)canvas.width=nw;if(canvas.height!==nh)canvas.height=nh;
   cam.minZ=Math.max(.3,Math.min(vw/W,vh/H));cam.maxZ=2.8;
   if(!camReady){homeView();camReady=true;}else{cam.z=clamp(cam.z,cam.minZ,cam.maxZ);cam.x=cx-vw/2/cam.z;cam.y=cy-vh/2/cam.z;clampCam();}
 }
 const QLV=[{dpr:1.15,shadow:768},{dpr:1.5,shadow:1024},{dpr:2,shadow:1536}];
 function setQuality(l){l=clamp(l,0,2);if(l===Q.lvl)return;Q.lvl=l;Q.dpr=QLV[l].dpr;if(Q.shadow!==QLV[l].shadow){Q.shadow=QLV[l].shadow;mkShadow(Q.shadow);}resizeView();try{localStorage.setItem('derevnya-gfx',String(l));}catch(e){}}
-/* если кадры не укладываются в 50 fps три секунды подряд, снижаем уровень; назад сами не поднимаем, чтобы картинка не прыгала */
+/* Подстройка под телефон: кадры дольше 19,5 мс больше 1,2 с подряд — сначала чуть мельче рендер (Q.rs), затем уровень ниже; когда запас есть, резкость
+   возвращается, а если тут же снова тяжело, следующая попытка откладывается вдвое дольше. Если шаги вниз не помогают, а кадр держится
+   ровно на 33 мс, это режим энергосбережения: возвращаем картинку (а если с ней хуже 33 мс, снова упрощаем). Размер холста меняем в начале кадра, иначе он мигнёт. */
+const RS=[1,.88,.77];let rsI=0,qPend=null,upT=12,upAt=0,qPrev=0,qFlat=0,qCap=0,qStart=-1,qBad=0;
+function setRS(i){rsI=clamp(i,0,RS.length-1);Q.rs=RS[rsI];resizeView();}
+function qApply(){if(qPend){const f=qPend;qPend=null;f();}}
 function watchQuality(ms){
-  if(document.hidden||ms>250||!running||G.paused){Q.n=0;return;}
-  Q.ema=Q.ema?Q.ema*.97+ms*.03:ms;Q.n++;if(Q.n>150&&Q.ema>23&&Q.lvl>0&&GFX.auto){Q.n=0;Q.ema=0;setQuality(Q.lvl-1);}
+  if(document.hidden||ms>250||!running||G.paused||!GFX.auto){Q.n=0;return;}
+  ms=Math.min(ms,60);Q.ema=Q.ema?Q.ema*.95+ms*.05:ms;Q.n++;if(qPend)return;const now=performance.now()/1000;
+  if(qCap){if(qCap===1&&Q.n>120){qCap=2;if(Q.ema>37)qPend=()=>setQuality(0);}return;}
+  qBad=Q.ema>19.5?qBad+ms/1000:0;
+  if(Q.n>70&&qBad>1.2){
+    qBad=0;
+    if(qStart<0)qStart=Q.lvl;
+    qFlat=qPrev&&Q.ema>qPrev*.96&&Math.abs(Q.ema-33.3)<1.3?qFlat+1:0;qPrev=Q.ema;
+    if(qFlat>=2){qCap=1;Q.n=0;Q.ema=0;const l=qStart;qPend=()=>{setQuality(l);setRS(0);};return;}
+    if(upAt&&now-upAt<10)upT=Math.min(240,upT*2);upAt=0;Q.n=0;Q.ema=0;Q.okT=now;
+    if(rsI<(Q.lvl>0?1:2))qPend=()=>setRS(rsI+1);else if(Q.lvl>0){const l=Q.lvl-1;qPend=()=>{rsI=0;Q.rs=1;setQuality(l);};}
+  }else if(Q.ema>17.6)Q.okT=now;
+  else if(rsI>0&&now-(Q.okT||(Q.okT=now))>upT){upAt=now;Q.okT=now;Q.n=0;qPrev=0;qPend=()=>setRS(rsI-1);}
 }
 const GFX={auto:true};
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();saveGame();$('gllost').hidden=false;});
@@ -386,5 +444,5 @@ function refreshIcons(){
   BICON.bell=iconOf('bell',{demon:d});
   if(all){const f=CLIPS['hum.idle'][0];
     document.querySelectorAll('img[data-mon]').forEach(im=>{const fa_=FAV[im.dataset.mon],v=fa_?{r:fa_[0],s:fa_[1]}:MOBV[im.dataset.mon];im.src=iconRender([[v.r?'rig_'+v.r:v.m,0,0,0,.35,v.r?1:.4,v.t||STEEL,{fa:v.r?CLIPS[v.r+'.idle'][0]:f,fb:v.r?CLIPS[v.r+'.idle'][0]:f}]],{el:.25,az:.1,fit:v.r&&CLIPS[v.r+'.idle']&&/bat|garg|wyv/.test(v.r)?.62:.96,bb:v.r?null:[-.38,0,-.2,.38,.95,.3]});});
-    document.querySelectorAll('img[data-hero]').forEach(im=>{const hv=HEROV[im.dataset.hero],sk=heroSkin(im.dataset.hero,d);if(hv){const q=CLIPS[hv.r+'.idle'][0]+3;im.src=iconRender([[sk[0],0,0,0,.6,1,sk[1],{fa:q,fb:q}]],{el:.3,az:.1,fit:.62});return;}im.src=iconRender([[sk[0],0,0,0,.35,.4,sk[1],{fa:f,fb:f}]],{el:.2,az:.1,bb:[-.42,0,-.2,.42,.98,.3]});});}
+    document.querySelectorAll('img[data-hero]').forEach(im=>{const hv=HEROV[im.dataset.hero],sk=heroSkin(im.dataset.hero,d);if(hv){const q=CLIPS[hv.r+'.idle'][0]+(HERO[im.dataset.hero].air?3:0);im.src=iconRender([[sk[0],0,0,0,.6,1,sk[1],{fa:q,fb:q}]],{el:.3,az:.1,fit:.62});return;}im.src=iconRender([[sk[0],0,0,0,.35,.4,sk[1],{fa:f,fb:f}]],{el:.2,az:.1,bb:[-.42,0,-.2,.42,.98,.3]});});}
 }

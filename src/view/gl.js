@@ -89,7 +89,13 @@ void main(){
       vec3 a=h<.33?vec3(.93,.62,.12):(h<.66?vec3(.85,.30,.13):vec3(.93,.78,.25));t=mix(t,a,clamp(uSeason.y*1.5-h*.5,0.,1.)*(1.-tz)*(1.-uSeason.z));}
     c*=t;
   }
-  c=mix(c,iC.rgb*(.35+.8*dot(c,vec3(.33))),iD.x);
+  float L=dot(c,vec3(.33));
+  if(iD.x>1.5){c=mix(vec3(.07,.30,.78),vec3(.88,.98,1.),smoothstep(.12,.85,L));vF=0.;}   /* замёрзло: ледяная палитра целиком, окна гаснут */
+  else if(iD.x<0.){if(aBF.y<.5){   /* материал местности: песчаник, замшелое дерево, тёмный сруб */
+    if(iD.x>-1.5)c=mix(c,mix(vec3(.46,.27,.15),vec3(1.,.90,.70),L),.82);
+    else if(iD.x>-2.5)c=mix(c,mix(vec3(.12,.15,.08),vec3(.70,.74,.48),L),.78);
+    else c=mix(c,mix(vec3(.17,.11,.09),vec3(.86,.78,.72),L),.72);}}
+  else c=mix(c,iC.rgb*(.35+.8*L),iD.x);
   c*=c;c=mix(c,vec3(1.,.95,.9),clamp(iC.w,0.,1.)*.75);
   vC=c;vI=vec4(iD.y,sn,iD.w,iC.w);vH=fract(iA.x*3.7+iA.z*5.3);
   gl_Position=uVP*vec4(w,1.);
@@ -169,6 +175,21 @@ const FS_TRI=GLSL_HEAD+`in vec4 vC;out vec4 o;void main(){o=vec4(vC.rgb*vC.a,vC.
 const VS_LBL=GLSL_HEAD+`layout(location=0) in vec4 aP;layout(location=1) in vec4 aT;layout(location=2) in vec4 aC;uniform vec2 uPx;out vec2 vT;out vec4 vC;void main(){vec4 q=uVP*vec4(aP.xyz,1.);q.xy+=aT.xy*uPx*q.w;gl_Position=q;vT=aT.zw;vC=aC;}`;
 const FS_LBL=GLSL_HEAD+`uniform sampler2D uAt;in vec2 vT;in vec4 vC;out vec4 o;void main(){vec4 t=texture(uAt,vT);o=vec4(mix(vec3(.04,.05,.08),vC.rgb,t.r)*t.g*vC.a,t.g*vC.a);}`;
 /* осадки: вся работа в вершинном шейдере, коробка частиц ездит за камерой */
+/* вихрь: воронка из вложенных оболочек; сетка и изгиб считаются по номеру вершины, дымка — по бесшовному шуму */
+const TW_N=30,TW_M=16;
+const VS_TW=GLSL_HEAD+`uniform vec4 uTw;uniform vec4 uTz;out vec2 vA;out vec3 vN;out vec3 vP;flat out float vS;
+void main(){int q=gl_VertexID/6,e=gl_VertexID%6;ivec2 g=ivec2(q%${TW_N},q/${TW_N})+ivec2((e==1||e==3||e==5)?1:0,(e==2||e==4||e==5)?1:0);
+  float a=float(g.x)/${TW_N}.*6.28319,h=float(g.y)/${TW_M}.,s=float(gl_InstanceID),t=uTz.x;
+  float r=uTw.w*(.13+.20*h+.56*h*h)*(1.-.24*s)*(1.+.07*sin(a*3.+t*5.-h*7.)*h);
+  vec2 bend=vec2(sin(t*1.15+h*2.6),cos(t*.92+h*2.1))*(h*h*.42+.05)*uTw.w*.45;
+  vP=vec3(uTw.x+cos(a)*r+bend.x,uTw.y+h*uTz.z,uTw.z+sin(a)*r+bend.y);vN=vec3(cos(a),-.35,sin(a));vA=vec2(a/6.28319,h);vS=s;gl_Position=uVP*vec4(vP,1.);}`;
+const FS_TW=GLSL_HEAD+`uniform vec4 uTz;uniform sampler2D uNoise;uniform vec3 uEye;in vec2 vA;in vec3 vN;in vec3 vP;flat in float vS;out vec4 o;
+void main(){float t=uTz.x,h=vA.y,s=vS;
+  float n=texture(uNoise,vec2(vA.x+h*.55+t*(.55+.12*s),h*.42-t*.10+s*.37)).r*.62+texture(uNoise,vec2(vA.x*2.+h*1.5+t*(1.15+.2*s),h*.9-t*.2+s*.21)).g*.38;
+  float st=smoothstep(.40,.66,n),rim=1.-abs(dot(normalize(vN),normalize(uEye-vP)));
+  float a=(.24+.72*st)*(.55+.45*rim)*smoothstep(0.,.04,h)*(1.-smoothstep(.66,1.,h)*(.55+.45*(1.-st)))*(1.-smoothstep(.93,1.,h))*(1.-.12*s)*uTz.y;
+  vec3 c=mix(vec3(.38,.27,.18),vec3(.90,.76,.55),st);c=mix(c,vec3(.78,.40,.15),smoothstep(.60,.72,n)*.7);c*=.66+.5*h;c*=mix(1.,.5,uTime.w);
+  a=clamp(a,0.,.9);o=vec4(c*a,a);}`;
 const VS_WX=GLSL_HEAD+`uniform sampler2D uZone;uniform vec4 uBox;uniform vec4 uKind;out vec4 vC;
 float h(float n){return fract(sin(n*127.1)*43758.5453);}
 void main(){
@@ -238,6 +259,7 @@ function unpackModels(buf){
       for(let k=3;k<7;k++){gl.enableVertexAttribArray(k);gl.vertexAttribDivisor(k,1);}
       return {vao:v,off:l[2]*2,n:l[3]};
     });
+    m.sh=m.s?m.lod.pop():m.lod[m.lod.length-1];   /* силуэт для карты теней */
     m.data=new Float32Array(16*8);m.count=0;m.at0=0;   /* экземпляры этого кадра */
     MODELS[n]=m;
   });

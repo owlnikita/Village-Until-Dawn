@@ -22,7 +22,7 @@ function apSpot(type){
   let best=null,bs=-1e9;
   for(let r=Math.max(1,BELL.r-rMax);r<=Math.min(ROWS-1-n,BELL.r+rMax);r++)for(let c=Math.max(1,BELL.c-rMax);c<=Math.min(COLS-1-n,BELL.c+rMax);c++){
     const dx=c+n/2-BELL.c-0.5,dy=r+n/2-BELL.r-0.5,d=Math.sqrt(dx*dx+dy*dy);
-    if(d<rMin||d>rMax||!canPlace(c,r,n,type))continue;
+    if(d<rMin||d>rMax||!canPlace(c,r,n,type)||fogCells(c,r,n))continue;
     let sc;
     if(tw){let md=99;towers.forEach(t=>{md=Math.min(md,Math.abs(t.c-c)+Math.abs(t.r-r));});sc=Math.min(md,7)*3-Math.abs(d-(type==='trap'?8.5:type==='frost'?6:type==='ballista'?5:6.5))*1.2;}
     else sc=-d*1.4;

@@ -41,6 +41,9 @@ INS={
  'piano':('Keys/Upright Nr1',r'UR1_(.+?)_pp_RR1',0,0),
  'pianomf':('Keys/Upright Nr1',r'UR1_(.+?)_mf_RR1',0,0),
 }
+# ударные без высоты: имя -> (маска файлов, базовый сдвиг в полутонах); записи чередуются, чтобы удары не звучали одинаково
+PERC={'%dum':('Percussion/Quinto-HitN_v3_rr*',-9),'%tek':('Percussion/Quinto-Tap1_v1_rr*',2),'%conga':('Percussion/Quinto-HitN_v2_rr*',0),'%bells':('Percussion/Sleighbells_Hit_v1_rr*',0),
+ '%loglo':('Percussion/LogDrumLo_MedM_v2_rr*',0),'%loghi':('Percussion/LogDrumHi_MedM_v2_rr*',0),'%guiro':('Percussion/Guiro-Hit_v1_rr*',0),'%guirol':('Percussion/Guiro-M_v1_*',-5),'%kick':('Percussion/BDrumNewhit_v3_rr*',0),'%claves':('Percussion/Claves1_Hit_v1_rr*',-3)}
 def f0(x,guess,wide=1.5):
     """уточнить частоту около ожидаемой: сумма гармоник по спектру (±wide полутона)"""
     n=min(len(x),1<<16);w=x[:n]*np.hanning(n);S=np.abs(np.fft.rfft(w,1<<18));df=SR/(1<<18);best=(0,0)
@@ -66,7 +69,16 @@ class Bank:
             lv=np.median(e[int(.3*SR):int(2*SR)]) if sus else e[:int(.4*SR)].max()
             a=np.where(e>e.max()*.02)[0];L.append(dict(n=nm,x=x[:min(len(x),a[-1]+4000)]/(lv+1e-9),f=os.path.basename(p)))
         L.sort(key=lambda q:q['n']);s.c[name]=L;return L
+    def hit(s,name,n):
+        if name not in s.c:
+            L=[]
+            for p in sorted(glob.glob(os.path.join(s.root,PERC[name][0]))):
+                x=read(p);e=np.abs(x).max(1);on=max(0,int(np.argmax(e>e.max()*.15))-60);x=x[on:on+int(2.5*SR)];L.append(x/(np.sqrt((x[:int(.12*SR)]**2).mean())+1e-9)*.5)
+            s.c[name]=[L,0]
+        c=s.c[name];x=c[0][c[1]%len(c[0])];c[1]+=1;r=2**((n+PERC[name][1])/12);N=int(len(x)/r)-2;t=np.arange(N)*r;i=t.astype(int);f=(t-i)[:,None].astype(np.float32);y=x[i]*(1-f)+x[i+1]*f
+        y[-2000:]*=np.linspace(1,0,min(2000,len(y)))[:,None];return y
     def note(s,name,n,dur,rel=.25,att=0.):
+        if name[0]=='%':return s.hit(name,n)
         L=s.ins(name);q=min(L,key=lambda q:abs(q['n']-n)+(.3 if q['n']<n else 0));r=2**((n-q['n'])/12);x=q['x'];sus=INS[name][3]
         need=int((dur+rel)*SR);N=int(len(x)/r)-2
         t=np.arange(min(need,N))*r;i=t.astype(int);fr=(t-i)[:,None].astype(np.float32);y=x[i]*(1-fr)+x[i+1]*fr

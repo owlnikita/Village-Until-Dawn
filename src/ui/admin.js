@@ -155,4 +155,4 @@
   $('intro').addEventListener('click',e=>{if(e.target.closest('button')&&e.target.closest('button').id!=='bSndMenu')AUD.play('tick');});
 })();
 /* ---------- управление с клавиатуры (ПК) ---------- */
-function cancelSel(){if(!G)return;if(G.msel)mselClose();else if(G.mode)G.mode=null;else{G.sel=null;G.selCamp=0;}refreshUi(true);}
+function cancelSel(){if(!G)return;if(G.msel)mselClose();else if(G.mode)G.mode=null;else{G.sel=null;G.selCamp=0;G.selWolf=0;}refreshUi(true);}

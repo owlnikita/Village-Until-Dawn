@@ -25,6 +25,9 @@ function refreshUiCore(force){
   {const sc=G.selCamp?getCamp(G.selCamp):null;if(G.selCamp&&!sc)G.selCamp=0;
     const ic=$('inCamp');if(ic.hidden!==!sc)ic.hidden=!sc;
     if(sc){$('inDef').hidden=true;$('inSel').hidden=true;campPanelRefresh(sc);return;}}
+  {const wg=G.selWolf&&!G.sel&&!G.mode&&!G.msel?wolfGroup(G.selWolf):null;if(G.selWolf&&(!wg||!wolfPack(wg).some(wolfSeen)))G.selWolf=0;
+    const iw=$('inWolf'),on=!!G.selWolf;if(iw.hidden===on)iw.hidden=!on;
+    if(on){$('inDef').hidden=true;$('inSel').hidden=true;$('inMul').hidden=true;wolfPanel(wg);return;}}
   const inDef=$('inDef'),inSel=$('inSel'),im=$('inMul');
   if(G.msel&&(G.mode||G.over||!G.buildings.some(b=>b.type===G.msel.type)))G.msel=null;
   im.hidden=!G.msel;if(G.msel){inDef.hidden=true;inSel.hidden=true;mselRefresh();return;}
@@ -60,6 +63,10 @@ function refreshUiCore(force){
   else if(sb.type==='statue')info='Трофей за грозу монстров. Ничего не делает';
   else if(sb.type==='academy'){const q=sb.queue||[];info=q.length?(q[0].k==='elixir'?'Варит: ':'Изучает: ')+UPG[q[0].k].name+(q.length>1?', в очереди ещё '+(q.length-1):''):'Свободна. Улучшения действуют на всю деревню.';}
   else if(sb.type==='den'){const dn=legionCount(sb),dq=sb.dq||[];info='Монстров '+dn+'/'+LEGION_CAP+(hideTime()&&legionHidden(sb)?' (внутри: '+legionHidden(sb)+', днём сидят в логове)':'')+(dq.length?' · в очереди '+dq.length+', растёт: '+MOBS[dq[0].t].n+' ('+Math.max(0,Math.ceil(LEGION[dq[0].t].time-dq[0].p))+' с)':'')+(dn+dq.length>=LEGION_CAP?' · логово полно':'. Выберите монстра ниже.');}
+  else if(sb.type==='kennel'){
+    const hs=G.heroes.filter(h=>h.home===sb.id);
+    info='Волки '+hs.length+'/'+heroCap(sb)+(hs.length?': '+hs.map(h=>(h.name||'Волк')+' '+Math.ceil(h.hp)+'/'+h.maxHp+' (урон '+Math.round(HERO.wolf.dmg*(1+.05*(h.xp||0)))+')').join(', ')+'. Утром приносят еду, с каждой ночью крепнут.':'. Приманите стаю, коснитесь волка и бросайте ему мясо, пока не заполнятся сердца.');
+  }
   else if(sb.type==='barracks'||sb.type==='roost'){
     const hs=G.heroes.filter(h=>h.home===sb.id);
     info=(sb.type==='roost'?'Летуны ':'Герои ')+hs.length+'/'+heroCap(sb)+(hs.length?': '+hs.map(h=>HERO[h.kind].name+' '+Math.ceil(h.hp)+'/'+h.maxHp).join(', '):'. Создайте '+(sb.type==='roost'?'летуна':'героя')+' ниже.')+(heroKinds(sb.type).some(k=>!hasBook(HERO[k].book))?' Новых откроют книги каравана.':'');
@@ -67,6 +74,7 @@ function refreshUiCore(force){
   if(sb.stun>0)info=sb.iced?'Покрыта льдом: коснитесь, чтобы разбить, или ещё '+Math.ceil(sb.stun)+' с':'Остановлена паразитом: ещё '+Math.ceil(sb.stun)+' с';
   $('sInfo').textContent=info;
   updateHeroActs(sb);
+  {const k=sb.type==='kennel';$('wolfActs').hidden=!k;if(k){const c=wolfLureCost();$('wLure').disabled=!canAfford(c)||hideTime();setHtml($('wLureC'),costHtml(c));}}
   updateDenActs(sb);
   updateJobActs(sb);
   $('upgActs').hidden=sb.type!=='academy';
@@ -150,7 +158,10 @@ function moveWorker(sb,type){
 $('jobActs').addEventListener('click',e=>{const b=e.target.closest('[data-jt]');if(b&&!b.disabled)moveWorker(G.sel?getB(G.sel):null,b.dataset.jt);});
 /* ---------- кнопки героев: сами строятся из HERO; закрытые книгой не показываем ---------- */
 function heroKinds(type){return Object.keys(HERO).filter(k=>(HERO[k].home||'barracks')===type);}
-Object.keys(HERO).forEach(k=>{
+$('wLure').addEventListener('click',()=>lureWolves(G.sel?getB(G.sel):null));
+$('wFeed').addEventListener('click',()=>feedWolf(wolfGroup(G.selWolf)));
+$('wX').addEventListener('click',()=>{G.selWolf=0;refreshUi(true);});
+Object.keys(HERO).filter(k=>!HERO[k].tame).forEach(k=>{
   const b=document.createElement('button');b.className='ab';b.type='button';b.dataset.h=k;
   b.innerHTML='<img class="mi" alt="" data-hero="'+k+'"><span class="mn">'+HERO[k].name+'</span><span class="bc"></span>';
   b.addEventListener('click',()=>makeHero(k));$('heroActs').appendChild(b);

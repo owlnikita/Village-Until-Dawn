@@ -64,9 +64,11 @@ function ambientFx(dt){
 let GLYPH=null,atTex=null;
 const GPX=34,GCELL=48;
 function buildGlyphs(){
-  const ch=' 0123456789+-−−.,:×!?%/⚡«»()абвгдеёжзийклмнопрстуфхцчшщъыьэюяАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ',N=16,c=document.createElement('canvas');c.width=1024;c.height=512;const NX=Math.floor(1024/GCELL);
+  const ch=' 0123456789+-−−.,:×!?%/⚡«»()абвгдеёжзийклмнопрстуфхцчшщъыьэюяАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ♥',N=16,c=document.createElement('canvas');c.width=1024;c.height=512;const NX=Math.floor(1024/GCELL);
   const g=c.getContext('2d',{willReadFrequently:true});g.font='800 '+GPX+'px Manrope,system-ui,sans-serif';g.textBaseline='middle';g.lineJoin='round';GLYPH={};void N;
-  let i=0;for(const s of ch){if(GLYPH[s])continue;const x=(i%NX)*GCELL,y=Math.floor(i/NX)*GCELL,w=g.measureText(s).width;g.lineWidth=9;g.strokeStyle='#000';g.strokeText(s,x+7,y+GCELL/2);g.fillStyle='#fff';g.fillText(s,x+7,y+GCELL/2);GLYPH[s]={u:x/1024,v:y/512,w:Math.min(w,GCELL-14)};i++;}
+  let i=0;for(const s of ch){if(GLYPH[s])continue;const x=(i%NX)*GCELL,y=Math.floor(i/NX)*GCELL,ht=s==='♥',w=ht?GPX*.95:g.measureText(s).width;g.lineWidth=9;g.strokeStyle='#000';g.fillStyle='#fff';
+    if(ht){const X=x+7+w/2,Y=y+GCELL/2-GPX*.02,q=w/2;g.beginPath();g.moveTo(X,Y+q*.85);g.bezierCurveTo(X-q*1.5,Y-q*.1,X-q*.75,Y-q*1.15,X,Y-q*.35);g.bezierCurveTo(X+q*.75,Y-q*1.15,X+q*1.5,Y-q*.1,X,Y+q*.85);g.closePath();g.stroke();g.fill();}   /* сердечко рисуем сами: системные шрифты подменяют его цветным значком */
+    else{g.strokeText(s,x+7,y+GCELL/2);g.fillText(s,x+7,y+GCELL/2);}GLYPH[s]={u:x/1024,v:y/512,w:Math.min(w,GCELL-14)};i++;}
   g.fillStyle='#fff';g.fillRect(1024-24,512-24,24,24);
   const d=g.getImageData(0,0,1024,512).data,o=new Uint8Array(1024*512*2);for(let k=0;k<o.length/2;k++){o[k*2]=d[k*4];o[k*2+1]=d[k*4+3];}
   atTex=tex2(TEX_UNIT.uAt,1024,512,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,o,1);

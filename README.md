@@ -7,7 +7,7 @@
 - `src/sim` — логика и баланс (30 шагов в секунду, без привязки к графике)
 - `src/view` — рендер на чистом WebGL 2: инстансинг, тени, свет ночью, снег, туман неизведанного
 - `src/ui`, `src/index.html`, `src/style.css` — интерфейс и управление пальцем
-- `tools/build-assets.mjs` — собирает модели в `assets/models.bin`; `tools/procedural.mjs` — модели, сделанные кодом
+- `tools/build-assets.mjs` — собирает модели в `assets/models.bin`; `tools/procedural.mjs` — модели, сделанные кодом; `tools/biomes.mjs` — постройки для пустыни, болота и тайги, псарня, призраки
 - `tools/sound/music.py` — ноты и сведение музыки, `tools/sound/sfx.py` — эффекты и фон природы (Python, numpy, scipy, ffmpeg)
 - `assets/sfx/` — эффекты, встраиваются в `index.html`; `audio/` — музыка и фон, лежат рядом с `index.html` и подгружаются по ходу игры
 - `index.html` в корне — готовая сборка, руками её не правят
@@ -18,6 +18,13 @@ npm run build     # собрать index.html
 npm test          # проверка в браузере (нужен Playwright с Chromium)
 npm run assets -- <папка с паками KayKit>   # только если меняются модели
 ```
+
+## Где что искать
+
+- Командир врага: `src/sim/ai.js` (16 тактик, память о прошлых ночах, выбор стороны)
+- Волки и псарня: `src/sim/wolves.js`
+- Длина ночи: `NIGHT_H` в `src/sim/core.js`; запрет стройки в тумане: `fogCells` в `src/sim/map.js`
+- Скорость: у моделей есть лёгкая версия для дали и силуэт для теней (`tools/build-assets.mjs`), качество подстраивается под телефон в `watchQuality` (`src/view/render.js`)
 
 ## Модели и шрифты
 

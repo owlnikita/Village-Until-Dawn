@@ -1,5 +1,5 @@
 function dawn(){
-  aiDawn();faunaDawn();G.day++;G.nights=(G.nights||0)+1;
+  aiDawn();faunaDawn();wolfDawn();G.day++;G.nights=(G.nights||0)+1;
   if(G.boostDay&&G.boostDay<G.day)G.boostDay=0;
   if(G.transformDay&&G.transformDay<G.day)G.transformDay=0;
   G.devDay=0;

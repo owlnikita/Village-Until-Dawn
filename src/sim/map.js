@@ -339,6 +339,12 @@ function inFog(x,y){
   for(let i=0;i<FOGDYN.length;i+=3){const dx=x-FOGDYN[i],dy=y-FOGDYN[i+1],R=FOGDYN[i+2]*0.92;if(dx*dx+dy*dy<R*R)return false;}
   return true;
 }
+/* строить можно только на открытом месте: ни один центр клетки не должен быть в тумане */
+function fogCells(c,r,n){
+  if(ADM.reveal)return false;fogGridSync();
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(inFog((c+i+.5)*S,(r+j+.5)*S))return true;
+  return false;
+}
 /* ---------- стены: вид зависит от соседей (маска N=1, E=2, S=4, W=8) ---------- */
 let wallSet=new Set(),linkSet=new Set();   /* wallSet: только стены; linkSet: стены и башни (стены стыкуются с башнями) */
 function wallMask(b,st){

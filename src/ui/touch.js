@@ -46,12 +46,17 @@ function tap(cx,cy){
   const cv=G.caravan;if(cv&&pickUnit([cv],cx,cy,46,.5,()=>true)&&tapCaravan({x:cv.x,y:cv.y}))return;
   if(G.lily&&pickUnit([G.lily],cx,cy,34,.3,()=>true)&&pickLily({x:G.lily.x,y:G.lily.y-10}))return;
   const cp=pickUnit(G.camps,cx,cy,Math.max(36,44*cam.z),.4,o=>!o.dead);if(cp&&tapCamp({x:cp.x,y:cp.y-14}))return;
+  if(!G.msel&&!G.cine){
+    const hw=pickUnit(G.heroes,cx,cy,24,.2,o=>o.kind==='wolf'&&!o.dead&&!o.exp);if(hw){petWolf(hw);return;}
+    const w=G.fauna?pickUnit(G.fauna.animals,cx,cy,Math.max(26,24*cam.z),.2,wolfSeen):null;
+    if(w){G.sel=null;G.selCamp=0;G.selWolf=w.gid;AUD.play('select');refreshUi(true);return;}
+  }
   if(G.msel){const q=pickCell(cx,cy);mselTap(buildingAt(q.c,q.r));return;}
-  const p=pickCell(cx,cy),c=p.c,r=p.r;if(c<0||c>=COLS||r<0||r>=ROWS){if(G.sel||G.selCamp)cancelSel();return;}
+  const p=pickCell(cx,cy),c=p.c,r=p.r;if(c<0||c>=COLS||r<0||r>=ROWS){if(G.sel||G.selCamp||G.selWolf)cancelSel();return;}
   const ib=buildingAt(c,r);if(ib&&ib.iced&&ib.stun>0){breakIce(ib);return;}
   if(chop(c,r,p))return;
   if(ib&&ib.id!==G.sel)AUD.play('select');
-  G.sel=ib?ib.id:null;G.selCamp=0;refreshUi(true);
+  G.sel=ib?ib.id:null;G.selCamp=0;G.selWolf=0;refreshUi(true);
   if(ib)revealSel(ib);
 }
 /* карточка не должна закрывать выбранное здание: мягко сдвигаем карту */

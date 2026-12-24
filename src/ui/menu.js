@@ -20,9 +20,10 @@ function saveGame(){
     localStorage.setItem(SAVE_KEY,JSON.stringify(o,noView));
   }catch(e){}
 }
+const saveSoon=window.requestIdleCallback?()=>requestIdleCallback(saveGame,{timeout:1500}):()=>setTimeout(saveGame,0);
 function loadGame(){
   const o=readSave();if(!o)return false;
-  newGame(undefined,false);Object.assign(G,o);G.sv=Object.assign({summer:0,autumn:0,winter:0},G.sv||{});G.eternal=!!o.eternal;G.selCamp=0;G.cine=null;G.trade=false;G.caravan=(o.caravan&&typeof o.caravan.x==='number'&&typeof o.caravan.y==='number'&&Array.isArray(o.caravan.offers))?o.caravan:null;if(typeof G.caravanT!=='number')G.caravanT=rnd(70,120);G.caravanN=G.caravanN|0;if(!G.books||typeof G.books!=='object')G.books={};G.villagers.forEach(v=>{delete v.tfw;delete v.tfAt;});G.heroes.forEach(h=>{delete h.tfw;delete h.tfAt;});G.camps=Array.isArray(G.camps)?G.camps:[];G.camps.forEach(c=>{c.gm=false;});G.res.lily=G.res.lily||0;if(!G.lily||typeof G.lily.x!=='number')G.lily=null;
+  newGame(undefined,false);Object.assign(G,o);G.sv=Object.assign({summer:0,autumn:0,winter:0},G.sv||{});G.eternal=!!o.eternal;G.selCamp=0;G.selWolf=0;G.cine=null;G.trade=false;G.caravan=(o.caravan&&typeof o.caravan.x==='number'&&typeof o.caravan.y==='number'&&Array.isArray(o.caravan.offers))?o.caravan:null;if(typeof G.caravanT!=='number')G.caravanT=rnd(70,120);G.caravanN=G.caravanN|0;if(!G.books||typeof G.books!=='object')G.books={};G.villagers.forEach(v=>{delete v.tfw;delete v.tfAt;});G.heroes.forEach(h=>{delete h.tfw;delete h.tfAt;});G.camps=Array.isArray(G.camps)?G.camps:[];G.camps.forEach(c=>{c.gm=false;});G.res.lily=G.res.lily||0;if(!G.lily||typeof G.lily.x!=='number')G.lily=null;
   G.legion=(Array.isArray(o.legion)?o.legion:[]).filter(u=>MOBS[u.type]).map(u=>{u.def=MOBS[u.type];return u;});
   G.mobs=o.mobs.filter(m=>MOBS[m.type]&&!m.guard).map(m=>{m.def=MOBS[m.type];return m;});
   G.parts=[];G.pops=[];G.shots=[];G.sel=null;G.mode=null;G.paused=false;G.over=false;apSet(false,true);
