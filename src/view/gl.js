@@ -17,7 +17,7 @@ function m4look(e,t,up){const z=v3norm([e[0]-t[0],e[1]-t[1],e[2]-t[2]]),x=v3norm
 const LM_M=8,LM_W=COLS+LM_M*2,LM_H=ROWS+LM_M*2;
 /* ---------- шейдеры ---------- */
 const GLSL_HEAD='#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DShadow;\n'+
-'layout(std140) uniform Frame{mat4 uVP;mat4 uSM;vec4 uSun;vec4 uSunC;vec4 uSky;vec4 uGnd;vec4 uFog;vec4 uSeason;vec4 uTime;vec4 uCam;vec4 uFx;vec4 uQk;vec4 uWk;vec4 uDr;vec4 uBl;};\n'+
+'layout(std140) uniform Frame{mat4 uVP;mat4 uSM;vec4 uSun;vec4 uSunC;vec4 uSky;vec4 uGnd;vec4 uFog;vec4 uSeason;vec4 uTime;vec4 uCam;vec4 uFx;vec4 uQk;vec4 uWk;vec4 uDr;vec4 uBl;vec4 uCt;};\n'+
 /* землетрясение: uQk — эпицентр xz, секунды, сила. Все вершины мира качает одна и та же волна, поэтому дома едут вместе с землёй */
 'vec3 quake(vec3 p){p.y+=uWk.x+uWk.y*(p.x-20.)+uWk.z*(p.z-26.);if(uQk.w<.0005)return p;vec2 d=p.xz-uQk.xy;float r=length(d),k=uQk.w*exp(-r*.055)*smoothstep(0.,2.,uQk.z*6.-r);p.y+=k*(sin(r*1.7-uQk.z*8.5)+.35*sin(p.x*3.1+uQk.z*17.));p.xz+=(d/max(r,.3))*k*.35*cos(r*1.7-uQk.z*8.5);return p;}\n'+
 '#define LMAPV vec4('+LM_M.toFixed(1)+','+(1/LM_W).toFixed(8)+','+(1/LM_H).toFixed(8)+',0.)\n'+
@@ -114,6 +114,7 @@ void main(){
     else if(iD.x>-5.5)c=mix(c,mix(vec3(.20,.13,.26),vec3(.93,.86,.90),L),.74);
     else c=mix(c,mix(vec3(.24,.24,.40),vec3(.90,.92,1.),L),.78);}}
   else c=mix(c,iC.rgb*(.35+.8*L),iD.x);
+  if(uCt.z>.05){float cd=length(iA.xz-uCt.xy),k=smoothstep(uCt.z+.3,uCt.z-1.,cd)*smoothstep(2.6,3.2,cd);if(k>0.){float g=dot(c,vec3(.3,.59,.11));c=mix(c,uCt.w<0.?vec3(g)*vec3(1.25,1.1,.72):vec3(g)*vec3(.62,.46,.78),k*.72);}}
   c*=c;c=mix(c,vec3(1.,.95,.9),clamp(iC.w,0.,1.)*.75);
   vC=c;vI=vec4(iD.y,sn,iD.w,iC.w);vH=fract(iA.x*3.7+iA.z*5.3);
   gl_Position=uVP*vec4(w,1.);
@@ -157,6 +158,8 @@ void main(){
   if(asz>0.){vec3 as=mix(vec3(.25,.215,.215),vec3(.36,.31,.30),a);as=mix(as,vec3(.18,.15,.155),smoothstep(.52,.66,n2.g*.7+n3.b*.3)*.8);as=mix(as,vec3(.47,.42,.40),tuft*.35);float cr=abs(n2.b*.62+n1.g*.38-.5),k=smoothstep(.022,.004,cr)*smoothstep(.50,.62,n1.b*.7+n2.r*.3);as=mix(as,vec3(1.,.36,.08),k);hot=k*asz*(1.3+.4*sin(uTime.x*1.3+p.x));c=mix(c,as,asz);}
   if(shz>0.){vec3 sg=mix(vec3(.20,.34,.32),vec3(.28,.44,.38),a);sg=mix(sg,vec3(.42,.31,.52),smoothstep(.52,.68,n2.g*.7+n3.r*.3)*.75);sg=mix(sg,vec3(.38,.66,.58),tuft*.45);c=mix(c,sg,shz);}
   if(crz>0.){vec3 cg=mix(vec3(.54,.58,.70),vec3(.68,.69,.82),a);cg=mix(cg,vec3(.76,.66,.86),smoothstep(.52,.68,n2.r*.7+n3.b*.3)*.6);cg=mix(cg,vec3(.90,.92,1.),smoothstep(.70,.76,n3.g*.6+n2.b*.4)*.8);c=mix(c,cg,crz);}
+  /* скверна цитадели: тёмная корка и светящиеся жилы */
+  float ctk=0.;if(uCt.z>.05){float cd=length(p-uCt.xy)+(n1.g-.5)*2.6+(n2.r-.5)*1.4;ctk=smoothstep(uCt.z+.35,uCt.z-.9,cd);if(ctk>0.){bool lt=uCt.w<0.;vec3 cc=lt?mix(vec3(.70,.60,.38),vec3(.86,.78,.54),a):mix(vec3(.13,.09,.17),vec3(.21,.15,.26),a);float vn=smoothstep(.030,.004,abs(n2.g*.6+n1.r*.4-.5))*smoothstep(.40,.60,n2.b*.6+n3.r*.4);cc=mix(cc,lt?vec3(1.,.86,.36):vec3(.66,.20,.95),vn);c=mix(c,cc,ctk*.93);hot+=vn*ctk*(1.1+.5*sin(uTime.x*1.7-cd*1.3));}}
   /* тёмная кромка леса */
   c*=1.-.16*z.g;
   vec3 dc=mix(vec3(.62,.47,.31),vec3(.71,.56,.38),n3.r);dc=mix(dc,dc*.86,smoothstep(.6,.7,n3.g));dc=mix(dc,vec3(.40,.33,.22),sw*.75);
@@ -171,7 +174,7 @@ void main(){
 float sl=smoothstep(.93,.78,n.y)*(1.-z.b),st=smoothstep(.76,.60,n.y+(n3.g-.5)*.28+(n2.g-.5)*.12)*(1.-z.b);vec3 rk=mix(mix(vec3(.42,.39,.35),vec3(.58,.54,.48),n3.r),mix(vec3(.62,.41,.26),vec3(.80,.58,.38),fract(vW.y*3.2+n2.r*.6)),ds);rk=mix(rk,rk*vec3(.48,.42,.44),asz);rk=mix(rk,vec3(.60,.58,.78)*(.8+.4*n3.r),crz);c=mix(c,c*mix(vec3(.74,.80,.72),vec3(.90,.82,.74),ds),sl);c=mix(c,rk,st*.9);sl=st;
   c=mix(c,dc,z.b*smoothstep(.45,.6,z.b+(n2.r-.5)*.4));
   /* снег */
-  float sn=max(uSeason.w*(1.-ds)*(1.-asz),tz);float sk=smoothstep(1.02,.55,(1.-sn)*1.25+.28*(n2.r-.5)+dk*.33+sl*.55+bk*.8);
+  float sn=max(uSeason.w*(1.-ds)*(1.-asz),tz)*(1.-ctk);float sk=smoothstep(1.02,.55,(1.-sn)*1.25+.28*(n2.r-.5)+dk*.33+sl*.55+bk*.8);
   vec3 snow=mix(vec3(.78,.84,.91),vec3(.87,.91,.95),a);snow*=.97+.05*n3.r;c=mix(c,snow,sk*step(.02,sn));
   if(uDr.w>.01){vec3 d=uDr.z<1.5?vec3(.96,1.10,.82):uDr.z<2.5?vec3(.90,1.,1.12):uDr.z<3.5?vec3(1.10,.97,.98):vec3(1.22,.92,.66);c*=mix(vec3(1.),d,uDr.w*(1.-dk*.6));if(uDr.z>2.5&&uDr.z<3.5)c=mix(c,vec3(.98,.76,.84),uDr.w*.75*smoothstep(.66,.74,n3.g*.55+n2.r*.45)*(1.-sk*step(.02,sn)));}
   c*=1.-.35*uTime.z*(1.-tz)*(1.-uSeason.w)*(1.-ds);

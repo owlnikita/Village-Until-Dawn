@@ -27,6 +27,7 @@ npm run assets -- <папка с паками KayKit>   # только если 
 - Летопись: `src/sim/saga.js` (капитаны отрядов, знамения `OMENS`, боссы `BOSSES`, дары `BOONS`, поручения `TASKS`, финал 30-го дня), окна в `src/ui/saga.js`
 - Коды деревень: `src/sim/code.js` (вся деревня в строке, чужие данные проверяются при чтении); игра за тьму: `src/sim/dark.js` (сила `DKT`, существа `DKC`, заклинания `DKS`), деревни похода `src/sim/darkmaps.js`, окна `src/ui/dark.js`
 - Местные враги земель и четыре их исполина, огонь на постройках: `src/sim/foes.js`, `src/view/foes.js`; уровни воздушного корабля: `SHIPS` в `src/sim/air.js`
+- Цитадель (рост, скверна, звёзды, налёты): `src/sim/citadel.js`, `src/view/citadel.js`, скверна в шейдере земли через `uCt`
 - Исполины (колосс, паучиха, червь): `src/sim/colossus.js`, червь рисуется в `src/view/colossus.js`
 - Миры и земли: `src/sim/world.js` (карты `rv=4`: место деревни, набор земель, `BIOMES`), воздух и свет земель `src/view/world.js`
 - Кристаллы-исполины и древние внутри: `genGiants`, `ANCIENT` в `src/sim/world.js`, полупрозрачный проход `PR.gem` в `src/view/render.js`; дома грибного леса и хрустальной долины: `tools/biomes.mjs`

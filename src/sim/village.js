@@ -342,7 +342,7 @@ function updateVillagers(dt){
         const def=TYPES[b.type];
         if(def.prod&&!(b.stun>0)){
           const m=1+0.6*(b.lvl-1),f=(G.demon||G.res.food>0)?1:0.5;
-          Object.keys(def.prod).forEach(k=>{G.res[k==='rare'?rareAt(b.c,b.r)||'stone':k]+=def.prod[k]*m*f*dt*curMod(k+'Prod',b)*coldMul(b)*(b.type==='farm'?farmFactor(b):1);});
+          Object.keys(def.prod).forEach(k=>{G.res[k==='rare'?rareAt(b.c,b.r)||'stone':k]+=def.prod[k]*m*f*dt*curMod(k+'Prod',b)*coldMul(b)*citMul(b)*(b.type==='farm'?farmFactor(b):1);});
         }
       }
     }else if(v.state==='flee'){

@@ -53,7 +53,7 @@ const OMENS={
   duel:{n:'Поединок',d:'Придёт только чемпион с парой слуг. Бейте его, когда он замахивается!',q:.3,from:6,w:2,ai:1}
 };
 function omen(id){return !!(G.omen&&G.omen.id===id&&G.omen.day===G.day);}
-function sagaQuota(){const o=G.omen&&G.omen.day===G.day?OMENS[G.omen.id].q:1;return o*(G.calmDay===G.day-1?1.25:1)*(1+.15*boon('greed'))*((turOn()||{}).q||1)*(colOn()?.8:1)*(isBossDay(G.day)?.8:1);}
+function sagaQuota(){const o=G.omen&&G.omen.day===G.day?OMENS[G.omen.id].q:1;return o*(G.calmDay===G.day-1?1.25:1)*(1+.15*boon('greed'))*((turOn()||{}).q||1)*citQuota()*(colOn()?.8:1)*(isBossDay(G.day)?.8:1);}
 function isBossDay(d){return d%5===0;}
 function omenRoll(){
   const d=G.day,h=G.omenH||(G.omenH=[]);G.omen=null;
@@ -195,7 +195,7 @@ const CHAP=[[1,'Глава I. Первые огни'],[11,'Глава II. Дол
 function chapter(){if(G.won)return 'Бесконечная ночь';let s='';CHAP.forEach(c=>{if(G.day>=c[0])s=c[1];});return s;}
 function sagaBeforeDawn(){const t=G.task;if(t&&!t.done&&t.id==='safe'&&!(G.ai&&G.ai.lostB>0))taskEv('safe');}
 function sagaDawn(){
-  G.stars=[];G.starT=undefined;omenRoll();const cl=colRoll();taskRoll();fateDawn();wonderDawn();visitDawn();
+  G.stars=[];G.starT=undefined;omenRoll();const cl=colRoll()+citDawn();taskRoll();fateDawn();wonderDawn();visitDawn();
   let s='';if(BELLB_())BELLB_().rang=2.6;if(G.omen)s=' Знамение: «'+OMENS[G.omen.id].n+'». '+OMENS[G.omen.id].d;else if(isBossDay(G.day))s=' Сегодня придёт '+bossName(G.day)+'!';
   s+=cl;
   if(!G.won&&(G.day===11||G.day===21))s=' '+chapter()+'.'+s;

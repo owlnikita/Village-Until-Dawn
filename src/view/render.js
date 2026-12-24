@@ -124,7 +124,7 @@ let SCENE_FRESH=true;
 
 /* ====================== КАДР ====================== */
 const Q={dpr:2,shadow:1536,soft:true,lvl:2,ema:0,n:0,cool:0};   /* уровень качества подстраивается под устройство */
-let PR=null,UBO=null,UB=new Float32Array(88),SMAP=null,LMAP=null,IBUF=null,IARR=new Float32Array(16*2048),DYN=null;
+let PR=null,UBO=null,UB=new Float32Array(92),SMAP=null,LMAP=null,IBUF=null,IARR=new Float32Array(16*2048),DYN=null;
 const SUN={d:[.4,.8,.4]},QK=[0,0,0,0];
 function initView(bin){
   if(!VIEW_OK)return;
@@ -216,7 +216,7 @@ function collect(){
   if(FFS.k>.02){const n=Math.ceil(FF_N*.8);for(let i=0;i<n;i++){const f=FF[i];if(!f.init||!FFA[f.a].ok)continue;const b=Math.max(0,Math.sin(NOW*f.sp+f.ph));wpart(f.x*U,hPx(f.x,f.y)+.35+.18*Math.sin(f.ph),f.y*U,.045+.05*b,f.w?[1,.92,.45]:[.62,1,.45],FFS.k*(.25+.75*b),true);}}
   if(AUR.k>.01)auroraGeo();
   for(const k in G.env.hp){const c=(+k)%COLS,r=Math.floor((+k)/COLS),d=decor[r][c],df=CHOP[d],rk=d===2?rockOf(c,r):null;if(!df)continue;const x=c+(rk?rk.w:1)/2,z=r+(rk?rk.h:1)/2;if(onView(x,z,1))bar3(x,heightAt(x,z)+(d===2?.55:1.25),z,24,G.env.hp[k]/(rk?rk.hits:df.hits),d===2?[.78,.82,.86]:[.95,.68,.25]);}
-  drawTurtle();drawBiomes();drawGiants();drawAir();drawWorms();drawFoesFx();if(G.dark)drawDark();drawLegacy();if(G.wonder)drawWonder();if(G.fate)drawFate(G.fate);if(sickNow())drawSick();
+  drawTurtle();drawBiomes();drawGiants();drawAir();drawWorms();drawFoesFx();drawCit();if(G.dark)drawDark();drawLegacy();if(G.wonder)drawWonder();if(G.fate)drawFate(G.fate);if(sickNow())drawSick();
   if(G.cine)cineScene();
 }
 const WPT=[];
@@ -333,7 +333,7 @@ function render(){
   const sk=skyState(),SM=shadowMatrix();
   UB.set(CV.vp,0);UB.set(SM,16);
   UB.set([SUN.d[0],SUN.d[1],SUN.d[2],sk.ss, sk.sc[0],sk.sc[1],sk.sc[2],0, sk.sk[0],sk.sk[1],sk.sk[2],0, sk.gd[0],sk.gd[1],sk.gd[2],0, sk.fg[0],sk.fg[1],sk.fg[2],.94,
-    G.sv.summer||0,G.sv.autumn||0,G.sv.winter||0,G.snow, NOW%3600,WIND.w,G.rain,sk.na, CV.eye[0],CV.eye[1],CV.eye[2],ADM.reveal||G.dark?1:0, .35,stormK,flash,RDPR*vh/2/Math.tan(FOV/2),QK[0],QK[1],QK[2],QK[3],WK[0],WK[1],WK[2],0,DR[0],DR[1]%900,DR[2],DR[3],BELL.c+.5,BELL.r+.5,0,0],32);
+    G.sv.summer||0,G.sv.autumn||0,G.sv.winter||0,G.snow, NOW%3600,WIND.w,G.rain,sk.na, CV.eye[0],CV.eye[1],CV.eye[2],ADM.reveal||G.dark?1:0, .35,stormK,flash,RDPR*vh/2/Math.tan(FOV/2),QK[0],QK[1],QK[2],QK[3],WK[0],WK[1],WK[2],0,DR[0],DR[1]%900,DR[2],DR[3],BELL.c+.5,BELL.r+.5,0,0,CTN[0],CTN[1],CTN[2],CTN[3]],32);
   gl.bindBuffer(gl.UNIFORM_BUFFER,UBO);gl.bufferSubData(gl.UNIFORM_BUFFER,0,UB);
   uploadInst();
   /* 1. свет и видимость */
