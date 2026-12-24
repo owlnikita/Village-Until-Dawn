@@ -12,6 +12,6 @@ function drawShip(o,u,out,name){
 }
 const AIRV=10;
 function drawAir(){
-  const a=G.air;if(a){const u=(a.st?a.T-a.t:a.t)/AIRV;if(u<1)drawShip(a,clamp(u,0,1),!a.st,'«'+a.n+'»');}
+  const a=G.air;if(a&&a.k==='c')drawRaid(a);else if(a){const u=(a.st?a.T-a.t:a.t)/AIRV;if(u<1)drawShip(a,clamp(u,0,1),!a.st,'«'+a.n+'»');}
   const v=G.visit;if(v){const u=v.t<VIS_IN?1-v.t/VIS_IN:v.t<VIS_IN+VIS_STAY?0:(v.t-VIS_IN-VIS_STAY)/VIS_IN;drawShip(v,clamp(u,0,1),v.t>=VIS_IN+VIS_STAY,'«'+v.n+'»');}
 }

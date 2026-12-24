@@ -50,7 +50,7 @@ function refreshUiCore(force){
   let info='';
   if(d.prod){
     const k=Object.keys(d.prod)[0],w=countWorkers(sb),m=1+0.6*(sb.lvl-1);
-    info=(k==='rare'?RARE_B[rareAt(sb.c,sb.r)]+'. ':'')+'Рабочие '+w+'/'+d.slots+' · '+RES_NOM[k==='rare'?rareAt(sb.c,sb.r)||k:k]+' +'+(d.prod[k]*m*w*curMod(k+'Prod',sb)*coldMul(sb)*(sb.type==='farm'?farmFactor(sb):1)).toFixed(2)+'/с'+(coldMul(sb)<0.99?' · холодно, нужен очаг рядом':'')+(sb.type==='fisher'?' · зимой тепло не нужно':'')+biomeNote(sb);
+    info=(k==='rare'?RARE_B[rareAt(sb.c,sb.r)]+'. ':'')+'Рабочие '+w+'/'+d.slots+' · '+RES_NOM[k==='rare'?rareAt(sb.c,sb.r)||k:k]+' +'+(d.prod[k]*m*w*curMod(k+'Prod',sb)*coldMul(sb)*(sb.type==='farm'?farmFactor(sb):1)).toFixed(2)+'/с'+(coldMul(sb)<0.99?' · холодно, нужен очаг рядом':'')+(sb.type==='fisher'?' · зимой тепло не нужно':'')+biomeNote(sb)+(citMul(sb)<1?' · скверна: −40%':'');
     if(sb.type==='farm'&&farmFactor(sb)<0.99&&![1,4,5].includes(biomeAt(sb.c,sb.r)))info=farmFactor()<0.05?'Зимой ферма не работает: еду даёт только рыбалка. Работники ушли на другие места.':'Зима: ферма работает на '+Math.round(farmFactor()*100)+'%.';
   }else if(sb.type==='house')info='Места для жителей: '+shelterCap(sb);
   else if(isTw(sb)){

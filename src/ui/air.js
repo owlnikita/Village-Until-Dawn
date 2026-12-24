@@ -8,11 +8,14 @@ function airRow(flag,name,sub,act){const r=document.createElement('button'),im=d
 function airRender(){
   const el=$('airB');el.textContent='';const head=t=>{const d=document.createElement('div');d.className='asec';d.textContent=t;el.appendChild(d);},para=t=>{const p=document.createElement('p');p.textContent=t;el.appendChild(p);};
   const a=G.air;$('airGo').hidden=!AU;$('airBk').hidden=!AU;
-  if(a){const left=a.st?a.T-a.t:2*a.T-a.t;el.appendChild(airRow(a.flag,a.k==='r'?'Руины «'+a.n+'»':'«'+a.n+'»',(a.st?'Возвращается':'В пути туда')+', вернётся через '+secT(left)));para('Корабль у деревни один. Он летит и ночью, туман и враги ему не страшны.');return;}
+  if(a){const left=a.st?a.T-a.t:2*a.T-a.t;el.appendChild(airRow(a.flag,a.k==='c'?'Налёт: '+a.n:a.k==='r'?'Руины «'+a.n+'»':'«'+a.n+'»',(a.st?'Возвращается':'В пути туда')+', вернётся через '+secT(left)));para('Корабль у деревни один. Он летит и ночью, туман и враги ему не страшны.');return;}
   if(AU){airCargo(el);return;}
   {const l=shipLv(),d=SHIPS[l],n=SHIPS[l+1],r=document.createElement('div');r.className='shipr';r.innerHTML='<img alt="" src="'+shipIcon(l)+'"><span><b>'+d.n+' · ур. '+l+'</b><small>'+d.d+'. Мест: '+d.cap+(n?'. Дальше «'+n.n+'»: мест '+n.cap+', быстрее':'. Больше не бывает')+'</small></span>'+(n?'<button class="ab" type="button" id="shipUp"'+(canAfford(shipCost(l+1))?'':' disabled')+'><span>Построить</span><span class="bc">'+costHtml(shipCost(l+1))+'</span></button>':'');el.appendChild(r);
     const u=$('shipUp');if(u)u.addEventListener('click',()=>{if(shipUp()){airRender();$('airMsg').textContent='Готово: '+shipD().n.toLowerCase()+'. Мест: '+shipD().cap+'.';}else AUD.play('deny');});}
   const shut=hideTime()?'Корабль отправляют '+(G.demon?'ночью':'днём')+'.':isBossTime()?'Рядом враги: корабль сейчас не поднять.':'';if(shut)para(shut);
+  if(citOn()){const c=G.cit,k=citCost(),done=c.raid===G.day,r=document.createElement('div');r.className='shipr';head(citName()+' · уровень '+c.lv);
+    r.innerHTML='<img alt="" src="'+citIcon()+'"><span><b>Прочность '+Math.ceil(c.hp)+' из '+c.max+'</b><small>'+shipD().n+' снимет за налёт '+CIT_BOMB[shipLv()]+'. Налёт можно делать раз в день. Чем больше корабль, тем сильнее удар.</small></span><button class="ab" type="button" id="citSee"><span>Показать</span></button><button class="ab" type="button" id="citGo"'+(done||shut||!canAfford(k)?' disabled':'')+'><span>'+(done?'Сегодня уже летали':'Налёт')+'</span>'+(done?'':'<span class="bc">'+costHtml(k)+'</span>')+'</button>';el.appendChild(r);
+    $('citSee').addEventListener('click',()=>{airClose();citLook();});$('citGo').addEventListener('click',()=>{if(citRaid()){airClose();citLook();toast('Корабль с бомбами ушёл к цитадели.','good',3600);}else AUD.play('deny');});}
   head('Свои деревни');const l=slotsByTime().filter(m=>m.id!==slotCur);if(!l.length)para('Пока у вас одна деревня. Начните в меню вторую, и между ними можно будет торговать.');
   l.forEach(m=>{const o=airSave(m.id);if(!o)return;const ln=G.links[o.seed];el.appendChild(airRow(flagOf(o),o.vname||'Деревня','День '+o.day+(o.bio>=0&&BIOMES[o.bio]?' · '+BIOMES[o.bio].on:'')+' · '+(ln?'путь проложен, ':'первый полёт, ')+secT(2*airT(ln?AIR_T1:AIR_T0))+' туда и обратно',shut?null:()=>{AU={id:m.id,o:o,out:{},want:{}};AUD.play('select');airRender();}));});
   head('Руины павших деревень');if(G.day<AIR_FROM){para('Экспедиции к руинам начинаются с '+AIR_FROM+'-го дня.');return;}
@@ -39,3 +42,7 @@ $('airGo').addEventListener('click',()=>{
   else{AUD.play('deny');$('airMsg').textContent='Не получается: '+(canAfford(airCost('v'))?'корабль сейчас не отправить.':'не хватает '+missingList(airCost('v'))+'.');}
 });
 $('airBk').addEventListener('click',()=>{AU=null;AUD.play('select');airRender();});$('airX').addEventListener('click',airClose);$('bAir').addEventListener('click',airShow);
+
+let citIc='';
+function citIcon(){return citIc||(citIc=iconRender([['citbase',0,0,0,.3,1.05,STEEL],['citkeep',0,.45,0,0,1.18,STEEL],['citkeep',0,1.69,0,.5,1.01,STEEL],['citcrown',0,2.75,0,.2,.95,STEEL],['citeye',0,3.7,0,.4,.9,STEEL]],{el:.25,az:.4}));}
+function citLook(){const c=G.cit;if(!c)return;const z=clamp(homeZ()*.72,cam.minZ,cam.maxZ),x=citX(c),y=citY(c)-S*2.2;camAnim={z:z,x:x-vw/2/z,y:y+uiShift(z)-vh/2/z,a:cam.a,t:0};}

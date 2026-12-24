@@ -41,10 +41,11 @@ function airArrive(a){
 const airList=o=>AIR_RES.filter(k=>o&&o[k]>0).map(k=>'+'+o[k]+' '+RES_RU[k]).join(', ');
 function airHome(a){
   G.air=null;const g=a.got||{};for(const k in g)G.res[k]=(G.res[k]||0)+g[k];AUD.play('caravan');if(airLoad(g))AUD.play('coins');
+  if(a.k==='c'){toast(G.cit&&G.cit.st===1?'Корабль вернулся из налёта. Прочность цитадели: '+Math.ceil(G.cit.hp)+' из '+G.cit.max+'.':'Корабль вернулся из налёта.','good',4200);saveGame();return;}
   if(a.k==='r'){ruinHome(a);saveGame();return;}
   toast(a.lost?'Корабль не нашёл «'+a.n+'» и вернул груз.':(a.first?'Путь к «'+a.n+'» проложен: теперь корабль летает быстрее. ':'Корабль вернулся из «'+a.n+'». ')+(airLoad(g)?'Привёз: '+airList(g)+'.':''),a.lost?'warn':'good',6000);saveGame();
 }
-function updateAir(dt){const a=G.air;if(!a)return;a.t+=dt;if(a.t<a.T)return;if(a.st===0){if(a.k==='v')airArrive(a);else{a.got=ruinLoot(a);a.st=1;a.t=0;saveGame();}}else airHome(a);}
+function updateAir(dt){const a=G.air;if(!a)return;a.t+=dt;if(a.t<a.T)return;if(a.st===0){if(a.k==='c'){citBombs(a);a.st=1;a.t=0;a.got={};saveGame();}else if(a.k==='v')airArrive(a);else{a.got=ruinLoot(a);a.st=1;a.t=0;saveGame();}}else airHome(a);}
 /* письма: пока хозяин играл другой деревней, сюда прилетал корабль */
 function airMail(){
   const l=Array.isArray(G.mail)?G.mail:[];G.mail=[];if(!l.length)return;const out={},got={};l.forEach(m=>{AIR_RES.forEach(k=>{if(m.out&&m.out[k])out[k]=(out[k]||0)+m.out[k];if(m.got&&m.got[k])got[k]=(got[k]||0)+m.got[k];});});
