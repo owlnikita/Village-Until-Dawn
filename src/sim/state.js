@@ -80,7 +80,7 @@ function newGame(diff){
      uid:1,speed:1,paused:false,over:false,sel:null,mode:null,hover:null,arrive:0,quotaDay:0,quota:0,spawned:0,spTimer:0,
      boss:false,bossDone:false,kills:0,phase:'day',assignCd:0,hudT:0,
      booms:[],heroes:[],up:{fire:0,armor:0,sight:0,stonewall:0,tools:0,rapid:0,fishing:0,elixir:0,lilyburn:0,edge:0,lens:0,mend:0,ward:0},nights:0,foodBonus:0,env:{hp:{},cut:[]},hitFx:{},diff:diff||'hard',ai:{plan:null,pressure:1,lostB:0,lostV:0,hist:[]},seed:0,seen:{},rain:0,rainOn:false,rainT:rnd(80,160),season:'summer',seasonShift:0,snow:0,sv:{summer:1,autumn:0,winter:0},mods:Object.assign({},SEASONS.summer.mods),lily:null,lilyRolled:false,lilyFound:false,boostDay:0,dqDay:0,blessed:false,bossDead:false,tfPending:false,camps:[],legion:[],campsGen:false,campsKilled:0,selCamp:0,demon:false,transformDay:0,devDay:0,devTotal:0,caravan:null,caravanT:rnd(70,120),caravanN:0,trade:false,books:{},flag:null,vname:''};
-  Object.assign(G,SAGA0(),FATE0(),LEG0(),{tur:TUR0(),dark:null,col:null,colD:0,colL:'',worms:[],holes:[]},AIR0());$('boon').hidden=$('win').hidden=$('log').hidden=$('fate').hidden=true;
+  Object.assign(G,SAGA0(),FATE0(),LEG0(),{tur:TUR0(),dark:null,anc:[],col:null,colD:0,colL:'',worms:[],holes:[]},AIR0());$('boon').hidden=$('win').hidden=$('log').hidden=$('fate').hidden=true;
   G.seed=(worldForce&&worldForce.seed)||(Math.random()*4294967296)>>>0;G.rv=4;genMap(G.seed,4);spawnFauna();syncWallName();applyNight();addB('bell',BELL.c,BELL.r);addB('wood',BELL.c-2,BELL.r);addB('farm',BELL.c+2,BELL.r);
   for(let i=0;i<3;i++)spawnVillager(BELL.c*S+S/2+rnd(-30,30),BELL.r*S+S+rnd(10,40));
   adminStart();diffStart();{const g=HOME_GIFT[WORLD.home];if(g)for(const k in g)G.res[k]+=g[k];}G.ruins=[];G.bio=WORLD.home;

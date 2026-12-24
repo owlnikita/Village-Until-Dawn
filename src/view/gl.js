@@ -125,6 +125,11 @@ void main(){
   if(vF>2.5){glow=.55+1.5*max(uTime.w,.25);}
   else if(vF>1.5){float on=smoothstep(.1,.5,uTime.w)*vI.x;c=mix(vec3(.05,.07,.1),c,.25+.75*on);glow=2.6*on;}
   else{glow=max(vI.x-1.,0.);float sn=vI.y*smoothstep(.45,.8,n.y+(texture(uNoise,vW.xz*.6).r-.5)*.5); if(vI.z>-1.5)c=mix(c,vec3(.84,.89,.95),sn*.9);}
+  
+#ifdef GEM
+  float fr=pow(1.-abs(dot(n,normalize(uCam.xyz-vW))),1.7),up=smoothstep(1.6,6.,vW.y),nv=texture(uNoise,vW.xy*.35+vW.z*.21).r;c=mix(c*vec3(.72,.70,.95),vec3(.93,.92,1.),fr*.7+.25*smoothstep(.58,.70,nv));
+  vec3 gq=lit(c,n,.22+.35*uTime.w+.5*fr*uTime.w,0.);o=vec4(finish(gq),clamp(.21+.58*fr+.34*up+.12*smoothstep(.58,.70,nv),0.,.93));return;
+#endif
   vec3 q=lit(c,n,glow,0.);o=vec4(vI.z<-2.5?finishOut(q):finish(q),1.);
 }`;
 const VS_DEPTH=GLSL_HEAD+GLSL_INST+`void main(){vec3 w,n;place(w,n);w=quake(w);vec4 p=uSM*vec4(w,1.);gl_Position=vec4(p.xyz*2.-1.,1.);}`;

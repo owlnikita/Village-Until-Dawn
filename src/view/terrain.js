@@ -137,6 +137,7 @@ function buildDecor(){
   DECOR.forEach(o=>{
     const r=mulberry(o.r*977+o.c*131+7),rk=o.rock;
     if(o.d===2){
+      if(rk&&rk.gem)return;   /* кристалл-исполин рисует drawGiants */
       const w=rk?rk.w:1,h=rk?rk.h:1,x=o.c+w/2,z=o.r+h/2,ch=chunkOf(x,z),y=heightAt(x,z)-.03,key=o.r*COLS+o.c;
       let m,s;if(w*h>=4){m='mount'+'ABC'[Math.floor(r()*3)];s=Math.min(w,h)*.5+.05;if(w!==h)s+=.12;}else if(w*h===2){m='rock'+'DE'[Math.floor(r()*2)];s=1.75;}else{m='rock'+'ABCDE'[Math.floor(r()*5)];s=1.05+r()*.35;}
       const sd=ROCKT[biome[o.r][o.c]],ov=sd?.75:0;decPut(ch,m,x,y,z,r()*6.28,s,sd?sd:m[0]==='m'?[.55,.62,.45]:WHITE,1,0,false,ov);DECREF.set(key,[ch,m,ch.dec[m].length-16]);

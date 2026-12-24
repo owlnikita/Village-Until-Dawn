@@ -302,7 +302,7 @@ function genMap(seed,rv){
   }
   genRamps();
   hillCells=[];for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(hill[r][c])hillCells.push([c,r]);
-  genBigRocks(seed);
+  genBigRocks(seed);if(worldNew)genGiants(seed);
   computeForest();
   DECOR.length=0;
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(decor[r][c]){const rp=rockAt[r][c];if(rp&&(rp.c!==c||rp.r!==r))continue;const ob={c:c,r:r,d:decor[r][c],v:tvar[r][c],rock:rp,h:rp?rp.h:1};DECOR.push(ob);if(rp)rp.o=ob;}

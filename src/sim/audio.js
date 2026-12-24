@@ -93,7 +93,7 @@ const AUD=(function(){
 
   /* ---------- музыка ----------
      Пьесы сменяют друг друга с тишиной между ними; при смене времени суток, сезона или пути текущая плавно уходит. */
-  const SETS={menu:['svet'],summer:['leto1','leto2'],light:['svet','leto1','leto2'],autumn:['osen'],winter:['zima','lunnaya'],night:['noch'],demon:['demon'],desert:['pustynya'],swamp:['boloto'],taiga:['taiga'],ash:['pustynya'],shroom:['boloto'],crystal:['taiga']};
+  const SETS={menu:['svet'],summer:['leto1','leto2'],light:['svet','leto1','leto2'],autumn:['osen'],winter:['zima','lunnaya'],night:['noch'],demon:['demon'],desert:['pustynya'],swamp:['boloto'],taiga:['taiga'],ash:['pepel'],shroom:['griby'],crystal:['hrustal']};
   let cur=null,want='',idx={},gapT=0,muT=0,lvl=-1;
   function moodOf(st){
     if(st.theme==='off')return st.menu?'menu':'';

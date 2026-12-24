@@ -13,3 +13,16 @@ function drawBiomes(){
     else if(na>.05&&b===5&&decor[r][c]===8&&h<3){light(c+.5,r+.5,2.1,h?SHRL:[.75,.40,1],.62*na);k++;}
     else if(na>.05&&b===6&&decor[r][c]===9){light(c+.5,r+.5,1.8,CRYL,.55*na);k++;}}
 }
+/* кристаллы-исполины и те, кто в них застыл */
+const GTINT=[[.74,.62,1],[.62,.80,1],[1,.70,.90]];
+function drawGiants(){
+  if(!biomeSAT[6])return;const na=clamp(nightAlpha(G.t)*1.6,0,1);
+  ROCKS.forEach(k=>{if(!k.gem)return;const x=k.c+1.5,z=k.r+1.5;if(!onView(x,z,6))return;
+    const y=heightAt(x,z),t=GTINT[k.tn],sh=(G.hitFx[k.r*COLS+k.c]||0)>performance.now()?.03*Math.sin(NOW*90):0,f=ANCIENT[k.fig];
+    put(MODELS.gbase,x,y-.03,z,k.ry,k.s*.98,STEEL,po({sw:-2}));put(MODELS[k.fig%2?'giant2':'giant1'],x+sh,y,z,k.ry,k.s,t,po({sw:-2}));
+    /* фигура стоит лицом к камере, чуть над землёй, словно её подхватило и не отпустило */
+    const c=CLIPS[f.a]||CLIPS['hum.idle'],i=c[0]+Math.min(c[1]-1,Math.floor(c[1]*f.k));po({fa:i,fb:i,sw:-2,ov:.24,gl:1.55+.10*Math.sin(NOW*1.1+k.c)});put(MODELS[f.m],x,y+.75,z+.12,f.r,f.s*1.55,[1,.86,.62],PO);
+    light(x,z+.9,2.3*k.s,mix3(CRYL,t,.5),.18+.75*na);
+    if(Math.random()<FDT*2.2)part(x+rnd(-1.3,1.3),y+rnd(.4,3.8*k.s),z+rnd(-.9,1.3),0,.05,0,rnd(.6,1.2),rnd(.06,.14),[.92,.86,1],.95,0,true);
+    if(!k.told&&cam.z>.6&&!inFog(k.c*S+60,k.r*S+60)){k.seen=1;LABELQ.push([x,y+.4,z+1.9,'Кто внутри?',[.90,.84,1],14,.7+.25*Math.sin(NOW*2.4)]);}});
+}

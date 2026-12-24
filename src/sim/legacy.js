@@ -40,7 +40,7 @@ function soulsOn(){return hideTime()&&G.transformDay!==G.day;}
 function soulAdd(q,host,i){const a=i*2.4+q.c;G.souls.push({id:++G.uid,x:q.x+Math.cos(a)*24,y:q.y+Math.sin(a)*20,q:q,a:a,cd:rnd(0,1),i:i,host:host?1:0,age:0});}
 function updateSouls(dt){
   const L=G.souls||(G.souls=[]),on=soulsOn(),bx=BELL.c*S+S/2,by=BELL.r*S+S/2;
-  if(on&&G.soulDay!==G.day&&G.t>(G.demon?DAY_S+4:NSTART+3)){G.soulDay=G.day;(G.ruins||[]).forEach(q=>{if(q.s===2)for(let i=0;i<3;i++)soulAdd(q,0,i);});if(L.length&&!G.seen.souls){G.seen.souls=true;toast('У старого огня поднялись тени. Они идут к вашей деревне… и встают в строй.','good',6200);AUD.play('morph',{v:.6});}}
+  if(on&&G.soulDay!==G.day&&G.t>(G.demon?DAY_S+4:NSTART+3)){G.soulDay=G.day;(G.ruins||[]).forEach(q=>{if(q.s===2)for(let i=0;i<3;i++)soulAdd(q,0,i);});(G.anc||[]).forEach(q=>soulAdd(q,0,0));if(L.length&&!G.seen.souls&&!(G.anc||[]).length){G.seen.souls=true;toast('У старого огня поднялись тени. Они идут к вашей деревне… и встают в строй.','good',6200);AUD.play('morph',{v:.6});}}
   if(G.hostT>0){G.hostT-=dt;if(G.hostT<=0)L.forEach(o=>{if(o.host)o.bye=1.5;});}
   for(let i=L.length-1;i>=0;i--){
     const o=L[i];o.age+=dt;o.cd-=dt;if(!on&&!o.bye)o.bye=2.5;if(o.bye){o.bye-=dt;if(o.bye<=0){L.splice(i,1);continue;}}

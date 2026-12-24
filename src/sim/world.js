@@ -53,3 +53,31 @@ function bioTip(t){
   const l=[];WORLD.list.forEach(k=>{let m=BIOMES[k].mul[t]||1;if((k===0||k===3)&&G.rv<4)m=1;if(t==='farm'&&k===1)m=DES_FARM;if(t==='farm'&&k===4)m=ASH_FARM;if(m!==1)l.push(BIOMES[k].name.toLowerCase()+' '+(m>1?'+':'−')+Math.round(Math.abs(m-1)*100)+'%');});
   return l.length?'Добыча: '+l.join(', ')+'.':'';
 }
+/* ---------- кристаллы-исполины ----------
+   В хрустальной долине стоят глыбы выше башен. В каждой застыл кто-то из прежних хозяев этих мест. Касание расскажет о нём,
+   а «Топор и кирка» позволят расколоть глыбу: хрусталь, камень, и порой древний просыпается и по ночам встаёт на защиту деревни (G.anc, до трёх). */
+const ANCIENT=[
+  {m:'paladin',s:.62,a:'hum.idle',k:.3,r:.15,n:'Рыцарь без герба',t:'Рыцарь держит щит так, будто удар всё ещё летит. Таких доспехов не куют уже тысячу лет.'},
+  {m:'healer',s:.60,a:'hum.cast',k:.55,r:-.2,n:'Жрица',t:'Она подняла руки к небу. На ладонях знаки, которых нет ни в одной книге.'},
+  {m:'skel',s:.66,a:'hum.pose',k:.1,r:.1,n:'Последний король',t:'От короля остались одни кости, но он стоит. Рядом с ним в хрустале застыли пузырьки его последнего вздоха.'},
+  {m:'mage',s:.60,a:'hum.cast',k:.8,r:.3,n:'Звездочёт',t:'Старик смотрит вверх. Похоже, он единственный знал, что будет дальше.'},
+  {m:'ogre',s:.60,a:'hum.idle',k:.6,r:-.1,n:'Великан',t:'Великан закрыл лицо рукой. Даже он не успел убежать.'},
+  {m:'soldier',s:.62,a:'hum.chop',k:.45,r:.2,n:'Страж ворот',t:'Страж так и не опустил оружие. Ворот за его спиной давно нет.'}
+];
+function genGiants(seed){
+  const q=mulberry((seed^0x6e4d21)>>>0),cells=[];for(let r=2;r<ROWS-5;r++)for(let c=2;c<COLS-5;c++)if(biome[r+1][c+1]===6)cells.push([c,r]);if(cells.length<30)return;
+  const want=Math.max(1,Math.min(5,Math.round(cells.length/170))),done=[],bag=[0,1,2,3,4,5];
+  for(let t=0;t<500&&done.length<want;t++){
+    const p=cells[Math.floor(q()*cells.length)],c=p[0],r=p[1],d=hyp(c+1-BELL.c,r+1-BELL.r);if(d<6.5||(done.length===0&&t<160&&d>10.5)||done.some(o=>hyp(o[0]-c,o[1]-r)<8))continue;
+    let ok=true;for(let y=r-1;y<r+4&&ok;y++)for(let x=c-1;x<c+4;x++){const inn=x>=c&&x<c+3&&y>=r&&y<r+3;if(ramp[y][x]||rclear[y][x]||(inn&&(waterT[y][x]||rockAt[y][x]||hill[y][x]!==hill[r][c])))ok=false;}if(!ok)continue;
+    const rk={c:c,r:r,w:3,h:3,vi:0,hits:28,get:45,gem:1,fig:bag.splice(Math.floor(q()*bag.length),1)[0],s:1.42+q()*.42,ry:(q()-.5)*1.1,tn:Math.floor(q()*3)};
+    for(let y=r;y<r+3;y++)for(let x=c;x<c+3;x++){decor[y][x]=2;rockAt[y][x]=rk;}ROCKS.push(rk);done.push([c,r]);
+  }
+}
+function gemTell(rk){const a=ANCIENT[rk.fig];rk.told=1;AUD.play('bless',{v:.35});toast(a.n+'. '+a.t+(upLv('tools')<1?' Расколоть кристалл можно с «Топором и киркой» из академии.':' Продолжайте касаться, чтобы расколоть кристалл.'),'',7000);}
+function gemBreak(rk,x,y){
+  const a=ANCIENT[rk.fig],n=20;G.res.cryst+=n;popText(x,y-44,'+'+n+' хрусталя','#d9c9ff');AUD.play('collapse');fxPulse(x,y,120,'#d9c9ff');for(let i=0;i<4;i++)dust(x+rnd(-30,30),y+rnd(-24,24),'#d9c9ff',12,i*.5);if(onView(x*U,y*U,1))CV.shake=Math.max(CV.shake,.5);
+  G.anc=G.anc||[];
+  if(G.anc.length<3&&Math.random()<.6){G.anc.push({c:rk.c,r:rk.r,x:x,y:y,flag:FIRST.flag,n:a.n});toast(a.n+' открывает глаза. Теперь каждую ночь древний будет выходить на защиту деревни.','good',6500);AUD.play('morph',{v:.6});}
+  else toast(a.n+' рассыпается светлой пылью. Он ждал, чтобы его отпустили.','good',5200);
+}

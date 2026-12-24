@@ -20,6 +20,7 @@ function chop(c,r,p){
   }
   const d=decor[tr][tc];let df=CHOP[d];if(!df)return false;
   const rk=d===2?rockOf(tc,tr):null;if(rk){tc=rk.c;tr=rk.r;df=Object.assign({},df,{hits:rk.hits,get:rk.get});}   /* большой камень добывается целиком */
+  if(rk&&rk.gem&&(!rk.told||upLv('tools')<1)&&(ADM.reveal||!inFog(rk.c*S+S*1.5,rk.r*S+S*1.5))){gemTell(rk);return true;}
   if(upLv('tools')<1){
     if(!G.seen.tools){G.seen.tools=true;toast('Деревья и камни можно рубить после улучшения «Топор и кирка» в Академии.','warn',3400);}
     return true;
@@ -35,7 +36,7 @@ function chop(c,r,p){
   G.res[df.res]+=df.get;
   popText(wx,wy-18,'+'+df.get+' '+({wood:'дерева',stone:'камня',food:'еды'})[df.res],({wood:'#d9b27a',stone:'#cfd6de',food:'#9be04a'})[df.res]);
   dust(wx,wy,df.col,12);
-  cutDecor(tc,tr);AUD.play('felled');taskEv('chop');refreshUi(true);
+  cutDecor(tc,tr);if(rk&&rk.gem)gemBreak(rk,wx,wy);AUD.play('felled');taskEv('chop');refreshUi(true);
   return true;
 }
 /* ---------- синяя паучья лилия ----------
